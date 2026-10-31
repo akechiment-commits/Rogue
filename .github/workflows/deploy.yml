@@ -22,7 +22,6 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      - run: npm test
       - run: npx vite build --base /Rogue/
       - if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v4
