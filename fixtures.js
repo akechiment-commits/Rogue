@@ -343,6 +343,11 @@ export function breakStatue(statue, dg, p, ml, luFn = null, depth = 1, opts = {}
     wands,
     pickLootFromPool: chooseLoot,
     resolveItemName: itemName,
+    penInitialCharges: initPenCharges,
+    rollGeneratedWandCharges: initWandCharges,
+    applyGeneratedRingPlus: initRingPlus,
+    randPotCapacity: initPotCap,
+    genFood: makeFood,
   } = opts.itemDeps;
   const spawnItem = opts.spawnItem !== false;
   const spawnMonster = opts.spawnMonster !== false;
@@ -357,12 +362,24 @@ export function breakStatue(statue, dg, p, ml, luFn = null, depth = 1, opts = {}
     ], dg.dungeonType ?? p?.dungeonType ?? null, depth);
     const tmpl = (rarePool.length ? chooseLoot(rarePool, "drop") : null) || pick(items);
     if (tmpl && tmpl.type !== "goal") {
-      const it = { ...tmpl, id: uid(), x: statue.x, y: statue.y };
-      if (Array.isArray(tmpl.abilities)) it.abilities = tmpl.abilities.map((a) => (a && typeof a === "object" ? { ...a } : a));
-      if (it.type === "wand" && it.charges != null
-        && it.effect !== "wish" && !it.noChargeBoost
-        && it.effect !== "curse_wand" && it.effect !== "bless_wand") {
-        it.charges = Math.max(1, (it.charges || 1) + rng(-1, 1));
+      const base = tmpl.type === "food" && makeFood ? makeFood() : tmpl;
+      let it = { ...base, id: uid(), x: statue.x, y: statue.y };
+      if (Array.isArray(base.abilities)) it.abilities = base.abilities.map((a) => (a && typeof a === "object" ? { ...a } : a));
+      if (it.type === "pot") {
+        it.contents = [];
+        it.confinedMonsters = [];
+        if (initPotCap) it.capacity = initPotCap(it.potEffect);
+      } else if (it.type === "ring" && initRingPlus) {
+        it = initRingPlus(it);
+      } else if (it.type === "arrow") {
+        it.count = it.count || rng(3, 15);
+      } else if (it.type === "wand") {
+        if (initWandCharges) it.charges = initWandCharges(it);
+        else if (it.charges != null && it.effect !== "wish" && !it.noChargeBoost && it.effect !== "curse_wand" && it.effect !== "bless_wand") {
+          it.charges = Math.max(1, (it.charges || 1) + rng(-1, 1));
+        }
+      } else if ((it.type === "pen" || it.type === "marker") && initPenCharges) {
+        it.charges = initPenCharges(it);
       }
       /* placeItemAt を使うと items↔fixtures 循環になるため直接配置 */
       if (!dg.items) dg.items = [];

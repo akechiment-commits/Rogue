@@ -74,6 +74,11 @@ export function getFixtureItemDeps() {
     pickLootFromPool,
     resolveItemName,
     trapAllowedInDungeon,
+    penInitialCharges,
+    rollGeneratedWandCharges,
+    applyGeneratedRingPlus,
+    randPotCapacity,
+    genFood,
   };
 }
 

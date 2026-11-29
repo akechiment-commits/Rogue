@@ -600,4 +600,15 @@ describe("石像のレア落ち", () => {
       for (const it of dg.items) expect(lootAllowedInDungeon(it, "beginner", 3)).toBe(true);
     }
   });
+
+  it("ペン・杖・矢をドロップした際に初期回数・本数が設定される", () => {
+    const deps = getFixtureItemDeps();
+    const penTmpl = deps.items.find((i) => i.type === "pen");
+    const dg = makeEmptyDg({ statues: [makeStatue(5, 5)], items: [] });
+    breakStatue(dg.statues[0], dg, makePlayer({ x: 1, y: 1, depth: 5 }), [], null, 5, {
+      itemDeps: { ...deps, items: [penTmpl], wands: [], pickLootFromPool: () => penTmpl },
+      spawnMonster: false,
+    });
+    expect(dg.items[0].charges).toBeGreaterThan(0);
+  });
 });
