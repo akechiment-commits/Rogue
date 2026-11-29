@@ -1820,4 +1820,14 @@ describe("変身・変化による杖・ペンの回数", () => {
     }
     expect(sawWand || sawPen).toBe(true);
   });
+
+  it("弱効果の万能薬（腐敗／焦げ食料経由）は通常敵の永続鈍足も解除する", () => {
+    const mon = { id: "m1", name: "敵", x: 6, y: 5, hp: 30, maxHp: 30, speed: 0.5, _preSlowSpeed: 1 };
+    const dg = makeEmptyDg({ monsters: [mon] });
+    const p = makePlayer({ x: 5, y: 5 });
+    const ml = [];
+    applyPotionEffect("panacea", 0, "monster", mon, dg, p, ml, null, false, false, null, false, false, 0.1);
+    expect(mon.speed).toBe(1);
+    expect(mon._preSlowSpeed).toBeUndefined();
+  });
 });

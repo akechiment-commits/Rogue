@@ -6064,7 +6064,7 @@ export function applyPotionEffect(eff, val, kind, target, dg, p, ml, luFn, bless
               ["poisonArrowDamageHalves", () => (target.poisonArrowDamageHalves || 0) > 0, () => { delete target.poisonArrowDamageHalves; delete target.poisonArrowDamageTurns; }],
               ["sleepTurns", () => (target.sleepTurns || 0) > 0, () => { target.sleepTurns = 0; }],
               ["confusedTurns", () => (target.confusedTurns || 0) > 0, () => { target.confusedTurns = 0; }],
-              ["slowTurns", () => (target.slowTurns || 0) > 0 || (target.bossSlowTurns || 0) > 0, () => { target.slowTurns = 0; target.bossSlowTurns = 0; }],
+              ["slowTurns", () => (target.slowTurns || 0) > 0 || (target.bossSlowTurns || 0) > 0 || target._preSlowSpeed !== undefined, () => { target.slowTurns = 0; target.bossSlowTurns = 0; }],
               ["darknessTurns", () => (target.darknessTurns || 0) > 0, () => { target.darknessTurns = 0; target.darkDir = null; }],
               ["fleeingTurns", () => (target.fleeingTurns || 0) > 0, () => { target.fleeingTurns = 0; }],
               ["sealedTurns", () => !!(target.sealed || (target.sealedTurns || 0) > 0), () => { target.sealed = false; target.sealedTurns = 0; }],
