@@ -65,7 +65,7 @@ import {
   calcPlayerDefense, stepProjectile, getWindAt, ensureMonsterWindDir, playerHpEffectLabel, playerDopingMultiplier,
   resolveRuntimeSpawnPoolFloor, checkPlayerPhysicalAttackEvasion, checkMonsterEvasion
 } from "./utils.js";
-import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem } from "./items.js";
+import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem } from "./items.js";
 import { pushMonsterBoltAnim, pushSplashAnim, pushBoltAnim, pushAnim, pushPlayerKnockbackAnim } from "./animEvents.js";
 import { unequipPlayerItem } from "./equipmentEffects.js";
 import { blockLargeMonsterDamage } from "./largeMonsterDamage.js";
@@ -3703,8 +3703,17 @@ function monsterShootArrow(m, dg, pl, ml, opts) {
   const _arColor = _isPierce ? "#ff8844" : _isStrong ? "#ffcc44" : "#d0a050";
   const _arAtkBonus = _isPierce ? 5 : _isStrong ? 8 : 3;
   if (!monEffectiveMagicImmune(m) && hasGravityPentacle(dg, m.x, m.y)) {
-    ml.push(`${m.name}が${_arName}を放った！しかし重力の魔方陣の力でそのまま足元に落ちた！`);
-    if (!_isPierce) placeItemAt(dg, m.x, m.y, _makeAr(), ml, new Set(), 0, pl);
+    ml.push(`${m.name}が${_arName}を放った！`);
+    if (_isPierce) {
+      ml.push(`しかし重力の魔方陣の力でそのまま足元に落ちて消滅した！`);
+    } else {
+      dropProjectileAtFeetByGravity(m, dg, _makeAr(), ml, pl, null, {
+        killerMon: m,
+        sourceIsPlayer: false,
+        bbFn: opts?.bbFn || null,
+        alreadyAnnounced: true,
+      });
+    }
     return true;
   }
   /* 矢落下：pierceなら消滅、それ以外は地面/泉に落とす */
@@ -3799,8 +3808,13 @@ function monsterThrowStone(m, dg, pl, ml, opts = {}) {
   const isMagic = !!ammo.magicStone;
   if (!monEffectiveMagicImmune(m) && hasGravityPentacle(dg, m.x, m.y)) {
     const _stItem = ammo.rightStone ? makeRightStone(1) : isMagic ? makeMagicStone(1) : makeStone(1);
-    ml.push(`${m.name}が${_stItem.name}を投げた！しかし重力の魔方陣の力でそのまま足元に落ちた！`);
-    placeItemAt(dg, m.x, m.y, _stItem, ml, new Set(), 0, pl);
+    ml.push(`${m.name}が${_stItem.name}を投げた！`);
+    dropProjectileAtFeetByGravity(m, dg, _stItem, ml, pl, null, {
+      killerMon: m,
+      sourceIsPlayer: false,
+      bbFn: opts?.bbFn || null,
+      alreadyAnnounced: true,
+    });
     return true;
   }
   if (ammo.rightStone) {
@@ -7347,8 +7361,8 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
    * floatTurns: 浮遊の罠など一時浮遊。封印中は固有float無効 */
   const _hasFloatFlag = monEffectiveFloat(m);
   const _effFloat = _hasFloatFlag && (monEffectiveMagicImmune(m) || !hasGravityPentacle(dg, m.x, m.y));
-  /* 呪い重力の魔方陣：ゾーン内モンスターは浮遊状態扱い（魔法無効・封印中には無効） */
-  const _isCursedGravFloat = !_hasFloatFlag && !monEffectiveMagicImmune(m) && hasCursedGravityPentacle(dg, m.x, m.y);
+  /* 呪い重力の魔方陣：ゾーン内モンスターは浮遊状態扱い（魔法無効・封印中・通常重力下は無効） */
+  const _isCursedGravFloat = !_hasFloatFlag && !monEffectiveMagicImmune(m) && !hasGravityPentacle(dg, m.x, m.y) && hasCursedGravityPentacle(dg, m.x, m.y);
   /* モンスターハウス仮眠：triggerMonsterHouseで解除されるまで動かない */
   if (m.dormantHouse) return;
   /* アイテムモドキ：拾われた直後の反撃は、このターンの敵フェーズでは重ねて行わない。
@@ -11133,6 +11147,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
             bbFn: opts.bbFn,
             nameFn: opts.itemNameFn,
             applyWandFn: opts.applyWandFn,
+            gravityAnnounce: `${m.name}に${_ibN}を弾かれた！`,
             /* 通常アイテム：「弾いて」「当てた」 */
             monHitMsg: (target, dmg) => `${m.name}が${_ibN}を弾いて${target.name}に当てた！${dmg}ダメージ！消滅した。`,
             /* 壺：「弾かれ」「当たって割れた」 */

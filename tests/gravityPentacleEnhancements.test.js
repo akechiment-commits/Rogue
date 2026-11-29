@@ -5,7 +5,8 @@ vi.mock('react', () => ({
   useRef: (value) => ({ current: value })
 }));
 import { useItemActions, shootEquippedProjectile } from '../useItemActions.js';
-import { drownMonsterIfNeeded, makeArrow } from '../items.js';
+import { drownMonsterIfNeeded, makeArrow, isPlayerFloating, dropProjectileAtFeetByGravity } from '../items.js';
+import { monsterAI, MONS, makeMonsterFromBase } from '../monsters.js';
 import { makeEmptyDg, makePlayer } from './helpers.js';
 import { T, MW, MH } from '../utils.js';
 
@@ -113,5 +114,49 @@ describe('重力の魔方陣の水没・強制移動・投擲制限検証', () =
     // 薬を投げる -> 足元で割れて自分が回復する
     throwFromInv(potion);
     expect(player.hp).toBeGreaterThan(50);
+  });
+
+  it('空き瓶を重力下で投げると足元で割れて消滅する', () => {
+    const bottle = { id: 'b1', name: '空き瓶', type: 'bottle' };
+    const player = makePlayer({ x: 4, y: 4 });
+    const dg = setupDungeon({
+      rooms: [{ x: 1, y: 1, w: 10, h: 10 }],
+      pentacles: [{ kind: 'gravity', name: '重力の魔方陣', x: 2, y: 2 }],
+    });
+    const ml = [];
+    const res = dropProjectileAtFeetByGravity(player, dg, bottle, ml, player, null);
+    expect(res.consumed).toBe(true);
+    expect(dg.items).toHaveLength(0);
+    expect(ml.some(m => m.includes('足元で割れた'))).toBe(true);
+  });
+
+  it('通常重力の影響下では呪い重力による浮遊が無効になる', () => {
+    const player = makePlayer({ x: 4, y: 4 });
+    const dg = setupDungeon({
+      rooms: [{ x: 1, y: 1, w: 10, h: 10 }],
+      pentacles: [
+        { kind: 'gravity', name: '重力の魔方陣', blessed: true, x: 2, y: 2 },
+        { kind: 'gravity', name: '呪われた重力の魔方陣', cursed: true, x: 3, y: 3 },
+      ],
+    });
+    expect(isPlayerFloating(player, dg)).toBe(false);
+  });
+
+  it('重力下で弾き師に弾かれた所持品はプレイヤーの足元に落ちる', () => {
+    const base = MONS.find(m => m.subtype === 'itemblast');
+    const blaster = makeMonsterFromBase(base, 1, 5, 4, { aware: true });
+    blaster.alwaysUseSpecial = true;
+    const item = { id: 'sw2', name: '鉄の剣', type: 'weapon', atk: 5 };
+    const player = makePlayer({ x: 4, y: 4, inventory: [item] });
+    const dg = setupDungeon({
+      rooms: [{ x: 1, y: 1, w: 10, h: 10 }],
+      monsters: [blaster],
+      pentacles: [{ kind: 'gravity', name: '重力の魔方陣', x: 2, y: 2 }],
+    });
+    const ml = [];
+    monsterAI(blaster, dg, player, ml, { attackOnly: true });
+    expect(player.inventory).not.toContain(item);
+    expect(dg.items.some(i => i.id === 'sw2' && i.x === 4 && i.y === 4)).toBe(true);
+    expect(ml.some(m => m.includes('弾かれた！しかし重力の魔方陣の力でそのまま足元に落ちた！'))).toBe(true);
   });
 });

@@ -1399,7 +1399,7 @@ export function canMonsterSurviveOnWater(mon, dg, x, y) {
   /* 実効浮遊（封印・重力で無効、呪い重力で付与）・水生・水中歩行のみ生存 */
   const magicImmune = !!(mon.magicImmune && !mon.sealed);
   const effFloat = (monEffectiveFloat(mon) && (magicImmune || !hasGravityPentacle(dg, x, y))) ||
-    (!magicImmune && !mon.sealed && hasCursedGravityPentacle(dg, x, y));
+    (!magicImmune && !mon.sealed && !hasGravityPentacle(dg, x, y) && hasCursedGravityPentacle(dg, x, y));
   return !!(mon.waterOnly || monEffectiveWaterWalker(mon) || effFloat);
 }
 
@@ -8283,10 +8283,13 @@ export function dropProjectileAtFeetByGravity(shooter, dg, item, ml, p, luFn = n
     killerMon = null,
     sourceIsPlayer = !killerMon,
     alreadyAnnounced = false,
+    gravityAnnounce = null,
   } = opts;
   const gx = shooter.x, gy = shooter.y;
   const itemLabel = label || (nameFn ? nameFn(item) : resolveItemName(item));
-  if (alreadyAnnounced) {
+  if (gravityAnnounce) {
+    ml.push(`${gravityAnnounce}しかし重力の魔方陣の力でそのまま足元に落ちた！`);
+  } else if (alreadyAnnounced) {
     ml.push(`しかし重力の魔方陣の力で${itemLabel}はそのまま足元に落ちた！`);
   } else {
     ml.push(`${itemLabel}を${verb}！しかし重力の魔方陣の力でそのまま足元に落ちた！`);
@@ -8316,6 +8319,13 @@ export function dropProjectileAtFeetByGravity(shooter, dg, item, ml, p, luFn = n
     scatterPotContents(item, dg, gx, gy, p, ml, luFn, nameFn, { killerMon, sourceIsPlayer });
     return { x: gx, y: gy, consumed: true };
   }
+  if (item.type === "bottle") {
+    if (triggerThrownItemLandingTrap(dg, gx, gy, item, p, ml, { nameFn, luFn, bbFn, killerMon, sourceIsPlayer })) {
+      return { x: gx, y: gy, consumed: true };
+    }
+    ml.push(`${itemLabel}は足元で割れた！`);
+    return { x: gx, y: gy, consumed: true };
+  }
   if (item.type === "arrow" && item.bombArrow) {
     const atk = (item.atk || 6) + ((item.count || 1) > 1 ? item.count : 0);
     detonateBombArrow(gx, gy, item, dg, p, ml, luFn, atk, nameFn);
@@ -8342,6 +8352,7 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
       killerMon: opts.killerMon || null,
       sourceIsPlayer: opts.sourceIsPlayer ?? !opts.killerMon,
       alreadyAnnounced: true,
+      gravityAnnounce: opts.gravityAnnounce || null,
     });
   }
   if (item?.rightStone) {
@@ -12331,11 +12342,10 @@ export function tickDamagedFoodReveals(dg) {
 
 /* プレイヤーが浮遊状態か判定（呪い重力は強制浮遊、通常重力は浮遊抑制） */
 export function isPlayerFloating(p, dg) {
+  if (dg && hasGravityPentacle(dg, p.x, p.y)) return false;
   if (dg && hasCursedGravityPentacle(dg, p.x, p.y)) return true;
   const _hasFloat = hasRingEffect(p, "float_ring") || (p.floatTurns || 0) > 0;
-  if (!_hasFloat) return false;
-  if (dg && hasGravityPentacle(dg, p.x, p.y)) return false;
-  return true;
+  return _hasFloat;
 }
 
 /** 水中呼吸の指輪装備中か */
