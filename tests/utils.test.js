@@ -142,4 +142,21 @@ describe("seeded random helpers", () => {
     const b = shuffle([1, 2, 3, 4], createSeededRng("shuffle"));
     expect(a).toEqual(b);
   });
+
+  it("pickPitfallLandingCell は罠や大箱・泉などを避けた部屋床を優先する", async () => {
+    const { pickPitfallLandingCell } = await import("../utils.js");
+    const map = Array.from({ length: 8 }, () => Array(8).fill(T.WALL));
+    for (let y = 2; y <= 3; y++) for (let x = 2; x <= 4; x++) map[y][x] = T.FLOOR;
+    const dg = {
+      map,
+      rooms: [{ x: 2, y: 2, w: 3, h: 2 }],
+      traps: [{ x: 2, y: 2 }],
+      bigboxes: [{ x: 3, y: 2 }],
+      altars: [{ x: 4, y: 2 }],
+      gachaMachines: [{ x: 2, y: 3 }],
+      springs: [{ x: 3, y: 3 }],
+      monsters: [],
+    };
+    expect(pickPitfallLandingCell(dg)).toEqual({ x: 4, y: 3 });
+  });
 });

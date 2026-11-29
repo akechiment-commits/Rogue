@@ -53,7 +53,7 @@ export function placeFallenEntities(dungeon, entries = [], { player = null, acti
         if (entity.confinedMonsters) entity.confinedMonsters = [];
         pending.unshift(...contents);
         cells.unshift(cell);
-      } else if (!entry.fromBrokenPot && entity.type === "potion") {
+      } else if (!entry.fromBrokenPot && (entity.type === "potion" || entity.type === "bottle")) {
         /* 瓶と薬液は消滅する。下階の敵・道具への薬効は発生させない。 */
         cells.unshift(cell);
       } else {

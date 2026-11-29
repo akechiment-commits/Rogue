@@ -531,7 +531,19 @@ export function playerFloorTeleportDest(dungeon) {
   return stairs && isPlayerTeleportCellUnoccupied(dungeon, stairs.x, stairs.y) ? stairs : null;
 }
 
+function isPitfallSafeFloorCell(dungeon, x, y) {
+  if (dungeon.map?.[y]?.[x] !== T.FLOOR || !isPlayerTeleportCellUnoccupied(dungeon, x, y)) return false;
+  if (dungeon.traps?.some(t => t.x === x && t.y === y)) return false;
+  if (dungeon.bigboxes?.some(b => b.x === x && b.y === y)) return false;
+  if (dungeon.altars?.some(a => a.x === x && a.y === y)) return false;
+  if (dungeon.gachaMachines?.some(g => g.x === x && g.y === y)) return false;
+  if (dungeon.springs?.some(s => s.x === x && s.y === y)) return false;
+  if (dungeon.pendingBombs?.some(b => b.x === x && b.y === y)) return false;
+  return true;
+}
+
 export function pickPitfallLandingCell(dungeon) {
+  const safeRoomCells = [];
   const roomCells = [];
   const seen = new Set();
   for (const room of (dungeon.rooms || [])) {
@@ -542,10 +554,12 @@ export function pickPitfallLandingCell(dungeon) {
         seen.add(key);
         if (dungeon.map?.[y]?.[x] === T.FLOOR && isPlayerTeleportCellUnoccupied(dungeon, x, y)) {
           roomCells.push({ x, y });
+          if (isPitfallSafeFloorCell(dungeon, x, y)) safeRoomCells.push({ x, y });
         }
       }
     }
   }
+  if (safeRoomCells.length > 0) return pick(safeRoomCells);
   if (roomCells.length > 0) return pick(roomCells);
   return playerFloorTeleportDest(dungeon) || dungeon.stairUp || dungeon.stairDown || null;
 }

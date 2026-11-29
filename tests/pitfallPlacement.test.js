@@ -132,4 +132,11 @@ describe("落下物の配置", () => {
     expect(dg.items).toEqual([ring]);
     expect(pot.contents).toHaveLength(0);
   });
+
+  it("落とし穴に落ちた空き瓶は落下衝撃で割れて消滅する", () => {
+    const dg = smallFloor();
+    const bottle = { id: "b1", name: "空き瓶", type: "bottle" };
+    placeFallenEntities(dg, [{ kind: "item", entity: bottle }]);
+    expect(dg.items).toHaveLength(0);
+  });
 });
