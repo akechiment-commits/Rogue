@@ -303,6 +303,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
   /* 地面のアイテムは未識別名で表示するため、呼び出し元から nameFn を受け取る */
   const _dname_item = (t) => (kind === "item") ? resolveItemName(t, nameFn) : t.name;
   /* ── big box pre-handler ── */
+  const _bbLabel = (box = target) => bigboxNameFn ? bigboxNameFn(box) : (box?.revealed ? box.name : "謎の大箱");
   if (kind === "bigbox") {
     if (eff === "swap") {
       if (blMult < 1) {
@@ -317,7 +318,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
             !dg.monsters.some(m => monsterOccupiesCell(m, _lpx, _lpy))) {
           _knockbackPlayer(_lpx, _lpy);
           if ((p.immobileTurns||0) > 0) { p.immobileTurns = 0; ml.push("移動封じが解けた！"); }
-          ml.push(`${target.name}に引き寄せられた！【呪】`);
+          ml.push(`${_bbLabel()}に引き寄せられた！【呪】`);
         } else {
           ml.push("引き寄せられなかった。【呪】");
         }
@@ -327,7 +328,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       _swapPlayerTo(target.x, target.y);
       target.x = ox;  target.y = oy;
       if ((p.immobileTurns||0) > 0) { p.immobileTurns = 0; ml.push("移動封じが解けた！"); }
-      ml.push(`${target.name}と位置が入れ替わった！`);
+      ml.push(`${_bbLabel()}と位置が入れ替わった！`);
       return;
     }
     if (eff === "warp") {
@@ -349,9 +350,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
             !dg.springs?.some(s => s.x === _w1x && s.y === _w1y) &&
             !dg.pentacles?.some(pc => pc.x === _w1x && pc.y === _w1y)) {
           target.x = _w1x; target.y = _w1y;
-          ml.push(`${target.name}が少し動いた。【呪】`);
+          ml.push(`${_bbLabel()}が少し動いた。【呪】`);
         } else {
-          ml.push(`${target.name}は動けなかった。【呪】`);
+          ml.push(`${_bbLabel()}は動けなかった。【呪】`);
         }
         return;
       }
@@ -378,7 +379,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           if (_bbAdj.length > 0) {
             const _bd = pick(_bbAdj);
             target.x = _bd.x; target.y = _bd.y;
-            ml.push(`${target.name}は階段の隣にテレポートした！【祝】`);
+            ml.push(`${_bbLabel()}は階段の隣にテレポートした！【祝】`);
           } else {
             // 隣に空きがない場合はランダムテレポート（以下の通常処理へ fall-through しない）
             const _wbf2 = [];
@@ -396,7 +397,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
             if (_wbf2.length > 0) {
               const _wbd2 = pick(_wbf2);
               target.x = _wbd2.x; target.y = _wbd2.y;
-              ml.push(`${target.name}はどこかへテレポートした！`);
+              ml.push(`${_bbLabel()}はどこかへテレポートした！`);
             } else {
               ml.push("テレポートに失敗した。");
             }
@@ -421,7 +422,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       if (wbf.length > 0) {
         const wbd = pick(wbf);
         target.x = wbd.x; target.y = wbd.y;
-        ml.push(`${target.name}はどこかへテレポートした！`);
+        ml.push(`${_bbLabel()}はどこかへテレポートした！`);
       } else {
         ml.push("テレポートに失敗した。");
       }
@@ -455,19 +456,20 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       }
       if (bbroke) {
         const _bbHadContents = (target.contents?.length || 0) > 0;
+        const _bbName = _bbLabel();
         /* 激突を先に解決する。撃破時のドロップが誘爆しても、衝突済みの
            箱を再度壊さないよう、床から外してからダメージを適用する。 */
         dg.bigboxes = (dg.bigboxes || []).filter(box => box !== target);
         if (_bbHitPlayer) {
           if (!consumeBarrier(p, ml)) {
             const _bbDmg = _outgoingDamage(rng(20, 40));
-            p.deathCause = `${target.name}との衝突により`;
+            p.deathCause = `${_bbName}との衝突により`;
             p.hp -= _bbDmg;
-            ml.push(`${target.name}が${pl()}に激突！${_bbDmg}ダメージ！${target.name}は壊れた！`);
+            ml.push(`${_bbName}が${pl()}に激突！${_bbDmg}ダメージ！${_bbName}は壊れた！`);
             interruptPlayerSleep(p, ml);
             resolveParalysisHit(p, ml);
           } else {
-            ml.push(`${target.name}は壊れた！`);
+            ml.push(`${_bbName}は壊れた！`);
           }
         } else if (_bbHitMon) {
           installMonsterHpHook(_bbHitMon);
@@ -476,19 +478,19 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
             _bbHitMon.hp -= _bbDmg;
             wakeIfDormant(_bbHitMon, ml);
             resolveParalysisHit(_bbHitMon, ml);
-            ml.push(`${target.name}が${_bbHitMon.name}に激突！${_bbDmg}ダメージ！${target.name}は壊れた！`);
+            ml.push(`${_bbName}が${_bbHitMon.name}に激突！${_bbDmg}ダメージ！${_bbName}は壊れた！`);
             if (_bbHitMon.hp <= 0) _defeat(_bbHitMon);
           } else {
-            ml.push(`${target.name}は壊れた！`);
+            ml.push(`${_bbName}は壊れた！`);
           }
         }
         breakBigboxContents(target, dg, ml, nameFn, bbx, bby, { player: p, luFn, killerMon, fireTrapFn, sourceIsPlayer, breaker });
         if (_bbHitPlayer || _bbHitMon) {
           if (_bbHadContents) ml.push("中身が飛び出した！");
         } else if (_bbHadContents) {
-          ml.push(`${resolveItemName(target, nameFn)}は壁に叩きつけられて壊れた！中身が飛び出した！`);
+          ml.push(`${_bbName}は壁に叩きつけられて壊れた！中身が飛び出した！`);
         } else {
-          ml.push(`${target.name}は壁に叩きつけられて壊れた！`);
+          ml.push(`${_bbName}は壁に叩きつけられて壊れた！`);
         }
       } else {
         /* 罠による消滅・転送中に元の場所へ箱を残さない。
@@ -496,7 +498,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         dg.bigboxes = (dg.bigboxes || []).filter(box => box !== target);
         target.x = bbx; target.y = bby;
         placeItemAt(dg, bbx, bby, target, ml, new Set(), 0, p);
-        ml.push(`${target.name}が吹き飛んだ！`);
+        ml.push(`${_bbLabel()}が吹き飛んだ！`);
       }
       return;
     }
@@ -517,7 +519,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         if (_lbf.length > 0) {
           const _lbd = pick(_lbf);
           target.x = _lbd.x; target.y = _lbd.y;
-          ml.push(`${target.name}はどこかへランダムにテレポートした！【呪】`);
+          ml.push(`${_bbLabel()}はどこかへランダムにテレポートした！【呪】`);
         } else {
           ml.push("テレポートに失敗した。");
         }
@@ -532,7 +534,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
             dg.map[_lpy][_lpx] !== T.WALL && dg.map[_lpy][_lpx] !== T.BWALL &&
             !(_lpx === p.x && _lpy === p.y)) {
           _knockbackPlayer(_lpx, _lpy, -dx, -dy);
-          ml.push(`${target.name}の前に飛びついた！`);
+          ml.push(`${_bbLabel()}の前に飛びついた！`);
         } else {
           ml.push("飛びつけなかった。");
         }
@@ -542,7 +544,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
     if (eff === "soften") {
       /* 大箱を破壊して中身を散乱 */
       const _sfHadContents = (target.contents?.length || 0) > 0;
-      const _sfLabel = bigboxNameFn ? bigboxNameFn(target) : (target.revealed ? target.name : "謎の大箱");
+      const _sfLabel = _bbLabel();
       breakBigboxContents(target, dg, ml, nameFn, null, null, { player: p, luFn, killerMon, fireTrapFn, sourceIsPlayer, breaker });
       ml.push(`軟化の魔法弾で${_sfLabel}が崩れ落ちた！${_sfHadContents ? "中身が飛び出した！" : ""}`);
       return;
@@ -570,16 +572,17 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       if (_bwCursed) {
         const _newCap = Math.max(0, (target.capacity ?? 1) - 1);
         if ((target.contents?.length || 0) > _newCap) {
+          const _bwLabel = _bbLabel();
           breakBigboxContents(target, dg, ml, nameFn, null, null, { player: p, luFn, killerMon, fireTrapFn, sourceIsPlayer, breaker });
-          ml.push(`${resolveItemName(target, nameFn)}が呪いで壊れた！中身が飛び出した！【呪】`);
+          ml.push(`${_bwLabel}が呪いで壊れた！中身が飛び出した！【呪】`);
         } else {
           target.capacity = _newCap;
-          ml.push(`${target.name}が呪われた！(容量-1 → ${target.capacity})【呪】`);
+          ml.push(`${_bbLabel()}が呪われた！(容量-1 → ${target.capacity})【呪】`);
         }
       } else {
         const _gain = _bwBlessed ? 2 : 1;
         target.capacity = (target.capacity || 0) + _gain;
-        ml.push(`${target.name}が祝福された！(容量+${_gain} → ${target.capacity})${_bwBlessed ? "【祝】" : ""}`);
+        ml.push(`${_bbLabel()}が祝福された！(容量+${_gain} → ${target.capacity})${_bwBlessed ? "【祝】" : ""}`);
       }
       return;
     }
@@ -587,23 +590,24 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       const _cwBlessed = blMult > 1, _cwCursed = blMult < 1;
       if (_cwCursed) {
         target.capacity = (target.capacity || 0) + 1;
-        ml.push(`${target.name}が祝福された！(容量+1 → ${target.capacity})【呪→祝】`);
+        ml.push(`${_bbLabel()}が祝福された！(容量+1 → ${target.capacity})【呪→祝】`);
       } else {
         const _loss = _cwBlessed ? 2 : 1;
         const _newCap = Math.max(0, (target.capacity ?? 1) - _loss);
         if ((target.contents?.length || 0) > _newCap) {
+          const _cwLabel = _bbLabel();
           breakBigboxContents(target, dg, ml, nameFn, null, null, { player: p, luFn, killerMon, fireTrapFn, sourceIsPlayer, breaker });
-          ml.push(`${resolveItemName(target, nameFn)}が呪いで壊れた！中身が飛び出した！${_cwBlessed ? "【祝】" : ""}`);
+          ml.push(`${_cwLabel}が呪いで壊れた！中身が飛び出した！${_cwBlessed ? "【祝】" : ""}`);
         } else {
           target.capacity = _newCap;
-          ml.push(`${target.name}が呪われた！(容量-${_loss} → ${target.capacity})${_cwBlessed ? "【祝】" : ""}`);
+          ml.push(`${_bbLabel()}が呪われた！(容量-${_loss} → ${target.capacity})${_cwBlessed ? "【祝】" : ""}`);
         }
       }
       return;
     }
     /* default: break and scatter (dig, lightning, etc.) */
     const _dfHadContents = (target.contents?.length || 0) > 0;
-    const _dfLabel = bigboxNameFn ? bigboxNameFn(target) : (target.revealed ? target.name : "謎の大箱");
+    const _dfLabel = _bbLabel();
     breakBigboxContents(target, dg, ml, nameFn, null, null, { player: p, luFn, killerMon, fireTrapFn, sourceIsPlayer, breaker });
     if (_dfHadContents) {
       ml.push(`${_dfLabel}が壊れて中身が飛び出した！`);
@@ -2613,7 +2617,13 @@ export function fireWandBolt(p, dg, eff, dx, dy, ml, luFn, bbFn, blMult = 1, nam
     }
     const bb = dg.bigboxes?.find(b => b.x === tx && b.y === ty);
     if (bb) {
-      if (eff === "leap" && blMult >= 1) { _landPlayer(lastX, lastY, _fdx, _fdy); if ((p.immobileTurns||0) > 0) { p.immobileTurns = 0; ml.push("移動封じが解けた！"); } ml.push(`${bb.name}の前に飛びついた！`); return; }
+      if (eff === "leap" && blMult >= 1) {
+        _landPlayer(lastX, lastY, _fdx, _fdy);
+        if ((p.immobileTurns||0) > 0) { p.immobileTurns = 0; ml.push("移動封じが解けた！"); }
+        const _bbLeapLabel = bigboxNameFn ? bigboxNameFn(bb) : (bb.revealed ? bb.name : "謎の大箱");
+        ml.push(`${_bbLeapLabel}の前に飛びついた！`);
+        return;
+      }
       applyWandEffect(eff, "bigbox", bb, _fdx, _fdy, dg, p, ml, luFn, bbFn, blMult, null, 0, null, bigboxNameFn);
       return;
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyWandEffect } from "../wands.js";
+import { applyWandEffect, fireWandBolt } from "../wands.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 
 function setup(contents) {
@@ -18,5 +18,16 @@ describe("杖と大箱のメッセージ", () => {
     const { box, dg, p, ml } = setup([]);
     applyWandEffect("dig", "bigbox", box, 1, 0, dg, p, ml, () => {}, null, 1, null, 0, null, () => "謎の大箱");
     expect(ml.join("")).not.toContain("木の大箱");
+  });
+  it("場所替え・吹き飛ばし・祝呪・飛びつきでも未識別大箱の本名を出さない", () => {
+    for (const eff of ["swap", "warp", "knockback", "bless_wand", "curse_wand"]) {
+      const { box, dg, p, ml } = setup([]);
+      applyWandEffect(eff, "bigbox", box, 1, 0, dg, p, ml, () => {}, null, 1, null, 0, null, () => "謎の大箱");
+      expect(ml.join("")).not.toContain("木の大箱");
+    }
+    const { dg, p, ml } = setup([]);
+    fireWandBolt(p, dg, "leap", 1, 0, ml, () => {}, null, 1, null, () => "謎の大箱");
+    expect(ml.join("")).not.toContain("木の大箱");
+    expect(ml.join("")).toContain("謎の大箱の前に飛びついた");
   });
 });
