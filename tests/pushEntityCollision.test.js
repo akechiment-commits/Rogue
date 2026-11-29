@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { pushEntity, fireTrapItem } from "../items.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import "../monsters.js"; // registers monster runtime hooks
@@ -114,5 +114,37 @@ describe("pushEntity collision fixes", () => {
 
     expect(mushroom.hp).toBe(20);
     expect(ml.some(m => m.includes("睡眠胞子を撒き散らした"))).toBe(true);
+  });
+
+  it("吹き飛ばしで移動したプレイヤーと敵は移動封じが解ける", () => {
+    const dg = makeEmptyDg();
+    const p = makePlayer({ x: 3, y: 3, immobileTurns: 5 });
+    const mon = { id: "m1", name: "ゴブリン", x: 5, y: 3, hp: 30, maxHp: 30, immobileTurns: 4 };
+    dg.monsters = [mon];
+    const ml = [];
+
+    pushEntity(dg, p.x, p.y, 0, 1, 2, ml, "player", p, p, null, 5);
+    expect(p.y).toBe(5);
+    expect(p.immobileTurns).toBe(0);
+
+    pushEntity(dg, mon.x, mon.y, 1, 0, 2, ml, "monster", mon, p, null, 5);
+    expect(mon.x).toBe(7);
+    expect(mon.immobileTurns).toBe(0);
+  });
+
+  it("吹き飛ばしの魔方陣で飛ばされたプレイヤーが着地先の罠を踏む", async () => {
+    const { monsterAI } = await import("../monsters.js");
+    const dg = makeEmptyDg({
+      rooms: [{ x: 1, y: 1, w: 12, h: 10 }],
+      pentacles: [{ kind: "knockback_aura", name: "吹き飛ばしの魔方陣", x: 3, y: 3 }],
+      traps: [{ id: "t1", name: "地雷", effect: "mine", x: 10, y: 5 }],
+    });
+    const p = makePlayer({ x: 5, y: 5, hp: 100, maxHp: 100 });
+    const mon = { id: "atk1", name: "ゴブリン", x: 4, y: 5, hp: 30, maxHp: 30, atk: 5, aware: true };
+    dg.monsters = [mon];
+    const fireTrapFn = vi.fn();
+    monsterAI(mon, dg, p, [], { attackOnly: true, fireTrapFn });
+    expect(p.x).toBe(10);
+    expect(fireTrapFn).toHaveBeenCalledWith(dg.traps[0], p, dg, expect.any(Array));
   });
 });

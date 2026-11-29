@@ -8792,6 +8792,10 @@ export function applyWeaponKnockback(attackMon, dg, p, dx, dy, ml, luFn, killFn 
     attackMon.x = kx;
     attackMon.y = ky;
     ml.push(`${attackMon.name}は吹き飛んだ！`);
+    if ((attackMon.immobileTurns || 0) > 0) {
+      attackMon.immobileTurns = 0;
+      ml.push(`${attackMon.name}の移動封じが解けた！`);
+    }
     resolveMonsterForcedMoveLanding(attackMon, dg, p, ml, luFn, null, killFn);
   }
 }
@@ -8955,6 +8959,13 @@ export function pushEntity(dg, x, y, dx, dy, dist, ml, kind, entity, p, luFn, co
     if (p?.capturedBy) releaseInvalidCapture(p, dg, ml);
   }
   if (moved > 0) {
+    if (kind === "player" && (p?.immobileTurns || 0) > 0) {
+      p.immobileTurns = 0;
+      ml?.push("吹き飛ばされて移動封じが解けた！");
+    } else if (kind === "monster" && (entity?.immobileTurns || 0) > 0) {
+      entity.immobileTurns = 0;
+      ml?.push(`${entity.name}の移動封じが解けた！`);
+    }
     opts?.onMoved?.(moved);
   }
   if (hitStatue) {

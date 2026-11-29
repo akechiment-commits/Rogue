@@ -1061,7 +1061,8 @@ function monsterThrowPotion(m, dg, pl, ml, bbFn, fireTrapFn = null, throwOptions
 }
 
 /* ===== モンスター近接攻撃ヘルパー ===== */
-export function monsterAttackPlayer(m, dg, pl, ml, msgFn, { skipVuln = false, skipThorn = false, ranged = false, damageMultiplier = 1, ignoreDefense = false, criticalLabel = false, onPlayerHit, onPlayerMiss, luFn = null, fireTrapFn = null, attackName = "攻撃" } = {}) {
+let _activeMonsterFireTrapFn = null;
+export function monsterAttackPlayer(m, dg, pl, ml, msgFn, { skipVuln = false, skipThorn = false, ranged = false, damageMultiplier = 1, ignoreDefense = false, criticalLabel = false, onPlayerHit, onPlayerMiss, luFn = null, fireTrapFn = _activeMonsterFireTrapFn, attackName = "攻撃" } = {}) {
   if (isAttackSealed(m)) {
     ml.push(`${m.name}は攻撃が封印されていて殴れない！`);
     return;
@@ -1252,9 +1253,14 @@ export function monsterAttackPlayer(m, dg, pl, ml, msgFn, { skipVuln = false, sk
         const _kdx = Math.sign(pl.x - m.x), _kdy = Math.sign(pl.y - m.y);
         if (_kdx !== 0 || _kdy !== 0) {
           const _dist = _kbPc.cursed ? 1 : _kbPc.blessed ? 99 : 5;
+          const _kbFromX = pl.x, _kbFromY = pl.y;
           pushEntity(dg, pl.x, pl.y, _kdx, _kdy, _dist, ml, "player", pl, pl, luFn, 5, m, {
             onMoved: moved => ml.push(`${_kbPc.name}の力で${moved}マス吹き飛ばされた！`),
           });
+          if (pl.x !== _kbFromX || pl.y !== _kbFromY) {
+            const _kbLandTrap = (dg.traps || []).find(t => t.x === pl.x && t.y === pl.y);
+            if (_kbLandTrap) fireTrapFn?.(_kbLandTrap, pl, dg, ml);
+          }
         }
       }
     }
@@ -6421,9 +6427,12 @@ export function monsterAI(m, dg, pl, ml, opts = {}) {
     !opts.attackOnly && hasGravityPentacle(dg, m.x, m.y));
   const _float = monEffectiveFloat(m) &&
     (monEffectiveMagicImmune(m) || !hasGravityPentacle(dg, m.x, m.y));
+  const _prevActiveFireTrapFn = _activeMonsterFireTrapFn;
+  _activeMonsterFireTrapFn = _aiOpts.fireTrapFn || null;
   try {
     _monsterAIBody(m, dg, pl, ml, _aiOpts);
   } finally {
+    _activeMonsterFireTrapFn = _prevActiveFireTrapFn;
     /* 個別の特技処理が死因を書き忘れていても、致死行動をした敵名は残す。 */
     if (_playerHpBeforeAI > 0 && pl?.hp <= 0) {
       const cause = String(pl.deathCause || "");

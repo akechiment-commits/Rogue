@@ -1,4 +1,4 @@
-import { monsterOccupiesCell, monsterBodySize, monsterBounds, canPlaceMonsterBody } from "./monsterGeometry.js";
+import { monsterOccupiesCell, monsterBodyCells, monsterBodySize, monsterBounds, canPlaceMonsterBody } from "./monsterGeometry.js";
 import { adjustPlayerBaseMaxHp, setPlayerItemProperties } from "./equipmentEffects.js";
 import { setPlayerHpForFixedEffect, setPlayerHpForCapacityChange, rng, pick, uid, MW, MH, T, TI, DRO, removeFloorItem, monsterAt, itemAt, removeMonster, getShops, hasAbility, hasGravityPentacle, consumeBarrier, installPlayerHpReverseHook, installPlayerHpMessageHook, randomTeleportDest, randomPlayerTeleportDest, isPlayerTeleportCellUnoccupied, shuffle, stepProjectile, resolveRuntimeSpawnPoolFloor } from './utils.js';
 import { monLevelUp, monLevelDown, pickTransformMonsterDef, applyMonsterTransformation, wakeIfDormant, scaleMonFireDmg, monFireDmgLabel } from './monsters.js';
@@ -760,7 +760,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         pushEntity(dg, target.x, target.y, dx, dy, d, ml, "monster", target, p, luFn, _kbDmgBase, killerMon, { skipSanctuary: true });
         /* 聖域の上に強制移動した敵は通常即死、ボスは割合ダメージ（壁激突によるHP0チェックより先に判定） */
         if (dg.monsters.includes(target) && !inMagicSealRoom(target.x, target.y, dg) &&
-            dg.pentacles?.some(pc => pc.kind === "sanctuary" && pc.x === target.x && pc.y === target.y)) {
+            dg.pentacles?.some(pc => pc.kind === "sanctuary" && monsterBodyCells(target).some(c => c.x === pc.x && c.y === pc.y))) {
           if (target.isBoss) {
             target._sanctuaryEntryDamageTurn = worldTickDamageTurnForCurrentAction(p);
             if (blockLargeMonsterDamage(target, p, ml)) break;
