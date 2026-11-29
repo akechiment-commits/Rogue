@@ -93,6 +93,14 @@ export function transitMonstersThroughPortals(state, player, messages, positionS
       dungeon.monsters = dungeon.monsters.filter((entry) => entry !== monster);
       monster.x = destination.portal.x;
       monster.y = destination.portal.y;
+      const now = player?.actionTime || 0;
+      monster.actionTime = now;
+      monster.absentSince = now;
+      monster.waitDuringAbsence = false;
+      monster._phaseActionCount = 0;
+      monster._movesMadeThisPhase = 0;
+      monster.turnAttacks = 0;
+      delete monster._movedThisTurn;
       destination.dungeon.monsters = destination.dungeon.monsters || [];
       destination.dungeon.monsters.push(monster);
       messages.push(`${monster.name}がポータルに飲み込まれてどこかへ消えた！`);

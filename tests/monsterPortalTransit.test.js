@@ -94,4 +94,15 @@ describe("transitMonstersThroughPortals", () => {
       expect(other.monsters).toHaveLength(0);
     }
   });
+
+  it("通常モンスターが別階へ転送された際に行動時刻と不在開始時刻が同期される", () => {
+    const mon = { id: "g1", name: "ゴブリン", x: 2, y: 2, actionTime: 10, turnAttacks: 1 };
+    const { state, dungeon, other } = twoFloors(mon);
+    transitMonstersThroughPortals(state, { x: 5, y: 5, actionTime: 120, inventory: [] }, [], snapshot(mon, 1, 2), noRand);
+    expect(dungeon.monsters).not.toContain(mon);
+    expect(other.monsters).toContain(mon);
+    expect(mon.actionTime).toBe(120);
+    expect(mon.absentSince).toBe(120);
+    expect(mon.turnAttacks).toBe(0);
+  });
 });
