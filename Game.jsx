@@ -44,7 +44,7 @@ import {
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
-  applyMeleeKnockbackAura, applyWeaponKnockback,
+  applyMeleeKnockbackAura, applyWeaponKnockback, drownMonsterIfNeeded,
 } from "./items.js";
 import { applyWandEffect, triggerWandBreakEffect, monsterFireLightning } from "./wands.js";
 import { fireTrapPlayer } from "./traps.js";
@@ -2585,6 +2585,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           inCursedMagicSealRoom,
           onMonsterDefeated: (monster, { killerMon = null } = {}) => {
             killMonster(monster, st.dungeon, p, ml, lu, false, killerMon);
+          },
+          onFloatExpired: (monster) => {
+            drownMonsterIfNeeded(monster, st.dungeon, p, ml, lu);
           },
         });
         /* ===== 新ペン魔方陣の毎ターン効果 ===== */

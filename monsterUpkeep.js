@@ -1,6 +1,6 @@
 import { isStatusImmune } from "./statusImmunity.js";
 import { resolveParalysisHit } from "./statusDuration.js";
-import { T, applyMonsterDopingStats, consumeBarrier, restoreMonsterDopingStats } from "./utils.js";
+import { T, applyMonsterDopingStats, consumeBarrier, restoreMonsterDopingStats, hasGravityPentacle, hasCursedGravityPentacle } from "./utils.js";
 import { advanceLargeMonsterStatusCooldowns } from "./largeMonsterStatus.js";
 import { drunkenVomitDamage, shouldVomit } from "./intoxication.js";
 import { blockLargeMonsterDamage } from "./largeMonsterDamage.js";
@@ -13,6 +13,7 @@ export function advanceMonsterUpkeep(dungeon, player, messages, {
   inMagicSealRoom,
   inCursedMagicSealRoom,
   onMonsterDefeated,
+  onFloatExpired = null,
 }) {
   for (const monster of dungeon.monsters) {
     if (monster.hp <= 0) continue;
@@ -70,7 +71,10 @@ export function advanceMonsterUpkeep(dungeon, player, messages, {
     }
     if ((monster.floatTurns || 0) > 0) {
       monster.floatTurns--;
-      if (monster.floatTurns <= 0) messages.push(`${monster.name}の浮遊が解けた！`);
+      if (monster.floatTurns <= 0) {
+        messages.push(`${monster.name}の浮遊が解けた！`);
+        onFloatExpired?.(monster);
+      }
     }
     if ((monster.foodHasteTurns || 0) > 0) {
       monster.foodHasteTurns--;
@@ -130,7 +134,10 @@ export function advanceMonsterUpkeep(dungeon, player, messages, {
     if (monster.hp <= 0 || !monster.isBoss) continue;
     const onWater = dungeon.map[monster.y]?.[monster.x] === T.WATER ||
       dungeon.springs?.some((spring) => spring.x === monster.x && spring.y === monster.y);
-    if (!onWater || monster.waterOnly || monEffectiveWaterWalker(monster) || monEffectiveFloat(monster)) {
+    const magicImmune = !!(monster.magicImmune && !monster.sealed);
+    const effFloat = (monEffectiveFloat(monster) && (magicImmune || !hasGravityPentacle(dungeon, monster.x, monster.y))) ||
+      (!magicImmune && !monster.sealed && !hasGravityPentacle(dungeon, monster.x, monster.y) && hasCursedGravityPentacle(dungeon, monster.x, monster.y));
+    if (!onWater || monster.waterOnly || monEffectiveWaterWalker(monster) || effFloat) {
       delete monster._waterEntryDamageTurn;
       continue;
     }

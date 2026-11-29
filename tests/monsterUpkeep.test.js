@@ -153,4 +153,31 @@ describe("advanceMonsterUpkeep", () => {
     expect(monster).toMatchObject({ dopingAftereffectTurns: 0, atk: 10, def: 4 });
     expect(messages.at(-1)).toBe("敵のドーピング副作用が切れた！攻撃力と防御力が戻った！");
   });
+
+  it("一時浮遊が切れたときに onFloatExpired コールバックが呼ばれる", () => {
+    const monster = { name: "敵", x: 0, y: 0, hp: 50, maxHp: 50, floatTurns: 1 };
+    const dungeon = { monsters: [monster], map: [[T.WATER]], pentacles: [] };
+    const messages = [];
+    const onFloatExpired = vi.fn();
+
+    advance(dungeon, { x: 2, y: 2 }, messages, { onFloatExpired });
+
+    expect(monster.floatTurns).toBe(0);
+    expect(onFloatExpired).toHaveBeenCalledWith(monster);
+  });
+
+  it("祝福された重力の魔方陣下では浮遊ボスも毎ターンの水没ダメージを受ける", () => {
+    const boss = { name: "浮遊ボス", x: 0, y: 0, hp: 100, maxHp: 100, isBoss: true, float: true };
+    const dungeon = {
+      monsters: [boss],
+      map: [[T.WATER]],
+      pentacles: [{ kind: "gravity", name: "重力の魔方陣", blessed: true, x: 2, y: 2 }],
+    };
+    const messages = [];
+
+    advance(dungeon, { x: 2, y: 2, turns: 1 }, messages);
+
+    expect(boss.hp).toBe(75);
+    expect(messages.some((m) => m.includes("水中から逃れられず"))).toBe(true);
+  });
 });

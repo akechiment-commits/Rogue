@@ -1403,7 +1403,7 @@ export function canMonsterSurviveOnWater(mon, dg, x, y) {
   return !!(mon.waterOnly || monEffectiveWaterWalker(mon) || effFloat);
 }
 
-function canEjectMonsterFromWaterTo(mon, dg, nx, ny, p) {
+function canEjectMonsterFromWaterTo(mon, dg, nx, ny, p, { allowSanctuary = false } = {}) {
   if (!canPlaceMonsterBody(dg, mon, nx, ny, p)) return false;
   for (const c of monsterBodyCells(mon, nx, ny)) {
     if (c.x < 0 || c.x >= MW || c.y < 0 || c.y >= MH) return false;
@@ -1411,29 +1411,77 @@ function canEjectMonsterFromWaterTo(mon, dg, nx, ny, p) {
     if (tile === T.WALL || tile === T.BWALL || tile === T.WATER) return false;
     if (dg.springs?.some((s) => s.x === c.x && s.y === c.y)) return false;
     if (statueAt(dg, c.x, c.y)) return false;
+    if (!allowSanctuary && !inMagicSealRoom(c.x, c.y, dg) &&
+        dg.pentacles?.some((pc) => pc.kind === "sanctuary" && pc.x === c.x && pc.y === c.y)) {
+      return false;
+    }
   }
   return true;
 }
 
-/** 強制移動等の着地点が水上なら、周囲1マスに陸地があれば弾き出し（重力下を除く）、逃げ場がなければ撃破／割合ダメージを与える。 */
+function applySanctuaryForcedLanding(mon, dg, p, ml, luFn, killerMon = null, killFn = killMonster) {
+  if (mon.isBoss) {
+    mon._sanctuaryEntryDamageTurn = worldTickDamageTurnForCurrentAction(p);
+    if (!blockLargeMonsterDamage(mon, p, ml)) {
+      const _bd = bossInstantDeathDamage(mon);
+      mon.hp -= _bd;
+      ml.push(`${mon.name}は聖域の力に耐えたが${_bd}ダメージを受けた！`);
+      if (mon.hp <= 0) killFn(mon, dg, p, ml, luFn, false, killerMon);
+    }
+    return !dg.monsters.includes(mon) ? "killed" : "damaged";
+  }
+  if (killerMon) {
+    ml.push(`${mon.name}は聖域に吹き飛ばされ消滅した！`);
+    trackMonster(mon);
+    monsterDrop(mon, dg, ml, p);
+    removeMonster(dg, mon);
+    monLevelUp(killerMon, dg, ml);
+  } else {
+    const _se = Math.floor((mon.exp || 0) * ((p?.soyExpTurns || 0) > 0 ? 1.3 : 1));
+    ml.push(`${mon.name}は聖域に吹き飛ばされ消滅した！(+${_se}exp${(p?.soyExpTurns || 0) > 0 ? " 醤油効果!" : ""})`);
+    if (p) p.exp = (p.exp || 0) + _se;
+    trackMonster(mon);
+    monsterDrop(mon, dg, ml, p);
+    removeMonster(dg, mon);
+    luFn?.(p, ml);
+  }
+  return "killed";
+}
+
+function ejectMonsterFromWater(mon, dg, p, ml, luFn, killerMon = null, killFn = killMonster, { sealed = false } = {}) {
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+  for (const allowSanctuary of [false, true]) {
+    for (const [dx, dy] of dirs) {
+      const nx = mon.x + dx, ny = mon.y + dy;
+      if (!canEjectMonsterFromWaterTo(mon, dg, nx, ny, p, { allowSanctuary })) continue;
+      mon.x = nx;
+      mon.y = ny;
+      if (p?.capturedBy) releaseInvalidCapture(p, dg, ml);
+      ml.push(sealed
+        ? `封印で浮遊が解け、${mon.name}が水上から弾き出された！`
+        : `${mon.name}は水から弾き出された！`);
+      if (allowSanctuary && !inMagicSealRoom(mon.x, mon.y, dg) &&
+          dg.pentacles?.some((pc) => pc.kind === "sanctuary" && monsterBodyCells(mon).some((c) => c.x === pc.x && c.y === pc.y))) {
+        return applySanctuaryForcedLanding(mon, dg, p, ml, luFn, killerMon, killFn);
+      }
+      return "ejected";
+    }
+  }
+  return null;
+}
+
+/** 強制移動等の着地点が水上なら、周囲1マスに陸地があれば弾き出し（重力下・泉上を除く）、逃げ場がなければ撃破／割合ダメージを与える。 */
 export function drownMonsterIfNeeded(mon, dg, p, ml, luFn, killerMon = null) {
   if (!mon || !dg?.map || !dg.monsters?.includes(mon)) return false;
   const cells = monsterBodyCells(mon);
   if (cells.every((c) => canMonsterSurviveOnWater(mon, dg, c.x, c.y))) return false;
   const magicImmune = !!(mon.magicImmune && !mon.sealed);
   const underGravity = !magicImmune && cells.some((c) => hasGravityPentacle(dg, c.x, c.y));
-  if (!underGravity) {
-    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
-    for (const [dx, dy] of dirs) {
-      const nx = mon.x + dx, ny = mon.y + dy;
-      if (canEjectMonsterFromWaterTo(mon, dg, nx, ny, p)) {
-        mon.x = nx;
-        mon.y = ny;
-        if (p?.capturedBy) releaseInvalidCapture(p, dg, ml);
-        ml.push(`${mon.name}は水から弾き出された！`);
-        return false;
-      }
-    }
+  const onWaterTile = cells.some((c) => dg.map[c.y]?.[c.x] === T.WATER);
+  if (!underGravity && onWaterTile) {
+    const ejected = ejectMonsterFromWater(mon, dg, p, ml, luFn, killerMon);
+    if (ejected === "ejected") return false;
+    if (ejected) return ejected === "killed" || mon.hp <= 0;
   }
   if (mon.isBoss) {
     mon._waterEntryDamageTurn = worldTickDamageTurnForCurrentAction(p);
@@ -1451,7 +1499,7 @@ export function drownMonsterIfNeeded(mon, dg, p, ml, luFn, killerMon = null) {
 }
 
 /**
- * 封印などで浮遊が落ち、深い水上に残った敵を周囲1マスの陸へ弾き出す（重力下では弾き出さず沈む）。
+ * 封印などで浮遊が落ち、深い水上に残った敵を周囲1マスの陸へ弾き出す（重力下・泉上では弾き出さず沈む）。
  * 逃げ場がなければ通常敵は即死、ボスは現在HPの1/4ダメージ。
  * @returns {"ejected"|"damaged"|"killed"|"ok"|null}
  */
@@ -1462,20 +1510,14 @@ export function resolveSealedFloatOnWater(m, dg, p, ml, luFn) {
   if (monEffectiveFloat(m)) return "ok";
   if (m.waterOnly || monEffectiveWaterWalker(m)) return "ok";
   const cells = monsterBodyCells(m);
-  if (!cells.some((c) => dg.map[c.y]?.[c.x] === T.WATER)) return "ok";
+  const onWaterTile = cells.some((c) => dg.map[c.y]?.[c.x] === T.WATER);
+  const onSpring = cells.some((c) => dg.springs?.some((s) => s.x === c.x && s.y === c.y));
+  if (!onWaterTile && !onSpring) return "ok";
 
   const underGravity = !(m.magicImmune && !m.sealed) && cells.some((c) => hasGravityPentacle(dg, c.x, c.y));
-  if (!underGravity) {
-    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
-    for (const [dx, dy] of dirs) {
-      const nx = m.x + dx, ny = m.y + dy;
-      if (canEjectMonsterFromWaterTo(m, dg, nx, ny, p)) {
-        m.x = nx;
-        m.y = ny;
-        ml.push(`封印で浮遊が解け、${m.name}が水上から弾き出された！`);
-        return "ejected";
-      }
-    }
+  if (!underGravity && onWaterTile) {
+    const ejected = ejectMonsterFromWater(m, dg, p, ml, luFn, null, killMonster, { sealed: true });
+    if (ejected) return ejected;
   }
   if (m.isBoss) {
     m._waterEntryDamageTurn = worldTickDamageTurnForCurrentAction(p);
@@ -8710,32 +8752,8 @@ export function resolveMonsterForcedMoveLanding(mon, dg, p, ml, luFn, killerMon 
   if (p?.capturedBy) releaseInvalidCapture(p, dg, ml);
   if (!inMagicSealRoom(mon.x, mon.y, dg) &&
       dg.pentacles?.some(pc => pc.kind === "sanctuary" && monsterBodyCells(mon).some(c => c.x === pc.x && c.y === pc.y))) {
-    if (mon.isBoss) {
-      mon._sanctuaryEntryDamageTurn = worldTickDamageTurnForCurrentAction(p);
-      if (!blockLargeMonsterDamage(mon, p, ml)) {
-        const _bd = bossInstantDeathDamage(mon);
-        mon.hp -= _bd;
-        ml.push(`${mon.name}は聖域の力に耐えたが${_bd}ダメージを受けた！`);
-        if (mon.hp <= 0) killFn(mon, dg, p, ml, luFn, false, killerMon);
-      }
-      return !dg.monsters.includes(mon);
-    }
-    if (killerMon) {
-      ml.push(`${mon.name}は聖域に吹き飛ばされ消滅した！`);
-      trackMonster(mon);
-      monsterDrop(mon, dg, ml, p);
-      removeMonster(dg, mon);
-      monLevelUp(killerMon, dg, ml);
-    } else {
-      const _se = Math.floor((mon.exp || 0) * ((p?.soyExpTurns || 0) > 0 ? 1.3 : 1));
-      ml.push(`${mon.name}は聖域に吹き飛ばされ消滅した！(+${_se}exp${(p?.soyExpTurns || 0) > 0 ? " 醤油効果!" : ""})`);
-      if (p) p.exp = (p.exp || 0) + _se;
-      trackMonster(mon);
-      monsterDrop(mon, dg, ml, p);
-      removeMonster(dg, mon);
-      luFn?.(p, ml);
-    }
-    return true;
+    applySanctuaryForcedLanding(mon, dg, p, ml, luFn, killerMon, killFn);
+    return !dg.monsters.includes(mon);
   }
   return drownMonsterIfNeeded(mon, dg, p, ml, luFn, killerMon);
 }

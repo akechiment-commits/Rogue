@@ -91,6 +91,41 @@ describe("ボスの即死系効果保護", () => {
     expect(messages.some((message) => message.includes("聖域の力に耐えた"))).toBe(true);
   });
 
+  it("泉上で封印により浮遊が解けた敵は陸地へ弾き出されずそのまま沈む", () => {
+    const mon = { name: "浮遊敵", x: 5, y: 5, hp: 30, maxHp: 30, float: true, sealed: true };
+    const dg = makeEmptyDg({ monsters: [mon], springs: [{ x: 5, y: 5 }] });
+    const messages = [];
+
+    expect(resolveSealedFloatOnWater(mon, dg, makePlayer(), messages, noop)).toBe("killed");
+    expect(dg.monsters).not.toContain(mon);
+  });
+
+  it("水から弾き出される敵は聖域を避け、聖域しか空きがないときだけ聖域上で消滅する", () => {
+    const mon1 = { name: "敵A", x: 5, y: 5, hp: 30, maxHp: 30, exp: 10 };
+    const dg1 = makeEmptyDg({
+      monsters: [mon1],
+      pentacles: [{ kind: "sanctuary", name: "聖域の魔方陣", x: 4, y: 5 }],
+    });
+    for (let wy = 4; wy <= 6; wy++) for (let wx = 4; wx <= 6; wx++) dg1.map[wy][wx] = T.WATER;
+    dg1.map[5][4] = T.FLOOR; // 聖域
+    dg1.map[5][6] = T.FLOOR; // 安全な陸地
+    drownMonsterIfNeeded(mon1, dg1, makePlayer(), [], noop);
+    expect(dg1.monsters).toContain(mon1);
+    expect([mon1.x, mon1.y]).toEqual([6, 5]);
+
+    const mon2 = { name: "敵B", x: 5, y: 5, hp: 30, maxHp: 30, exp: 10 };
+    const dg2 = makeEmptyDg({
+      monsters: [mon2],
+      pentacles: [{ kind: "sanctuary", name: "聖域の魔方陣", x: 4, y: 5 }],
+    });
+    for (let wy = 4; wy <= 6; wy++) for (let wx = 4; wx <= 6; wx++) dg2.map[wy][wx] = T.WATER;
+    dg2.map[5][4] = T.FLOOR; // 聖域のみ陸地
+    const ml2 = [];
+    expect(drownMonsterIfNeeded(mon2, dg2, makePlayer(), ml2, noop)).toBe(true);
+    expect(dg2.monsters).not.toContain(mon2);
+    expect(ml2.some((m) => m.includes("聖域に吹き飛ばされ消滅"))).toBe(true);
+  });
+
   it("ボスへの体力交換は与えたダメージをプレイヤーHPにする", () => {
     const boss = makeBoss();
     const dg = makeEmptyDg({ monsters: [boss] });
