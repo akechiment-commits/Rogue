@@ -43,7 +43,7 @@ import { getMarkerInkCost } from "./markerRules.js";
 import { monSubmergesProjectiles, monReflectsProjectiles, monReflectsMagic, monHasFlameMantle, monHasElementWeakness, monElementDamageMultiplier, monEffectiveMagicImmune, monEffectiveFloat, monEffectiveWaterWalker } from "./monTraits.js";
 import { clearArmorBreathBuff, clearDiamondWeaponBuff } from "./monsterBuffs.js";
 import { isMpRecoveryBlocked, mpRecoveryBlockTurns } from "./mpRules.js";
-import { grantPlayerHaste, hasteDurationLabel, hasteStageLabel } from "./actionClock.js";
+import { grantPlayerHaste, hasteDurationLabel, hasteStageLabel, worldTickDamageTurnForCurrentAction } from "./actionClock.js";
 import { suspendFloor, resumeFloor } from "./floorAbsence.js";
 import { synchronizeFloorArrival } from "./floorArrival.js";
 import { adjustRingHp, ringHpBonus } from "./equipmentEffects.js";
