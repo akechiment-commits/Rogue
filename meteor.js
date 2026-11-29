@@ -1,6 +1,6 @@
 import { uid, consumeBarrier, playerHpEffectLabel, withEnemyDamageContext, calcAtkDefDmg, calcPlayerDefense, T } from './utils.js';
 import { monsterAreaTargets, monsterOccupiesCell } from './monsterGeometry.js';
-import { killMonster, multiplyCursedMagicDamage, inMagicSealRoom, withParalysisHit, wallBreakDrop } from './items.js';
+import { killMonster, multiplyCursedMagicDamage, inMagicSealRoom, withParalysisHit, wallBreakDrop, removeTraps } from './items.js';
 import { monEffectiveAttack, monEffectiveMagicImmune, monScaleOutgoingDamage } from './monTraits.js';
 import { beginNpcRetaliation } from './npcRetaliation.js';
 import { resolveParalysisHit } from './statusDuration.js';
@@ -55,6 +55,13 @@ function destroyMeteorTerrain(dungeon, meteor, messages) {
   if (circles.length > 0) {
     dungeon.pentacles = dungeon.pentacles.filter(circle => !circles.includes(circle));
     for (const circle of circles) messages.push(`メテオが${circle.name || "魔方陣"}を砕いた！`);
+  }
+
+  const traps = (dungeon.traps || []).filter(trap =>
+    !trap.permanent && Math.abs(trap.x - meteor.x) <= 1 && Math.abs(trap.y - meteor.y) <= 1);
+  if (traps.length > 0) {
+    removeTraps(dungeon, traps, messages);
+    for (const trap of traps) messages.push(`メテオが${trap.revealed ? (trap.name || "罠") : "罠"}を砕いた！`);
   }
 }
 

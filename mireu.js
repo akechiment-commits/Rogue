@@ -330,6 +330,7 @@ export function mireuSpikeFlail(m, dg, pl, ml, opts = {}, onPlayerHit = null, on
         if (tpDst) {
           victim.x = tpDst.x;
           victim.y = tpDst.y;
+          if ((victim.immobileTurns || 0) > 0) victim.immobileTurns = 0;
           ml.push(`${victim.name}は吹き飛ばされてテレポートした！`);
         }
       }

@@ -10,7 +10,7 @@ import {
 } from "./statusDuration.js";
 import { wakeIfDormant } from "./monsterRuntime.js";
 import {
-  killMonster, pushEntity,
+  killMonster, pushEntity, removeTraps,
   blankScrollOrSpellbook, crumbleFloorYabaiFood, reduceWaterDamage, waterResistDamageLabel,
   reduceLightningDamage, hasLightningResist, lightningResistDamageLabel,
   applyLightningToInventory, wallBreakDrop,
@@ -284,7 +284,7 @@ function applyOmegaWave(attack, dungeon, player, messages, source) {
   }
 }
 
-function tidalWavePlayerDamage(attack, dungeon, player, messages, source) {
+function tidalWavePlayerDamage(attack, dungeon, player, messages, source, fireTrapFn = null) {
   if (player.hp <= 0 || consumeBarrier(player, messages)) return;
   const base = calcAtkDefDmg(attack.sourceAtk, calcPlayerDefense(player), { defWeight: 1.5 });
   const damage = monScaleOutgoingDamage(source, reduceWaterDamage(Math.max(1, base * 2), player));
@@ -295,21 +295,33 @@ function tidalWavePlayerDamage(attack, dungeon, player, messages, source) {
   messages.push(`タイダルウエイブが直撃！水属性の${damage}ダメージ！${waterResistDamageLabel(player)}`);
   combatDeps.interruptPlayerSleep?.(player, messages);
   combatDeps.weakenOrClearParalysis?.(player, messages);
+  const fromX = player.x, fromY = player.y;
   pushEntity(dungeon, player.x, player.y, -attack.dx, -attack.dy, 3,
     messages, "player", player, player, combatDeps.luFn || null, 0, source);
+  if (player.hp > 0 && (player.x !== fromX || player.y !== fromY)) {
+    const landingTrap = dungeon.traps?.find(trap => trap.x === player.x && trap.y === player.y);
+    if (landingTrap) fireTrapFn?.(landingTrap, player, dungeon, messages);
+  }
 }
 
-function applyTidalWave(attack, dungeon, player, messages, source) {
+function applyTidalWave(attack, dungeon, player, messages, source, fireTrapFn = null) {
   messages.push(`${attack.sourceName}のタイダルウエイブが押し寄せた！`);
   destroyBossAreaCircles(dungeon, attack, messages);
-  for (const cell of attack.cells || []) pushAnim({ type: "petroBreath", x: cell.x, y: cell.y, color: "#54d9ff" });
   const cells = new Set((attack.cells || []).map(cell => `${cell.x},${cell.y}`));
+  const brokenTraps = (dungeon.traps || []).filter(trap => !trap.permanent && cells.has(`${trap.x},${trap.y}`));
+  if (brokenTraps.length > 0) {
+    removeTraps(dungeon, brokenTraps, messages, { p: player });
+    for (const trap of brokenTraps) {
+      messages.push(`${attack.sourceName}のタイダルウエイブで${trap.revealed ? (trap.name || "罠") : "罠"}が壊れた！`);
+    }
+  }
+  for (const cell of attack.cells || []) pushAnim({ type: "petroBreath", x: cell.x, y: cell.y, color: "#54d9ff" });
   for (const item of [...(dungeon.items || [])]) {
     if (item.wallEmbedded || !cells.has(`${item.x},${item.y}`)) continue;
     if (crumbleFloorYabaiFood(item, "水", dungeon, player, messages)) continue;
     blankScrollOrSpellbook(item, messages);
   }
-  if (player.hp > 0 && cells.has(`${player.x},${player.y}`)) tidalWavePlayerDamage(attack, dungeon, player, messages, source);
+  if (player.hp > 0 && cells.has(`${player.x},${player.y}`)) tidalWavePlayerDamage(attack, dungeon, player, messages, source, fireTrapFn);
 
   const targets = targetHitCounts(dungeon, attack.cells, source);
   for (const [target, hitCount] of targets) {
@@ -370,7 +382,7 @@ function applyEvilEye(attack, dungeon, player, messages, source) {
   }
 }
 
-export function advanceOmegaShinryuAttacks(dungeon, player, messages, luFn = null, worldTicks = 1) {
+export function advanceOmegaShinryuAttacks(dungeon, player, messages, luFn = null, worldTicks = 1, { fireTrapFn = null } = {}) {
   if (!dungeon || worldTicks <= 0 || (dungeon.timeStopTurns || 0) > 0) return;
   if (player) installPlayerHpReverseHook(player);
   combatDeps.luFn = luFn;
@@ -394,7 +406,7 @@ export function advanceOmegaShinryuAttacks(dungeon, player, messages, luFn = nul
       source.turnAttacks = Math.max(source.turnAttacks || 0, source.maxAttacks || 1);
     }
     if (attack.kind === "waveCannon") applyOmegaWave(attack, dungeon, player, messages, source);
-    else if (attack.kind === "tidalWave") applyTidalWave(attack, dungeon, player, messages, source);
+    else if (attack.kind === "tidalWave") applyTidalWave(attack, dungeon, player, messages, source, fireTrapFn);
     else if (attack.kind === "evilEye") applyEvilEye(attack, dungeon, player, messages, source);
   }
 }

@@ -488,4 +488,28 @@ describe("超上級B45F オメガ・神竜", () => {
     expect(omega2.sporePoisonKillerId).toBe("mirror_mon");
     expect(omega2.sporePoisonKillerName).toBe("ミラーマン");
   });
+
+  it("タイダルウエイブは範囲内の非永続罠を壊し、押し飛ばされたプレイヤーが着地先の罠を踏む", () => {
+    const shinryu = { ...SHINRYU_BOSS, id: "shinryu", x: 10, y: 10, maxHp: SHINRYU_BOSS.hp };
+    const player = makePlayer({ x: 15, y: 10, hp: 500, maxHp: 500 });
+    const breakTrap = { id: "bt1", name: "眠りの罠", effect: "sleep_trap", x: 13, y: 10, revealed: true };
+    const permTrap = { id: "pt1", name: "回転盤", effect: "spin", x: 13, y: 11, permanent: true, revealed: true };
+    const landTrap = { id: "lt1", name: "回転盤", effect: "spin", permanent: true, x: 12, y: 10, revealed: true };
+    const dungeon = makeEmptyDg({
+      monsters: [shinryu],
+      traps: [breakTrap, permTrap, landTrap],
+      ...visibleRoom(),
+    });
+    const line = { origin: { x: 11, y: 10 }, dx: 1, dy: 0, distance: 4 };
+    const messages = [];
+    const fireTrapFn = vi.fn();
+
+    queueOmegaShinryuAttack(shinryu, dungeon, "tidalWave", line, player, messages);
+    advanceOmegaShinryuAttacks(dungeon, player, messages, () => {}, 2, { fireTrapFn });
+
+    expect(dungeon.traps).not.toContain(breakTrap);
+    expect(dungeon.traps).toContain(permTrap);
+    expect(player.x).toBe(12);
+    expect(fireTrapFn).toHaveBeenCalledWith(landTrap, player, dungeon, messages);
+  });
 });

@@ -547,5 +547,27 @@ describe('上級30階ボス ミレウ (MIREU)', () => {
       expect(s.boss._absoluteTerrorReady).toBeUndefined();
       expect(s.messages.some(m => m.includes('アブソルートテラー'))).toBe(true);
     });
+
+    it('メテオは範囲内の非永続罠を砕き、スパイクフレイルのテレポートで敵の移動封じを解除する', () => {
+      const s = setup();
+      const breakTrap = { id: 'bt1', name: '眠りの罠', effect: 'sleep_trap', x: 10, y: 10, revealed: true };
+      const permTrap = { id: 'pt1', name: '回転盤', effect: 'spin', x: 11, y: 10, permanent: true, revealed: true };
+      s.dungeon.traps = [breakTrap, permTrap];
+      s.player.x = 10;
+      s.player.y = 10;
+      castMeteor(s.boss, s.dungeon, s.player, s.messages);
+      advanceMeteors(s.dungeon, s.player, s.messages, null, 2);
+      expect(s.dungeon.traps).not.toContain(breakTrap);
+      expect(s.dungeon.traps).toContain(permTrap);
+
+      const s2 = setup();
+      const victim = { id: 'v1', name: '敵', x: 8, y: 10, hp: 500, maxHp: 500, def: 0, immobileTurns: 5 };
+      s2.dungeon.monsters.push(victim);
+      s2.player.x = 20;
+      s2.player.y = 20;
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      mireuSpikeFlail(s2.boss, s2.dungeon, s2.player, s2.messages);
+      expect(victim.immobileTurns).toBe(0);
+    });
   });
 });

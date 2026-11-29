@@ -23,7 +23,11 @@ export function resolveTurnHazards(state, player, messages, {
   if (tickTimedEffects) advanceMeteors(dungeon, player, messages, lu, worldTicks);
   if (tickTimedEffects) advancePetroBreaths(dungeon, player, messages, lu, worldTicks);
   if (tickTimedEffects) advanceCaswacks(dungeon, player, messages, lu, worldTicks);
-  if (tickTimedEffects) advanceOmegaShinryuAttacks(dungeon, player, messages, lu, worldTicks);
+  if (tickTimedEffects) advanceOmegaShinryuAttacks(dungeon, player, messages, lu, worldTicks, {
+    fireTrapFn: typeof fireTrapPlayer === "function"
+      ? (trap, p, dg, ml) => fireTrapPlayer(trap, p, dg, ml, getItemName, lu, { ident })
+      : null,
+  });
   if (tickTimedEffects && player.hp > 0) {
     let blasts = 0;
     const rings = countEquippedRings(player, "explode_ring");
