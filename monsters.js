@@ -65,7 +65,7 @@ import {
   calcPlayerDefense, stepProjectile, getWindAt, ensureMonsterWindDir, playerHpEffectLabel, playerDopingMultiplier,
   resolveRuntimeSpawnPoolFloor, checkPlayerPhysicalAttackEvasion, checkMonsterEvasion
 } from "./utils.js";
-import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem } from "./items.js";
+import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem } from "./items.js";
 import { pushMonsterBoltAnim, pushSplashAnim, pushBoltAnim, pushAnim, pushPlayerKnockbackAnim } from "./animEvents.js";
 import { unequipPlayerItem } from "./equipmentEffects.js";
 import { blockLargeMonsterDamage } from "./largeMonsterDamage.js";
@@ -622,7 +622,7 @@ function _fireDemonBurnItems(m, dg, ml, p = null) {
   const _items = dg.items.filter(it => it.x === m.x && it.y === m.y);
   const _toRemove = new Set();
   for (const it of _items) {
-    if (!dg.items.includes(it)) continue;
+    if (!dg.items.includes(it) || it.wallEmbedded || it.itemMimicId) continue;
     if (isItemProtected(it)) {
       if (it.type === "scroll" || it.type === "spellbook" || it.type === "potion" || it.type === "food") {
         ml.push(`${m.name}が通ったが「${resolveItemName(it)}」は加護の力で守られた！`);
@@ -665,11 +665,14 @@ function _fireDemonBurnItems(m, dg, ml, p = null) {
   if (_toRemove.size > 0) dg.items = dg.items.filter(it => !_toRemove.has(it));
 }
 
+function _canGelCubeAbsorbItem(it) {
+  return !!it && it.type !== "goal" && it.type !== "sign" && !it.wallEmbedded && !it.shopPrice && !it.itemMimicId;
+}
+
 /* ===== ゼラチンキューブ：移動後に床のアイテムを全て取り込む ===== */
 function _gelCubeAbsorbItems(m, dg, ml) {
   if (m.sealed) return;
-  const _onTile = dg.items.filter(it => it.x === m.x && it.y === m.y &&
-    it.type !== "goal" && it.type !== "sign" && !it.wallEmbedded && !it.shopPrice && !it.itemMimicId);
+  const _onTile = dg.items.filter(it => it.x === m.x && it.y === m.y && _canGelCubeAbsorbItem(it));
   if (_onTile.length === 0) return;
   m.heldItems = m.heldItems || [];
   for (const it of _onTile) {
@@ -9168,8 +9171,9 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
       }
       return;
     }
-    if (!_attackOnly && !_movementLocked && dg.items.length > 0) {
-      const _gcTarget = dg.items.reduce((best, it) =>
+    const _gcTargets = !_attackOnly && !_movementLocked ? dg.items.filter(_canGelCubeAbsorbItem) : [];
+    if (_gcTargets.length > 0) {
+      const _gcTarget = _gcTargets.reduce((best, it) =>
         Math.hypot(it.x - m.x, it.y - m.y) < Math.hypot(best.x - m.x, best.y - m.y) ? it : best
       );
       const _gcNext = bfsNext(dg.map, dg.monsters, m.x, m.y, _gcTarget.x, _gcTarget.y, m, 30, dg.pentacles, _effFloat, null, false, dg.rooms, dg);
@@ -10752,7 +10756,9 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
             wakeIfDormant(_thrown, ml);
             _thrown.x = _dest.x; _thrown.y = _dest.y;
             _thrown.aware = true;
+            if ((_thrown.immobileTurns || 0) > 0) _thrown.immobileTurns = 0;
             ml.push(`${m.name}が${_thrown.name}を${plName(pl)}の隣に投げた！`);
+            resolveMonsterForcedMoveLanding(_thrown, dg, pl, ml, _luFn, m);
             return;
           }
         }
@@ -10986,13 +10992,18 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
               const _tdirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
               for (const [_ddx, _ddy] of _tdirs) {
                 const _cx = _tgt.x + _ddx, _cy = _tgt.y + _ddy;
-                if (isWalkable(dg.map, _cx, _cy, dg) &&
+                if (canEnter(dg.map, _cx, _cy, _effFloat, dg, monEffectiveWaterWalker(m)) &&
                     !dg.monsters.some(o => monsterOccupiesCell(o, _cx, _cy)) &&
                     !(_cx === pl.x && _cy === pl.y)) {
                   _wx = _cx; _wy = _cy; _placed = true; break;
                 }
               }
-              if (!_placed) { _wx = _tgt.x; _wy = _tgt.y; }
+              if (!_placed) {
+                const _tpFallback = randomTeleportDest(dg, m.x, m.y,
+                  (x, y) => !(x === pl.x && y === pl.y) && !dg.monsters.some(o => o !== m && monsterOccupiesCell(o, x, y)));
+                if (_tpFallback) { _wx = _tpFallback.x; _wy = _tpFallback.y; }
+                else { _wx = m.x; _wy = m.y; }
+              }
             } else {
               /* 行き先は床マスだけから選ぶ（部屋の矩形そのままだと壁・水の中や他個体と重なる） */
               const _tpDst = randomTeleportDest(dg, m.x, m.y,
