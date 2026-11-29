@@ -2635,6 +2635,7 @@ export function useItemActions({
             for (const _gm of [..._gravMons]) {
               if (_gm.floatTurns) _gm.floatTurns = 0;
               if (_gm.isBoss) {
+                _gm._waterEntryDamageTurn = worldTickDamageTurnForCurrentAction(p);
                 if (blockLargeMonsterDamage(_gm, p, ml)) continue;
                 const _bd = bossInstantDeathDamage(_gm);
                 _gm.hp -= _bd;
