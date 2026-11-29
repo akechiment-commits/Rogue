@@ -12,6 +12,7 @@ import {
   getWishItemCatalog,
 } from "../wish.js";
 import { WANDS, POTS, isNoChargeBoostWand } from "../items.js";
+import { getIdentKey } from "../items.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { MW, MH, T, applyReverseStatus } from "../utils.js";
 
@@ -384,8 +385,10 @@ describe("wish core", () => {
     expect(ident.size).toBeGreaterThan(0);
 
     const tmpl = getWishItemCatalog().find((t) => t.name === "雷の杖");
-    grantWish({ kind: "item", template: tmpl }, { player: p, dungeon: dg, ml });
+    const wishIdent = new Set();
+    grantWish({ kind: "item", template: tmpl }, { player: p, dungeon: dg, ml, ident: wishIdent });
     expect(dg.springs[0].contents).toHaveLength(0);
     expect(dg.items.some((i) => i.name === "雷の杖")).toBe(true);
+    expect(wishIdent.has(getIdentKey(tmpl))).toBe(true);
   });
 });

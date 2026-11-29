@@ -354,8 +354,10 @@ export function makeWishedItem(tmpl, opts = {}) {
   return it;
 }
 
-function giveItemToPlayer(p, dg, it, ml) {
+function giveItemToPlayer(p, dg, it, ml, identSet = null) {
   trackItem(it);
+  const k = getIdentKey(it);
+  if (k && identSet) identSet.add(k);
   const maxInv = p.maxInventory || 30;
   if (p.inventory.length < maxInv) {
     p.inventory.push(it);
@@ -583,7 +585,7 @@ export function grantWish(wish, ctx) {
       return ok ? { ok: true } : { ok: false, message: "大箱を置けなかった…" };
     }
     const it = makeWishedItem(tmpl, { blessed: !!wish.blessed || !!tmpl._wishBlessed });
-    giveItemToPlayer(p, dg, it, ml);
+    giveItemToPlayer(p, dg, it, ml, ident || ctx.identSet);
     return { ok: true };
   }
 
