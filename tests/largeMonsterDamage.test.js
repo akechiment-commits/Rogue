@@ -6,6 +6,7 @@ import {
   newDamageEventToken,
 } from "../largeMonsterDamage.js";
 import { monsterAI } from "../monsters.js";
+import { applyRockfallEffect, fireTrapArrowFromFacing, killMonster } from "../items.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 
 describe("blockLargeMonsterDamage", () => {
@@ -84,6 +85,71 @@ describe("blockLargeMonsterDamage", () => {
     withLargeMonsterDamageTurn(player, () => {
       monsterAI(boss, dg, player, messages);
       expect(boss.hp).toBe(1000 - (Math.floor(1000 * 0.06) + 6));
+      expect(blockLargeMonsterDamage(boss, player, messages)).toBe(false);
+    });
+  });
+
+  it("落石の罠・矢の罠は大型ボスの爆発・割合ダメージ保護トークンを消費しない", () => {
+    const dg = makeEmptyDg();
+    const player = makePlayer({ x: 5, y: 5, turns: 10 });
+    const boss = {
+      id: "boss-trap",
+      name: "キングベヒんもス",
+      x: 10,
+      y: 10,
+      hp: 1000,
+      maxHp: 1000,
+      atk: 30,
+      def: 0,
+      bodySize: 3,
+      isBoss: true,
+    };
+    dg.monsters.push(boss);
+    const messages = [];
+
+    withLargeMonsterDamageTurn(player, () => {
+      applyRockfallEffect(dg, 10, 10, { id: "t-rock", effect: "rockfall", name: "落石の罠", x: 10, y: 10 }, messages, null, player);
+      const hpAfterRock = boss.hp;
+      expect(hpAfterRock).toBeLessThan(1000);
+      fireTrapArrowFromFacing({ id: "t-arrow", effect: "arrow_trap", name: "矢の罠", x: 10, y: 10 }, player, dg, messages, {});
+      expect(boss.hp).toBeLessThan(hpAfterRock);
+      expect(blockLargeMonsterDamage(boss, player, messages)).toBe(false);
+    });
+  });
+
+  it("爆発の魔方陣は専用イベントトークンを使い、ターン単位の割合ダメージ保護を消費しない", () => {
+    const dg = makeEmptyDg();
+    dg.rooms = [{ x: 1, y: 1, w: 20, h: 20 }];
+    dg.pentacles = [{ id: "pc-exp", kind: "explosion", name: "爆発の魔方陣", x: 2, y: 2 }];
+    const player = makePlayer({ x: 2, y: 2, turns: 10 });
+    const mob = {
+      id: "mob-1",
+      name: "スライム",
+      x: 10,
+      y: 10,
+      hp: 0,
+      maxHp: 10,
+      atk: 1,
+      def: 0,
+    };
+    const boss = {
+      id: "boss-exp",
+      name: "キングベヒんもス",
+      x: 11,
+      y: 11,
+      hp: 1000,
+      maxHp: 1000,
+      atk: 30,
+      def: 0,
+      bodySize: 3,
+      isBoss: true,
+    };
+    dg.monsters.push(mob, boss);
+    const messages = [];
+
+    withLargeMonsterDamageTurn(player, () => {
+      killMonster(mob, dg, player, messages, () => {});
+      expect(boss.hp).toBeLessThan(1000);
       expect(blockLargeMonsterDamage(boss, player, messages)).toBe(false);
     });
   });

@@ -3437,7 +3437,7 @@ export function applyRockfallEffect(dg, tx, ty, trap, ml, ft, p = null, bbFn = n
     })) return true;
     wakeIfDormant(_rfm, ml);
     hit = true;
-    if (!consumeBarrier(_rfm, ml) && !blockLargeMonsterDamage(_rfm, p, ml)) {
+    if (!consumeBarrier(_rfm, ml)) {
       const _rfd2 = clampDmgFixed(_rfm, rng(15, 25));
       _rfm.hp -= _rfd2;
       ml.push(`${_rfm.name}に岩が命中！${_rfd2}ダメージ！`);
@@ -3899,7 +3899,7 @@ export function fireTrapArrowFromFacing(trap, p, dg, ml, { poison = false, stron
         break;
       } else {
         wakeIfDormant(m, ml);
-        if (!consumeBarrier(m, ml) && !blockLargeMonsterDamage(m, p, ml)) {
+        if (!consumeBarrier(m, ml)) {
           const d = clampDmgFixed(m, dmgMon());
           m.hp -= d;
           if (poison) {
@@ -7823,6 +7823,7 @@ function _triggerExplosionPentacle(mx, my, dg, p, ml, luFn) {
   ensureItemMimicFloorItems(dg);
   _explosionDepth++;
   try {
+    return withLargeMonsterDamageEvent(newDamageEventToken("explosion_pentacle"), () => {
     ml.push(`${exPc.name}の力で爆発した！`);
     const blasted = new Set();
     const largeMonstersHit = new Set();
@@ -7977,6 +7978,7 @@ function _triggerExplosionPentacle(mx, my, dg, p, ml, luFn) {
     }
     /* 他の爆発と同じく、範囲内の地雷・時限爆弾を誘爆する */
     chainExplosionHazards(mx, my, 1, dg, p, ml, luFn);
+    });
   } finally {
     _explosionDepth--;
   }
