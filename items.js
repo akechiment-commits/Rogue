@@ -544,7 +544,7 @@ export const ITEMS = [
   { name:"反射の鎧",         type:"armor",  def:5,  ability:"wand_reflect",  rarity:"A", weight:1,  sellPrice:3000, desc:"モンスターの杖魔法を50%（神盾併用で100%）の確率で反射する神秘の鎧。",          tile:21 },
   { name:"護盗の鎧",         type:"armor",  def:3,  ability:"anti_steal",    rarity:"C", weight:4,  sellPrice:500,  desc:"装備すると50%（神盾併用で100%）の確率で盗みや盗み・装備外しの罠を防ぐ。",    tile:21 },
   { name:"ゴールドメイル",   type:"armor",  def:6,  ability:"no_degrade",    rarity:"B", weight:2,  sellPrice:2500, desc:"錆びず＋値が下がらない黄金の鎧。",               tile:21 },
-  { name:"氷竜のウロコ",     type:"armor",  def:5,  ability:"ice_resist",    rarity:"C", weight:4,  sellPrice:1500, desc:"氷竜の鱗製。氷ダメージを2/3に軽減（万能耐性併用で半減）。\n氷による移動封じ・鈍足を防ぐ。",  tile:21 },
+  { name:"氷竜のウロコ",     type:"armor",  def:5,  ability:"ice_resist",    rarity:"C", weight:4,  sellPrice:1500, desc:"氷竜の鱗製。氷ダメージを2/3に軽減（万能耐性併用で半減）。\n50%（万能耐性併用で100%）で氷による移動封じ・鈍足・凍結を防ぐ。",  tile:21 },
   { name:"アーマーガッパ",   type:"armor",  def:4,  ability:"water_proof",   rarity:"C", weight:4,  sellPrice:1400, desc:"河童の甲羅を模した鎧。水属性ダメージを軽減し、水鉄砲・ずぶ濡れを無効化する。\n所持品が水で白紙化・縮小・インク減りしない。", tile:21 },
   { name:"スリヴァーザ", type:"armor", def:35, ability:"damage_nullify_10", rarity:"S", weight:0.05, minFloor:31, sellPrice:50000, desc:"伝説の鎧。受けるダメージを10%の確率で完全に無効化する。", tile:21 },
   { name:"マナ回復薬",       type:"potion", effect:"mana",     value:20, rarity:"D", weight:8,  sellPrice:120,  desc:"MPを20回復する。MP最大時は最大MP+1。\n投げると敵が特技を常用する。\n呪い：魔法封印。投げると敵も封印。",                 tile:16 },
