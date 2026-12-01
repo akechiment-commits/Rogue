@@ -143,7 +143,12 @@ describe("pushEntity collision fixes", () => {
     const mon = { id: "atk1", name: "ゴブリン", x: 4, y: 5, hp: 30, maxHp: 30, atk: 5, aware: true };
     dg.monsters = [mon];
     const fireTrapFn = vi.fn();
-    monsterAI(mon, dg, p, [], { attackOnly: true, fireTrapFn });
+    const randSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      monsterAI(mon, dg, p, [], { attackOnly: true, fireTrapFn });
+    } finally {
+      randSpy.mockRestore();
+    }
     expect(p.x).toBe(10);
     expect(fireTrapFn).toHaveBeenCalledWith(dg.traps[0], p, dg, expect.any(Array));
   });
