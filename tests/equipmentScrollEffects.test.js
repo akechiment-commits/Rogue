@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEquipmentForgeScroll } from "../equipmentScrollEffects.js";
+import { removeForgeAbility } from "../forgeAbilityRules.js";
 import { WEAPON_ABILITIES, ARMOR_ABILITIES } from "../items.js";
 
 describe("applyEquipmentForgeScroll", () => {
@@ -33,5 +34,20 @@ describe("applyEquipmentForgeScroll", () => {
     const msg = applyEquipmentForgeScroll(weapon, { blessed: false, cursed: false }, "鉄の剣", () => 0);
     expect(msg).toBe("鉄の剣に「油膜」が宿った！");
     expect(weapon.oilProofUses).toBe(3);
+  });
+
+  it("abilities未設定の固有能力付き装備に錬成しても元のabilityをabilitiesに保持する", () => {
+    const weapon = { name: "鬼棍棒", type: "weapon", ability: "critical_oni_club" };
+    applyEquipmentForgeScroll(weapon, { blessed: false, cursed: false }, "鬼棍棒", () => 0);
+    expect(weapon.abilities).toContain("critical_oni_club");
+    expect(weapon.abilities.length).toBe(2);
+  });
+
+  it("呪われた錬成の巻物で油膜を外した場合はoilProofUsesも削除する", () => {
+    const weapon = { name: "鉄の剣", type: "weapon", ability: "oil_proof", abilities: ["oil_proof"], oilProofUses: 2 };
+    expect(removeForgeAbility(weapon, "oil_proof")).toBe(true);
+    expect(weapon.ability).toBeUndefined();
+    expect(weapon.abilities).toBeUndefined();
+    expect("oilProofUses" in weapon).toBe(false);
   });
 });

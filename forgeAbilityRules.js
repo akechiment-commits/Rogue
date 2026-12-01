@@ -14,6 +14,7 @@ export function removeForgeAbility(item, abilityId) {
     delete item.abilities;
   }
   if (abilityId === "pickaxe") delete item.durability;
+  if (abilityId === "oil_proof") delete item.oilProofUses;
   item.fullIdent = true;
   return true;
 }

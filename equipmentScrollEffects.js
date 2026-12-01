@@ -56,7 +56,7 @@ export function applyEquipmentForgeScroll(item, mode, displayName = item.name, r
   const pool = candidates.length ? candidates : available;
   if (!pool.length) return `${displayName}はもうこれ以上能力を宿せない。`;
   const ability = pool[Math.floor(random() * pool.length)];
-  item.abilities = [...(item.abilities || []), ability.id];
+  item.abilities = [...owned, ability.id];
   if (!item.ability) item.ability = ability.id;
   if (ability.id === "pickaxe" && item.durability == null) item.durability = 30;
   if (ability.id === "oil_proof" && item.oilProofUses == null) item.oilProofUses = 3;

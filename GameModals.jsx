@@ -1385,10 +1385,11 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
     }
     if (mode.mode === 'forge_remove_ability') {
       const _target = sr.current.player.inventory[mode.abilityTargetIndex];
+      const _targetDN = _target ? itemDisplayName(_target, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames) : "装備";
       const _ability = _forgeAbilityDefs_ui.find((entry) => entry.id === _selIt.abilityId);
       const _removed = removeForgeAbility(_target, _selIt.abilityId);
       const _msgResult = _removed
-        ? `${_target.name}から「${_ability?.name || _selIt.abilityId}」が消えた！【呪】`
+        ? `${_targetDN}から「${_ability?.name || _selIt.abilityId}」が消えた！【呪】`
         : "消す能力が見つからなかった。巻物は消えた。【呪】";
       if (mode.identKey && sr.current) {
         const _wasUnknown = !sr.current.ident.has(mode.identKey);
@@ -1697,7 +1698,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
         <span style={{ color: "#ff0", fontSize: 13, fontWeight: "bold" }}>
           {/* 未識別の選択式巻物は効果をバレない共通文 */}
-          {_isForgeRemovalMode_ui ? `${_forgeTarget_ui?.name || "装備"}から消す能力を選んでください【呪】`
+          {_isForgeRemovalMode_ui ? `${_forgeTarget_ui ? itemDisplayName(_forgeTarget_ui, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames) : "装備"}から消す能力を選んでください【呪】`
           : mode.wasUnknown ? "どのアイテムを選びますか？"
             : mode.mode === 'bless' ? "祝福するアイテムを選んでください【祝】"
             : mode.mode === 'curse' ? "呪うアイテムを選んでください【呪】"
