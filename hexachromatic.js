@@ -97,7 +97,7 @@ function traceBreath(monster, dungeon, player, line, color) {
 
 function applyBreathMonsterDamage(monster, victim, damage, dungeon, player, messages, opts, label) {
   const res = applyDamageToMonster(victim, damage, {
-    isPhysical: true,
+    isPhysical: false,
     attacker: monster,
     dungeon,
     player,
@@ -182,7 +182,7 @@ export function hexachromaticWindBreath(monster, dungeon, player, line, messages
   const normalDamage = calcAtkDefDmg(monster.atk, victim.def || 0, { defWeight: 1, variance: false });
   const rawDamage = monScaleOutgoingDamage(monster, Math.max(1, Math.floor(normalDamage * 0.5) + rng(-1, 1)));
   const res = applyDamageToMonster(victim, rawDamage, {
-    isPhysical: true,
+    isPhysical: false,
     attacker: monster,
     dungeon,
     player,
@@ -240,7 +240,7 @@ export function hexachromaticDarkBreath(monster, dungeon, player, line, messages
   const normalDamage = calcAtkDefDmg(monster.atk, victim.def || 0, { defWeight: 1, variance: false });
   const rawDamage = monScaleOutgoingDamage(monster, Math.max(1, Math.floor(normalDamage * 0.5) + rng(-1, 1)));
   const res = applyDamageToMonster(victim, rawDamage, {
-    isPhysical: true,
+    isPhysical: false,
     attacker: monster,
     dungeon,
     player,
@@ -271,7 +271,7 @@ export function hexachromaticEarthquake(monster, dungeon, player, room, messages
     revealDisguisedItemMimic(dungeon, victim, messages);
     const rawDamage = rng(15, 25);
     const res = applyDamageToMonster(victim, rawDamage, {
-      isPhysical: true,
+      isPhysical: false,
       attacker: monster,
       dungeon,
       player,

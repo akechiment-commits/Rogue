@@ -772,7 +772,7 @@ export function monsterDragonFire(m, dg, pl, ml, onPlayerHit) {
     const _fWeakMult = monHasElementWeakness(_fBlock, "fire") ? 2 : 1;
     const _fRawDmg = scaleMonFireDmg(_fBlock, _fDmgBase * _fOilyMult * _fWeakMult);
     const res = applyDamageToMonster(_fBlock, _fRawDmg, {
-      isPhysical: true,
+      isPhysical: false,
       attacker: m,
       dungeon: dg,
       player: pl,
@@ -869,7 +869,7 @@ export function monsterIceBreath(m, dg, pl, ml, onPlayerHit) {
     const _iResist = monElementDamageMultiplier(_iBlock, "ice");
     _iDmg = Math.max(1, Math.floor(_iDmg * _iResist));
     const res = applyDamageToMonster(_iBlock, _iDmg, {
-      isPhysical: true,
+      isPhysical: false,
       attacker: m,
       dungeon: dg,
       player: pl,

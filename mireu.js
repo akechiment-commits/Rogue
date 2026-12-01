@@ -177,7 +177,7 @@ export function mireuHyperthermicBreath(m, dg, pl, ml, opts = {}) {
     const weaknessMult = monHasElementWeakness(victim, "fire") ? 2 : 1;
     const finalDmg = scaleMonsterFireDamage(victim, Math.round(baseDmg * oilyMult * weaknessMult));
     const res = applyDamageToMonster(victim, finalDmg, {
-      isPhysical: true,
+      isPhysical: false,
       attacker: m,
       dungeon: dg,
       player: pl,

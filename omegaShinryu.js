@@ -216,7 +216,7 @@ function applyFixedWaveDamage(source, target, amount, dungeon, player, messages,
   if (target.hp <= 0 || !dungeon.monsters?.includes(target)) return;
   const scaledAmount = amount;
   const res = applyDamageToMonster(target, scaledAmount, {
-    isPhysical: true,
+    isPhysical: false,
     attacker: source,
     dungeon,
     player,
@@ -330,7 +330,7 @@ function applyTidalWave(attack, dungeon, player, messages, source, fireTrapFn = 
       const base = calcAtkDefDmg(attack.sourceAtk, target.def || 0, { defWeight: 1 });
       const rawDamage = monScaleOutgoingDamage(source, Math.max(1, base * 2));
       const res = applyDamageToMonster(target, rawDamage, {
-        isPhysical: true,
+        isPhysical: false,
         attacker: source,
         dungeon,
         player,
@@ -479,7 +479,7 @@ export function castShinryuLightning(monster, dungeon, player, room, messages, l
     const resistance = monElementDamageMultiplier(target, "thunder");
     const rawDamage = Math.max(1, Math.floor(baseDamage * weakness * resistance));
     const res = applyDamageToMonster(target, rawDamage, {
-      isPhysical: true,
+      isPhysical: false,
       attacker: monster,
       dungeon,
       player,
