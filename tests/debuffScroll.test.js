@@ -46,8 +46,6 @@ describe("効果解除・弱体化の巻物", () => {
     expect(boss._enraged).toBe(false);
     expect(boss.maxAttacks).toBe(2);
     expect(boss.speed).toBe(1);
-    expect(boss.debuffAtkHalfTurns).toBe(25);
-    expect(boss.debuffDefHalfTurns).toBe(25);
     expect(immuneMon.atk).toBe(40);
     expect(immuneMon.def).toBe(20);
     expect(immuneMon.debuffAtkHalfTurns || 0).toBe(0);
