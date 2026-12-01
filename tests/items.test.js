@@ -1918,4 +1918,18 @@ describe("変身・変化による杖・ペンの回数", () => {
     expect(playerIceStatusProtectionChance({ armor: { ability: "all_resist" } })).toBe(0.5);
     expect(playerIceStatusProtectionChance({ armor: { abilities: ["ice_resist", "all_resist"] } })).toBe(1);
   });
+
+  it("弱効果の万能薬はプレイヤー・敵の凍結・石化・移動封じ・酔いなども1つずつ治療できる", () => {
+    const dg = makeEmptyDg();
+    const p = makePlayer({ x: 5, y: 5, frozenTurns: 3, petrifiedTurns: 4, drunkTurns: 5 });
+    applyPotionEffect("panacea", 0, "player", p, dg, p, [], null, false, false, null, false, false, 0.1);
+    expect(p.frozenTurns).toBe(0);
+    expect(p.petrifiedTurns).toBe(4);
+
+    const mon = { id: "m-weak", name: "敵", x: 6, y: 5, hp: 30, maxHp: 30, immobileTurns: 4, drunkTurns: 5 };
+    dg.monsters = [mon];
+    applyPotionEffect("panacea", 0, "monster", mon, dg, p, [], null, false, false, null, false, false, 0.1);
+    expect(mon.immobileTurns).toBe(0);
+    expect(mon.drunkTurns).toBe(5);
+  });
 });
