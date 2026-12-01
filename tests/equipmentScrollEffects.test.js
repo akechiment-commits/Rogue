@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyEquipmentForgeScroll } from "../equipmentScrollEffects.js";
-import { removeForgeAbility } from "../forgeAbilityRules.js";
+import { getRemovableForgeAbilityIds, removeForgeAbility } from "../forgeAbilityRules.js";
 import { WEAPON_ABILITIES, ARMOR_ABILITIES } from "../items.js";
 
 describe("applyEquipmentForgeScroll", () => {
@@ -49,5 +49,25 @@ describe("applyEquipmentForgeScroll", () => {
     expect(weapon.ability).toBeUndefined();
     expect(weapon.abilities).toBeUndefined();
     expect("oilProofUses" in weapon).toBe(false);
+  });
+
+  it("装備が元々持つ固有能力は呪われた錬成の巻物でも削除対象にならず消せない", () => {
+    const oniClub = { name: "鬼棍棒", type: "weapon", ability: "critical_oni_club" };
+    expect(getRemovableForgeAbilityIds(oniClub)).toEqual([]);
+    expect(removeForgeAbility(oniClub, "critical_oni_club")).toBe(false);
+    expect(oniClub.ability).toBe("critical_oni_club");
+
+    applyEquipmentForgeScroll(oniClub, { blessed: false, cursed: false }, "鬼棍棒", () => 0);
+    const addedId = oniClub.abilities.find(id => id !== "critical_oni_club");
+    expect(getRemovableForgeAbilityIds(oniClub)).toEqual([addedId]);
+    expect(removeForgeAbility(oniClub, addedId)).toBe(true);
+    expect(oniClub.ability).toBe("critical_oni_club");
+    expect(oniClub.abilities).toEqual(["critical_oni_club"]);
+
+    const triSword = { name: "三元の刃", type: "weapon", ability: "fire_elem", abilities: ["fire_elem", "ice_elem", "thunder_elem", "reach"] };
+    expect(getRemovableForgeAbilityIds(triSword)).toEqual(["reach"]);
+    expect(removeForgeAbility(triSword, "fire_elem")).toBe(false);
+    expect(removeForgeAbility(triSword, "reach")).toBe(true);
+    expect(triSword.abilities).toEqual(["fire_elem", "ice_elem", "thunder_elem"]);
   });
 });

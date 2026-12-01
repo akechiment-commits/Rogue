@@ -3,7 +3,7 @@ import { applyEquipmentUpgradeScroll, applyEquipmentForgeScroll } from "./equipm
 import { monsterBodySize, canPlaceMonsterBody } from "./monsterGeometry.js";
 import { setPlayerItemProperties, unequipPlayerItem } from "./equipmentEffects.js";
 import { claimModalConfirmation, cancelModalConfirmation, consumeModalScroll } from "./modalConfirmation.js";
-import { getForgeAbilityIds, removeForgeAbility } from "./forgeAbilityRules.js";
+import { getRemovableForgeAbilityIds, removeForgeAbility } from "./forgeAbilityRules.js";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import { DESKTOP_VW_OPTIONS } from "./browserPreferences.js";
 import { suspendFloor, resumeFloor } from "./floorAbsence.js";
@@ -1376,7 +1376,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
     if (!_selIt) return;
     if (!claimModalConfirmation(mode, sr.current.player)) return;
     if (mode.mode === 'forge_item' && mode.cursed && (_selIt.type === "weapon" || _selIt.type === "armor")) {
-      const _abilityIds = getForgeAbilityIds(_selIt);
+      const _abilityIds = getRemovableForgeAbilityIds(_selIt);
       if (_abilityIds.length > 0) {
         setMode({ ...mode, mode: 'forge_remove_ability', abilityTargetIndex: _selIndex, abilityIds: _abilityIds, sel: 0, page: 0 });
         setMsgs((prev) => [...prev.slice(-80), "装備から消す能力を選んでください。【呪】"]);

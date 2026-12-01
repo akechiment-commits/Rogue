@@ -721,6 +721,32 @@ export const GODSPARKWAND_T   = { name:"ゴッドスパークの杖", type:"wand
 export const GOBLIN_BAT_T     = { name:"ゴブリンバット", type:"weapon", atk:4, rarity:"D", sellPrice:80, desc:"ゴブリンが持っている粗削りな鈍器。", tile:20 };
 export const ONI_CLUB_T       = { name:"鬼棍棒",       type:"weapon", atk:8, ability:"critical_oni_club", sellPrice:1200, desc:"会心の一撃が出やすい武器。", tile:20 };
 
+const SPECIAL_EQUIPMENT_TEMPLATES = [
+  MURAMASA_T, CAT_CLAW_T, SOBURO_T, EXCALIBUR_T, GOLDEN_AXE_T, SILVER_AXE_T,
+  TRIELEM_SWORD_T, FLAMBERGE_T, ICESWORD_T, CHIDORI_T, ULTIMA_SWORD_T,
+  TRIELEM_ARMOR_T, MITHRIL_ARMOR_T, STOMACH_ARMOR_T, ALLBANE_SWORD_T,
+  IRONMASS_T, SNIPER_T, GODBANE_SWORD_T, MAGIC_BANE_T, DIVINE_SHIELD_T,
+  GOBLIN_BAT_T, ONI_CLUB_T,
+];
+
+/** 武器・防具が元々持つ固有能力IDの集合を返す。 */
+export function getInnateEquipmentAbilityIds(item) {
+  if (!item || (item.type !== "weapon" && item.type !== "armor")) return new Set();
+  const ids = new Set(Array.isArray(item.innateAbilities) ? item.innateAbilities.filter(Boolean) : []);
+  const tmpl = [...ITEMS, ...SPECIAL_EQUIPMENT_TEMPLATES].find(
+    (entry) => entry && entry.type === item.type && entry.name === item.name
+  );
+  if (tmpl) {
+    if (tmpl.ability) ids.add(tmpl.ability);
+    if (Array.isArray(tmpl.abilities)) {
+      for (const id of tmpl.abilities) {
+        if (id) ids.add(id);
+      }
+    }
+  }
+  return ids;
+}
+
 export const ARROW_T         = { name:"矢",       type:"arrow", atk:3,                 rarity:"E", weight:12, sellPrice:10,  desc:"99本まで束にできる矢。",                 count:1, tile:23 };
 export const POISON_ARROW_T  = { name:"毒矢",     type:"arrow", atk:2, poison:true,     rarity:"D", weight:8,  sellPrice:30,  desc:"毒を持つ矢。99本まで束にできる。",        count:1, tile:23 };
 export const PIERCING_ARROW_T= { name:"貫きの矢", type:"arrow", atk:5, pierce:true,     rarity:"C", weight:4,  sellPrice:60,  desc:"全てを貫通して飛ぶ矢。99本まで束にできる。", count:1, tile:23 };
