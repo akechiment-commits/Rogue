@@ -168,7 +168,8 @@ describe("装備外しの罠", () => {
     const trap = { effect: "unequip_trap", name: "装備外しの罠", x: 5, y: 5, id: "u2" };
     const dg = bigRoomDg({ traps: [trap] });
     const ml = [];
-    fireTrapPlayer(trap, p, dg, ml);
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.1);
+    try { fireTrapPlayer(trap, p, dg, ml); } finally { rand.mockRestore(); }
     expect(p.weapon).toBe(sword);
     expect(p.armor).toBe(armor);
     expect(ml.some((m) => m.includes("護盗"))).toBe(true);

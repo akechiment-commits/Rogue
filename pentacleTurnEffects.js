@@ -1,6 +1,6 @@
 import { canPlaceMonsterBody, monsterOccupiesCell } from "./monsterGeometry.js";
 import { monEffectiveMagicImmune, monReflectsProjectiles, monSubmergesProjectiles } from "./monTraits.js";
-import { clampDmgFixed, consumeBarrier, getDodgePentacleMode, hasGravityPentacle, isEvasionDisabledByStatus, randomPlayerTeleportDest } from "./utils.js";
+import { clampDmgFixed, consumeBarrier, getDodgePentacleMode, hasGravityPentacle, isEvasionDisabledByStatus, randomPlayerTeleportDest, rollArmorDodge } from "./utils.js";
 /*
  * 毎ターン解決する、移動・罠に関する魔方陣効果。
  * 呼び出し側は魔方陣配列の順番を保って 1 枚ずつ呼ぶこと。
@@ -218,7 +218,7 @@ export function resolveStoneAndHealingPentacleEffect(pc, dungeon, player, messag
 
   const playerCanEvade = target.kind === "player" && dodgeMode !== "sure" && !isEvasionDisabledByStatus(player);
   if (!dodged && playerCanEvade) {
-    if (hasAbility(player.armor, "dodge") && random() < 0.25) {
+    if (rollArmorDodge(player, random)) {
       messages.push(`${pc.name}の魔法の石をひらりとかわした！魔法の石が足元に落ちた。`);
       dropStoneAt();
       dodged = true;

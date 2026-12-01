@@ -46,7 +46,12 @@ describe("超上級帰り道の追跡ボス：執念のフロック", () => {
 
     const messages = [];
     const monsterWandFn = vi.fn();
-    monsterAI(stalker, dungeon, player, messages, { monsterWandFn });
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.1);
+    try {
+      monsterAI(stalker, dungeon, player, messages, { monsterWandFn });
+    } finally {
+      rand.mockRestore();
+    }
 
     expect(player.inventory.some(i => i.name === "深淵の禁書")).toBe(false);
     expect(stalker.stolenGoalItem).toEqual(book);
@@ -65,7 +70,12 @@ describe("超上級帰り道の追跡ボス：執念のフロック", () => {
 
     const messages = [];
     const monsterWandFn = vi.fn();
-    monsterAI(stalker, dungeon, player, messages, { monsterWandFn });
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.1);
+    try {
+      monsterAI(stalker, dungeon, player, messages, { monsterWandFn });
+    } finally {
+      rand.mockRestore();
+    }
 
     expect(player.inventory.some(i => i.name === "深淵の禁書")).toBe(true);
     expect(stalker._hasStolenBook).toBeFalsy();
@@ -80,7 +90,12 @@ describe("超上級帰り道の追跡ボス：執念のフロック", () => {
 
     const messages = [];
     const monsterWandFn = vi.fn();
-    monsterAI(stalker, dungeon, player, messages, { monsterWandFn });
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.1);
+    try {
+      monsterAI(stalker, dungeon, player, messages, { monsterWandFn });
+    } finally {
+      rand.mockRestore();
+    }
 
     expect(dungeon.items.some(i => i.name === "深淵の禁書")).toBe(false);
     expect(stalker.stolenGoalItem).toEqual(book);

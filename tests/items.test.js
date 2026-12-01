@@ -3,7 +3,8 @@ import { getIdentKey, itemPrice, applyPotionEffect, applyPotionToItem, applyThro
 import { MW, MH, T, applyReverseStatus, installPlayerHpReverseHook, playerDopingMultiplier } from "../utils.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { setFavoriteFoodBase } from "../items.js";
-import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage, getRandomEquipmentAbilityWeight, pickRandomEquipmentAbility, maybeAttachRandomEquipmentAbility } from "../items.js";
+import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage, getRandomEquipmentAbilityWeight, pickRandomEquipmentAbility, maybeAttachRandomEquipmentAbility, playerMagicReflectChance } from "../items.js";
+import { playerArmorDodgeChance, playerThornRatio, playerAntiStealChance } from "../utils.js";
 import { addOilProofAbility, consumeItemDegradeProtection, soakItemIntoSpring } from "../items.js";
 import { lootAllowedInDungeon } from "../dungeonContent.js";
 import "../monsters.js";
@@ -1856,5 +1857,23 @@ describe("変身・変化による杖・ペンの回数", () => {
     const plain = { name: "鉄の剣", type: "weapon" };
     maybeAttachRandomEquipmentAbility(plain, 1, () => 0);
     expect(plain.ability).toBeTruthy();
+  });
+
+  it("神盾の鎧の独立能力と各守護能力（護盗・魔法反射・みかわし・刃反射）の単体・併用倍率", () => {
+    expect(playerAntiStealChance({ ability: "anti_steal" })).toBe(0.5);
+    expect(playerAntiStealChance({ ability: "divine_shield" })).toBe(0.5);
+    expect(playerAntiStealChance({ abilities: ["anti_steal", "divine_shield"] })).toBe(1);
+
+    expect(playerMagicReflectChance({ armor: { ability: "wand_reflect" } })).toBe(0.5);
+    expect(playerMagicReflectChance({ armor: { ability: "divine_shield" } })).toBe(0.5);
+    expect(playerMagicReflectChance({ armor: { abilities: ["wand_reflect", "divine_shield"] } })).toBe(1);
+
+    expect(playerArmorDodgeChance({ ability: "dodge" })).toBe(0.125);
+    expect(playerArmorDodgeChance({ ability: "divine_shield" })).toBe(0.125);
+    expect(playerArmorDodgeChance({ abilities: ["dodge", "divine_shield"] })).toBe(0.25);
+
+    expect(playerThornRatio({ ability: "thorn" })).toBeCloseTo(1 / 3);
+    expect(playerThornRatio({ ability: "divine_shield" })).toBeCloseTo(1 / 3);
+    expect(playerThornRatio({ abilities: ["thorn", "divine_shield"] })).toBe(0.5);
   });
 });

@@ -769,14 +769,40 @@ export function checkMonsterEvasion(target, { sureHit = false, baseMissRate = 0.
  * @param {Object} [opts] オプション（attackName, onMiss, random）
  * @returns {boolean} 回避・ミスした場合は true、命中した場合は false
  */
+export function playerArmorDodgeChance(armor) {
+  return (hasAbility(armor, "dodge") ? 0.125 : 0) + (hasAbility(armor, "divine_shield") ? 0.125 : 0);
+}
+
+export function rollArmorDodge(player, random = Math.random) {
+  const chance = playerArmorDodgeChance(player?.armor);
+  return chance > 0 && random() < chance;
+}
+
+export function playerThornRatio(armor) {
+  const hasThorn = hasAbility(armor, "thorn");
+  const hasDivine = hasAbility(armor, "divine_shield");
+  if (hasThorn && hasDivine) return 0.5;
+  if (hasThorn || hasDivine) return 1 / 3;
+  return 0;
+}
+
+export function playerAntiStealChance(armor) {
+  return Math.min(1, (hasAbility(armor, "anti_steal") ? 0.5 : 0) + (hasAbility(armor, "divine_shield") ? 0.5 : 0));
+}
+
+export function rollAntiSteal(player, random = Math.random) {
+  const chance = playerAntiStealChance(player?.armor);
+  return chance > 0 && random() < chance;
+}
+
 export function checkPlayerPhysicalAttackEvasion(attacker, player, messages, { attackName = "攻撃", onMiss = null, random = Math.random } = {}) {
   if (!player) return false;
   if (isEvasionDisabledByStatus(player)) return false;
 
   const attackerName = attacker?.name || "敵";
 
-  // 1. 見切りの盾 (dodge ability): 25% 完全回避
-  if (hasAbility(player.armor, "dodge") && random() < 0.25) {
+  // 1. 見切りの盾 / 神盾の鎧: 単体12.5%、併用25% 完全回避
+  if (rollArmorDodge(player, random)) {
     messages?.push(`${attackerName}の${attackName}をひらりとかわした！`);
     onMiss?.(attacker);
     return true;

@@ -4868,15 +4868,16 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         bb.contents.push(_allBane);
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！三種の特効剣が融合して万能キラーに変化した！`);
-      /* 三守護：刃反射・みかわし・杖反射をすべて持つなら神盾の鎧に変化（ベースが守護鎧のみ） */
+      /* 四守護：刃反射・みかわし・魔法反射・護盗をすべて持つなら神盾の鎧に変化（ベースが守護鎧のみ） */
       } else if (merged.type === "armor" &&
-                 (base.name === "刃の鎧" || base.name === "みかわしの服" || base.name === "反射の鎧") &&
-                 _mabs.includes("thorn") && _mabs.includes("dodge") && _mabs.includes("wand_reflect")) {
-        const _dsAbs = [...new Set([..._mabs, ...DIVINE_SHIELD_T.abilities])];
+                 (base.name === "刃の鎧" || base.name === "みかわしの服" || base.name === "反射の鎧" || base.name === "護盗の鎧") &&
+                 _mabs.includes("thorn") && _mabs.includes("dodge") && _mabs.includes("wand_reflect") && _mabs.includes("anti_steal")) {
+        const _replacedGuard = new Set(["thorn", "dodge", "wand_reflect", "anti_steal"]);
+        const _dsAbs = [...new Set([...DIVINE_SHIELD_T.abilities, ..._mabs.filter(a => !_replacedGuard.has(a))])];
         const _divShield = { ...DIVINE_SHIELD_T, id: uid(), plus: merged.plus, ability: _dsAbs[0], abilities: _dsAbs };
         bb.contents.push(_divShield);
         bb.capacity = bb.contents.length;
-        ml.push(`合成完了！三守護の力が融合して神盾の鎧に変化した！`);
+        ml.push(`合成完了！四守護の力が融合して神盾の鎧に変化した！`);
       } else {
         bb.contents.push(merged);
         bb.capacity = bb.contents.length;

@@ -63,7 +63,8 @@ import {
   ensureItemMimicFloorItems, clamp, findVulnPentacle, hasAbility, hasGravityPentacle, hasCursedGravityPentacle,
   getDodgePentacleMode, isEvasionDisabledByStatus, shuffle, randomTeleportDest, consumeBarrier, calcAtkDefDmg, clampDmgFixed,
   calcPlayerDefense, stepProjectile, getWindAt, ensureMonsterWindDir, playerHpEffectLabel, playerDopingMultiplier,
-  resolveRuntimeSpawnPoolFloor, checkPlayerPhysicalAttackEvasion, checkMonsterEvasion
+  resolveRuntimeSpawnPoolFloor, checkPlayerPhysicalAttackEvasion, checkMonsterEvasion,
+  rollArmorDodge, playerThornRatio, rollAntiSteal
 } from "./utils.js";
 import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem } from "./items.js";
 import { pushMonsterBoltAnim, pushSplashAnim, pushBoltAnim, pushAnim, pushPlayerKnockbackAnim } from "./animEvents.js";
@@ -1110,8 +1111,9 @@ export function monsterAttackPlayer(m, dg, pl, ml, msgFn, { skipVuln = false, sk
   if (criticalLabel || _tbCrit || _trollCrit) _hitMsg = _hitMsg.replace(/(\d+)(ダメージ|回復)！/, "痛恨の一撃！$1$2！");
   if (_fzLbl && !_hitMsg.includes("凍結")) _hitMsg = _hitMsg.replace(/(\d+(?:ダメージ|回復)！)/, `$1${_fzLbl}`);
   ml.push(_hitMsg);
-  if (!skipThorn && hasAbility(pl.armor, "thorn") && dmg > 0 && !consumeBarrier(m, ml)) {
-    const td = Math.max(1, Math.floor(dmg / 3));
+  const _thornRatio = skipThorn ? 0 : playerThornRatio(pl.armor);
+  if (_thornRatio > 0 && dmg > 0 && !consumeBarrier(m, ml)) {
+    const td = Math.max(1, Math.floor(dmg * _thornRatio));
     m.hp -= td;
     ml.push(`反射で${m.name}に${td}ダメージ！`);
     if (m.hp <= 0) killMonster(m, dg, pl, ml, luFn);
@@ -2975,7 +2977,7 @@ function monsterThrowPotRaider(m, dg, pl, ml, luFn) {
       if (dodgeMode === "dodge") {
         ml.push(`みかわしの魔方陣の加護で${spawned.name}をかわした！`);
         missed = true;
-      } else if (dodgeMode !== "sure" && !isEvasionDisabledByStatus(pl) && hasAbility(pl.armor, "dodge") && Math.random() < 0.25) {
+      } else if (dodgeMode !== "sure" && !isEvasionDisabledByStatus(pl) && rollArmorDodge(pl)) {
         ml.push(`${spawned.name}をひらりとかわした！`);
         missed = true;
       } else if (dodgeMode !== "sure" && !isEvasionDisabledByStatus(pl) && (pl.oliveEvasionTurns || 0) > 0 && Math.random() < 0.15) {
@@ -3892,7 +3894,7 @@ function monsterThrowStone(m, dg, pl, ml, opts = {}) {
       ml.push(`祝福された聖域の加護が${m.name}の${stoneName}を防いだ！${stoneName}が落ちた。`);
       return;
     }
-    const dodged = _stDodgePcMode !== "sure" && !isEvasionDisabledByStatus(pl) && hasAbility(pl.armor, "dodge") && Math.random() < 0.25;
+    const dodged = _stDodgePcMode !== "sure" && !isEvasionDisabledByStatus(pl) && rollArmorDodge(pl);
     if (dodged) {
       ml.push(`${stoneName}をひらりとかわした！${stoneName}が落ちた。`);
       dropMissedStoneAtPlayer();
@@ -4108,7 +4110,7 @@ export function monsterShootWaterGun(m, dg, pl, ml, luFn = null, originOverride 
         ml.push(`みかわしの魔方陣の加護で${m.name}の水鉄砲をかわした！`);
         return;
       }
-      if (_wDodgePcMode !== "sure" && !isEvasionDisabledByStatus(pl) && hasAbility(pl.armor, "dodge") && Math.random() < 0.25) {
+      if (_wDodgePcMode !== "sure" && !isEvasionDisabledByStatus(pl) && rollArmorDodge(pl)) {
         ml.push("水鉄砲をひらりとかわした！");
         return;
       }
@@ -4432,7 +4434,7 @@ export function _resolveBolt(m, dg, pl, ml, luFn, opts) {
         if (_passthrough) { _cx = _tx; _cy = _ty; _lx = _tx; _ly = _ty; continue; }
         return;
       }
-      const _armDodge = _dodgePcMode !== "sure" && !isEvasionDisabledByStatus(pl) && hasAbility(pl.armor, "dodge") && Math.random() < 0.25;
+      const _armDodge = _dodgePcMode !== "sure" && !isEvasionDisabledByStatus(pl) && rollArmorDodge(pl);
       if (_armDodge) {
         ml.push(`${boltName}をひらりとかわした！`);
         if (onMiss) onMiss(_tx, _ty, ml);
@@ -6042,7 +6044,7 @@ function forceMonsterCopiedSpecial(m, dg, pl, ml, opts = {}, ctx = {}) {
     }
     if (m.subtype === "thief") {
       m.turnAttacks++;
-      if (hasAbility(pl.armor, "anti_steal")) {
+      if (rollAntiSteal(pl)) {
         ml.push(`護盗の鎧が${m.name}の盗みを防いだ！`);
       } else if (pl.inventory?.length) {
         const cands = pl.inventory.filter(canStealInventoryItem);
@@ -8741,7 +8743,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
       if (_moveOnly) return;
       if (m.turnAttacks < monEffectiveMaxAttacks(m)) {
         m.turnAttacks++;
-        const _hasAntiSteal = hasAbility(pl.armor, "anti_steal");
+        const _hasAntiSteal = rollAntiSteal(pl);
         if (_hasAntiSteal) {
           ml.push(`護盗の鎧が${m.name}の盗みを防いだ！`);
           ml.push(`${m.name}「${pick(FLOCK_STALKER_ANTI_STEAL_LINES)}」`);
@@ -10962,7 +10964,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
           ml.push(`${m.name}はこちらの様子を伺っている…`);
           return;
         }
-        const _hasAntiSteal = hasAbility(pl.armor, "anti_steal");
+        const _hasAntiSteal = rollAntiSteal(pl);
         if (_hasAntiSteal) {
           ml.push(`護盗の鎧が${m.name}の盗みを防いだ！`);
           /* 防がれた特技で行動終了。通常攻撃へは落とさない。 */
@@ -11059,7 +11061,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
           ml.push(`${m.name}はこちらの様子を伺っている…`);
           return;
         }
-        const _gtAntiSteal = hasAbility(pl.armor, "anti_steal");
+        const _gtAntiSteal = rollAntiSteal(pl);
         if (_gtAntiSteal) {
           ml.push(`護盗の鎧が${m.name}の盗みを防いだ！`);
           /* 防がれた特技で行動終了。通常攻撃へは落とさない。 */
@@ -11136,7 +11138,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
           if (!_plOnSanc && m.turnAttacks < monEffectiveMaxAttacks(m)) { m.turnAttacks++; monsterAttackPlayer(m, dg, pl, ml, d => `${m.name}の攻撃！${d}ダメージ！`, { onPlayerHit: _onHit, onPlayerMiss: _onMiss, luFn: _luFn }); }
           return;
         }
-        const _ibAntiSteal = hasAbility(pl.armor, "anti_steal");
+        const _ibAntiSteal = rollAntiSteal(pl);
         if (_ibAntiSteal) {
           ml.push(`護盗の鎧が${m.name}の弾き飛ばしを防いだ！`);
           /* 防がれた特技で行動終了。通常攻撃へは落とさない。 */
@@ -11241,7 +11243,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
             /* 中間敵に命中する場合：throwItemAlongLineに任せる */
             /* 中間敵なし＋プレイヤー到達の場合：anti-steal/25%missを先に判定 */
             if (!_srHitMon && !_srHitStatue && !_srPathBlocked) {
-              const _srAntiSteal = hasAbility(pl.armor, "anti_steal");
+              const _srAntiSteal = rollAntiSteal(pl);
               if (_srAntiSteal) {
                 clearStealthrowerHeldItem(m, _throwItem);
                 pushMonsterBoltAnim(m.x, m.y, _srDx, _srDy, dg, pl, "#ff8800");
@@ -11310,7 +11312,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
             consumeFailedMonsterSpecial(m, ml, "が盗もうとしたが、盗める物がなかった！");
             return;
           }
-          const _srAntiSteal = hasAbility(pl.armor, "anti_steal");
+          const _srAntiSteal = rollAntiSteal(pl);
           if (_srAntiSteal) {
             ml.push(`護盗の鎧が${m.name}の盗みを防いだ！`);
             /* 防がれた特技で行動終了。通常攻撃へは落とさない。 */

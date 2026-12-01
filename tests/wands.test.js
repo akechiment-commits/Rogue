@@ -840,7 +840,7 @@ describe("万能の杖", () => {
       archmage.hp = 100;
       archmage.maxHp = 100;
       const dg = makeEmptyDg({ monsters: [archmage] });
-      const p = makePlayer({ x: 7, y: 5, armor: { name: "神盾の鎧", def: 12, ability: "thorn", abilities: ["thorn", "dodge", "wand_reflect"] } });
+      const p = makePlayer({ x: 7, y: 5, armor: { name: "神盾の鎧", def: 12, ability: "divine_shield", abilities: ["divine_shield", "wand_reflect"] } });
       const ml = [];
 
       monsterFireLightning(5, 5, dg, p, 1, 0, ml, noop, null, archmage.name, null, archmage, true);

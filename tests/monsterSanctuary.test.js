@@ -26,7 +26,7 @@ describe("敵の特技と聖域", () => {
     });
     const dungeon = makeEmptyDg({ rooms: [], monsters: [monster] });
     const messages = [];
-    const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.1);
 
     try {
       monsterAI(monster, dungeon, player, messages, { attackOnly: true });

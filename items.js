@@ -1,5 +1,5 @@
 import { monsterOccupiesCell, monsterBodySize, monsterBodyCells, monsterBodiesOverlap, monsterAreaTargets, canPlaceMonsterBody } from "./monsterGeometry.js";
-import { setPlayerHpForFixedEffect, setPlayerHpForCapacityChange, rng, pick, uid, clamp, MW, MH, FARCAST_RANGE, T, TI, DRO, removeFloorItem, destroyItemMimicFloorItem, ensureItemMimicFloorItems, revealDisguisedItemMimic, monsterAt, itemAt, removeMonster, getShops, hasAbility, hasGravityPentacle, hasCursedGravityPentacle, consumeBarrier, clampDmgFixed, shuffle, randomTeleportDest, randomPlayerTeleportDest, isPlayerTeleportCellUnoccupied, getDodgePentacleMode, isEvasionDisabledByStatus, calcAtkDefDmg, stepProjectile, traceProjectilePath, playerHpEffectLabel, playerDopingMultiplier, applyMonsterDopingStats, resolveRuntimeSpawnPoolFloor, calcPlayerDefense, countEquippedRings, rewindNextExp } from './utils.js';
+import { setPlayerHpForFixedEffect, setPlayerHpForCapacityChange, rng, pick, uid, clamp, MW, MH, FARCAST_RANGE, T, TI, DRO, removeFloorItem, destroyItemMimicFloorItem, ensureItemMimicFloorItems, revealDisguisedItemMimic, monsterAt, itemAt, removeMonster, getShops, hasAbility, rollArmorDodge, rollAntiSteal, hasGravityPentacle, hasCursedGravityPentacle, consumeBarrier, clampDmgFixed, shuffle, randomTeleportDest, randomPlayerTeleportDest, isPlayerTeleportCellUnoccupied, getDodgePentacleMode, isEvasionDisabledByStatus, calcAtkDefDmg, stepProjectile, traceProjectilePath, playerHpEffectLabel, playerDopingMultiplier, applyMonsterDopingStats, resolveRuntimeSpawnPoolFloor, calcPlayerDefense, countEquippedRings, rewindNextExp } from './utils.js';
 import { ensureSynthMonsterBox, boostSynthMonster, absorbGelCubeProjectile } from './synthMonster.js';
 import { adjustMonsterPermanentStat, checkMonsterEvasion } from './utils.js';
 import { materializeFakeStair, tryBreakStatueAt, hitStatueWithAction } from './fixtures.js';
@@ -539,10 +539,10 @@ export const ITEMS = [
   { name:"プレートメイル",   type:"armor",  def:10,                      rarity:"B", weight:2,  sellPrice:1200, desc:"最強の重装鎧。",                   tile:21 },
   { name:"ゴムゴムの胴",     type:"armor",  def:4,  ability:"lightning_resist", rarity:"C", weight:4, sellPrice:1000, desc:"雷ダメージを2/3に軽減（万能耐性併用で半減）。雷によるアイテム破壊を防ぐ。", tile:21 },
   { name:"ドラゴンメイル",   type:"armor",  def:8,  ability:"fire_resist",   rarity:"B", weight:2,  sellPrice:3000, desc:"竜の鱗製。炎ダメージを2/3に軽減（万能耐性併用で半減）。アイテムを炎から守る。", tile:21 },
-  { name:"刃の鎧",           type:"armor",  def:4,  ability:"thorn",         rarity:"C", weight:4,  sellPrice:900,  desc:"近接攻撃で受けたダメージの1/3を反射する。",       tile:21 },
-  { name:"みかわしの服",     type:"armor",  def:2,  ability:"dodge",         rarity:"B", weight:2,  sellPrice:1200, desc:"軽くて動きやすく、25%の確率で攻撃を回避する。",   tile:21 },
-  { name:"反射の鎧",         type:"armor",  def:5,  ability:"wand_reflect",  rarity:"A", weight:1,  sellPrice:3000, desc:"モンスターの杖魔法を反射する神秘の鎧。",          tile:21 },
-  { name:"護盗の鎧",         type:"armor",  def:3,  ability:"anti_steal",    rarity:"C", weight:4,  sellPrice:500,  desc:"装備するとコソドロに所持品を盗まれなくなる。\n盗みの罠と装備外しの罠も無効化する。",    tile:21 },
+  { name:"刃の鎧",           type:"armor",  def:4,  ability:"thorn",         rarity:"C", weight:4,  sellPrice:900,  desc:"近接攻撃で受けたダメージの1/3（神盾併用で1/2）を反射する。",       tile:21 },
+  { name:"みかわしの服",     type:"armor",  def:2,  ability:"dodge",         rarity:"B", weight:2,  sellPrice:1200, desc:"軽くて動きやすく、12.5%（神盾併用で25%）の確率で攻撃を回避する。",   tile:21 },
+  { name:"反射の鎧",         type:"armor",  def:5,  ability:"wand_reflect",  rarity:"A", weight:1,  sellPrice:3000, desc:"モンスターの杖魔法を50%（神盾併用で100%）の確率で反射する神秘の鎧。",          tile:21 },
+  { name:"護盗の鎧",         type:"armor",  def:3,  ability:"anti_steal",    rarity:"C", weight:4,  sellPrice:500,  desc:"装備すると50%（神盾併用で100%）の確率で盗みや盗み・装備外しの罠を防ぐ。",    tile:21 },
   { name:"ゴールドメイル",   type:"armor",  def:6,  ability:"no_degrade",    rarity:"B", weight:2,  sellPrice:2500, desc:"錆びず＋値が下がらない黄金の鎧。",               tile:21 },
   { name:"氷竜のウロコ",     type:"armor",  def:5,  ability:"ice_resist",    rarity:"C", weight:4,  sellPrice:1500, desc:"氷竜の鱗製。氷ダメージを2/3に軽減（万能耐性併用で半減）。\n氷による移動封じ・鈍足を防ぐ。",  tile:21 },
   { name:"アーマーガッパ",   type:"armor",  def:4,  ability:"water_proof",   rarity:"C", weight:4,  sellPrice:1400, desc:"河童の甲羅を模した鎧。水属性ダメージを軽減し、水鉄砲・ずぶ濡れを無効化する。\n所持品が水で白紙化・縮小・インク減りしない。", tile:21 },
@@ -716,7 +716,7 @@ export const IRONMASS_T       = { name:"鉄塊",       type:"weapon", atk:16, ab
 export const SNIPER_T         = { name:"スナイパー", type:"weapon", atk:12, ability:"bane_float_2",   sellPrice:10000, desc:"浮遊している敵に2倍ダメージを与える上位特効剣。", tile:20 };
 export const GODBANE_SWORD_T  = { name:"全能キラー", type:"weapon", atk:18, ability:"bane_dragon_2", abilities:["bane_dragon_2","bane_undead_2","bane_float_2"], sellPrice:30000, desc:"竜・不死・浮遊の全種族に2倍ダメージを与える上位特効剣。", tile:20 };
 export const MAGIC_BANE_T     = { name:"マジックベーン", type:"weapon", atk:6, ability:"magic_power_2", sellPrice:9000, desc:"魔法・杖・巻物で与えるダメージが2倍になる上位武器。", tile:20 };
-export const DIVINE_SHIELD_T  = { name:"神盾の鎧",   type:"armor",  def:12, ability:"thorn",      abilities:["thorn","dodge","wand_reflect"],           sellPrice:15000, desc:"刃反射・みかわし・杖反射を備えた鎧。",       tile:21 };
+export const DIVINE_SHIELD_T  = { name:"神盾の鎧",   type:"armor",  def:12, ability:"divine_shield", abilities:["divine_shield"], sellPrice:15000, desc:"刃反射(1/3)・みかわし(12.5%)・魔法反射(50%)・護盗(50%)を備えた鎧。各守護能力との併用で強化される。", tile:21 };
 export const GODSPARKWAND_T   = { name:"ゴッドスパークの杖", type:"wand", effect:"godsparkwand", charges:3, rarity:"S", sellPrice:15000, desc:"振ると100ダメージを与える究極の杖。\n呪い：100回復。", tile:24 };
 export const GOBLIN_BAT_T     = { name:"ゴブリンバット", type:"weapon", atk:4, rarity:"D", sellPrice:80, desc:"ゴブリンが持っている粗削りな鈍器。", tile:20 };
 export const ONI_CLUB_T       = { name:"鬼棍棒",       type:"weapon", atk:8, ability:"critical_oni_club", sellPrice:1200, desc:"会心の一撃が出やすい武器。", tile:20 };
@@ -2409,11 +2409,12 @@ export const ARMOR_ABILITIES = [
   { id:"slow_hunger",      name:"節食",     desc:"空腹の進行が3/4になる（腹持ちと重ねがけ可）" },
   { id:"regen",            name:"回復",     desc:"毎ターン追加でHP+1回復する" },
   { id:"sleep_proof",      name:"眠れず",   desc:"睡眠効果を無効化する" },
-  { id:"thorn",            name:"刃反射",   desc:"近接攻撃を受けた時にダメージの1/3を反射する" },
+  { id:"thorn",            name:"刃反射",   desc:"近接攻撃を受けた時にダメージの1/3（神盾併用で1/2）を反射する" },
   { id:"lightning_resist", name:"雷耐性",   desc:"雷ダメージ2/3（万能耐性併用で半減）。アイテムが雷で壊れなくなる" },
-  { id:"dodge",            name:"みかわし", desc:"25%の確率で攻撃を完全回避する" },
-  { id:"wand_reflect",     name:"魔法反射", desc:"モンスターの杖魔法を反射する" },
-  { id:"anti_steal",       name:"護盗",     desc:"コソドロに所持品を盗まれなくなる。盗みの罠・装備外しの罠も無効" },
+  { id:"dodge",            name:"みかわし", desc:"12.5%（神盾併用で25%）の確率で攻撃を完全回避する" },
+  { id:"wand_reflect",     name:"魔法反射", desc:"モンスターの杖魔法を50%（神盾併用で100%）の確率で反射する" },
+  { id:"anti_steal",       name:"護盗",     desc:"50%（神盾併用で100%）の確率で盗みや盗み・装備外しの罠を防ぐ" },
+  { id:"divine_shield",    name:"神盾",     desc:"刃反射(1/3)・みかわし(12.5%)・魔法反射(50%)・護盗(50%)を備える。各能力併用で強化される", specialOnly:true },
   { id:"no_degrade",       name:"不錆",     desc:"錆の罠や泉に落ちても＋値が下がらない" },
   { id:"oil_proof",        name:"油膜",     desc:"錆・劣化を3回防ぐ。防ぐたび残り回数が減り、0回で能力が消える" },
   { id:"slow_proof",       name:"耐鈍足",   desc:"鈍足効果を無効化する" },
@@ -3757,7 +3758,7 @@ export function applyHasteTrap(dg, cx, cy, p, ml, stepper = "other") {
 }
 
 export function applyUnequipTrapToPlayer(p, ml, nameFn = null) {
-  if (hasAbility(p?.armor, "anti_steal")) {
+  if (rollAntiSteal(p)) {
     ml.push("しかし防具が装備外しを防いだ！(護盗)");
     return false;
   }
@@ -9490,7 +9491,7 @@ function enemyHomingProjectileHitPlayer(sp, dg, p, ml) {
     return;
   }
   if (!isEvasionDisabledByStatus(p)) {
-    if (hasAbility(p.armor, "dodge") && Math.random() < 0.25) {
+    if (rollArmorDodge(p)) {
       ml.push(`${sp.sourceName || "敵"}の${sp.name || "誘導弾"}をひらりとかわした！`);
       return;
     }
@@ -10519,12 +10520,19 @@ export function hasWaterProof(p) {
   return hasAbility(p?.armor, "water_proof") || (p?.mayonnaiseWaterProofTurns || 0) > 0;
 }
 
-export function hasPlayerMagicReflect(p) {
-  return hasAbility(p?.armor, "wand_reflect") || (p?.magicReflectTurns || 0) > 0;
+export function playerMagicReflectChance(p) {
+  if ((p?.magicReflectTurns || 0) > 0) return 1;
+  return Math.min(1, (hasAbility(p?.armor, "wand_reflect") ? 0.5 : 0) + (hasAbility(p?.armor, "divine_shield") ? 0.5 : 0));
+}
+
+export function hasPlayerMagicReflect(p, random = Math.random) {
+  const chance = playerMagicReflectChance(p);
+  return chance >= 1 || (chance > 0 && random() < chance);
 }
 
 export function playerMagicReflectLabel(p) {
-  return hasAbility(p?.armor, "wand_reflect") ? "反射の鎧" : "魔法反射状態";
+  if ((p?.magicReflectTurns || 0) > 0) return "魔法反射状態";
+  return hasAbility(p?.armor, "divine_shield") ? "神盾の鎧" : "反射の鎧";
 }
 
 /** 食料サイズ1段階縮小（水鉄砲など）。最小サイズなら false */

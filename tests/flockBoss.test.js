@@ -209,9 +209,9 @@ describe("超上級B10Fボス：フロック", () => {
     const { dungeon, flock, player } = makeFlockScene();
     player.armor = { name: "反射の鎧", ability: "wand_reflect" };
     player.exp = 0;
-    flock.hp = 10;
+    flock.hp = 5;
     const messages = [];
-    const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.1);
     setWandBreakEffectHandler(() => {});
     try {
       resolveFlockFireBolt(flock, dungeon, player, messages, 1, 0);
