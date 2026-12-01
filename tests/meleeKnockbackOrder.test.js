@@ -293,6 +293,16 @@ it.each([["humanoid", 1], ["undead", -1]])("吸血の指輪2個は%sに対する
   expect(p.hp).toBe(40 + sign * 2 * oneRing);
 });
 
+it.each([["humanoid", 1], ["undead", -1]])("武器能力「吸血」は%sに与ダメ1/8を回復・反動し、吸血の指輪と併用で加算される", (kind, sign) => {
+  const { p: pWeaponOnly, mon: mWeaponOnly } = attack({ abilities: ["lifesteal"], bodySize: 1, kind, player: { atk: 38, hp: 40, rings: [] } });
+  const eighthOnly = Math.max(1, Math.floor((mWeaponOnly.maxHp - mWeaponOnly.hp) / 8));
+  expect(pWeaponOnly.hp).toBe(40 + sign * eighthOnly);
+
+  const { p: pBoth, mon: mBoth } = attack({ abilities: ["lifesteal"], bodySize: 1, kind, player: { atk: 38, hp: 40, rings: [{ effect: "vampire_ring" }] } });
+  const eighthBoth = Math.max(1, Math.floor((mBoth.maxHp - mBoth.hp) / 8));
+  expect(pBoth.hp).toBe(40 + sign * 2 * eighthBoth);
+});
+
 it.each([[1, 120, 0.5, false], [2, 120, 0.5, true], [2, 95, 0.999, true], [2, 96, 0.999, false]])(
   "背水%d個、HP%d/200、乱数%sで会心=%s", (ringCount, hp, random, critical) => {
     const { ml } = attack({ abilities: [], bodySize: 1, random,

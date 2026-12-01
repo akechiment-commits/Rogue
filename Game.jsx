@@ -3468,23 +3468,22 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 (_atkInWall ? "（壁越し・半減）" : "");
               ml.push(`${attackMon.name}に${d}ダメージ！${atkSfx}`);
               triggerMushroomCounterSpore(attackMon, dg, p, ml);
-              const vampireRings = countEquippedRings(p, "vampire_ring");
-              if (vampireRings > 0) {
-                const _vamp = Math.max(1, Math.floor(d / 8)) * vampireRings;
+              const applyVampireDrain = (units, recoilPrefix, deathCause) => {
+                if (!(units > 0)) return;
+                const amount = Math.max(1, Math.floor(d / 8)) * units;
                 if (attackMon.kind === "undead") {
-                  p.deathCause = "吸血の指輪がアンデッドに反発したことにより";
-                  p.hp -= _vamp;
-                  ml.push(`吸血の指輪がアンデッドに反発！${_vamp}ダメージ！`);
+                  p.deathCause = deathCause;
+                  p.hp -= amount;
+                  ml.push(`${recoilPrefix}がアンデッドに反発！${amount}ダメージ！`);
                 } else {
-                  p.hp = Math.min(p.maxHp, p.hp + _vamp);
-                  ml.push(`吸血でHP+${_vamp}！`);
+                  p.hp = Math.min(p.maxHp, p.hp + amount);
+                  ml.push(`吸血でHP+${amount}！`);
                 }
-              }
-              /* 吸血武器：与ダメの30%をHP回復 */
+              };
+              applyVampireDrain(countEquippedRings(p, "vampire_ring"), "吸血の指輪", "吸血の指輪がアンデッドに反発したことにより");
+              /* 吸血武器：指輪と同じく与ダメの1/8を吸収（アンデッドは同量反動・指輪と併用時は加算） */
               if (wabHas("lifesteal")) {
-                const _ls = Math.max(1, Math.floor(d * 0.3));
-                p.hp = Math.min(p.maxHp, p.hp + _ls);
-                ml.push(`吸血でHP+${_ls}！`);
+                applyVampireDrain(1, "吸血の力", "吸血の力がアンデッドに反発したことにより");
               }
               _ad.attacks.push({ type: "attack", x: _hitX, y: _hitY, dx, dy });
               _ad.damages.push({ type: "damage", x: _hitX, y: _hitY, value: d, color: crit ? "#ffff00" : "#ff4444" });

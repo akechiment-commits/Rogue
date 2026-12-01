@@ -2400,7 +2400,7 @@ export const WEAPON_ABILITIES = [
   { id:"recoil",          name:"反動",      desc:"攻撃するたびに自分も2〜4ダメージを受ける",        curseOnly:true },
   { id:"gluttony",        name:"大食い",    desc:"装備中、空腹の進みが2倍になる",                  curseOnly:true },
   /* 祝福専用強力能力 */
-  { id:"lifesteal",       name:"吸血",      desc:"攻撃時、与えたダメージの30%をHP回復する",        blessedOnly:true },
+  { id:"lifesteal",       name:"吸血",      desc:"近接攻撃で与ダメージの8分の1だけHPを吸収する（指輪と加算）。アンデッドには同量の反動を受ける",        blessedOnly:true },
   { id:"double_strike",   name:"連撃",      desc:"通常攻撃が2回になる（2回目は威力60%）",          blessedOnly:true },
 ];
 
