@@ -23,4 +23,15 @@ describe("applyEquipmentForgeScroll", () => {
     expect(msgBlessed).toBe("鉄の鎧はもうこれ以上能力を宿せない。");
     expect(armor.abilities.some(id => ARMOR_ABILITIES.find(a => a.id === id)?.curseOnly)).toBe(false);
   });
+
+  it("油膜能力が付与された場合は使用回数3回を初期化する", () => {
+    const otherWeaponAbilities = WEAPON_ABILITIES
+      .filter(a => !a.specialOnly && !a.curseOnly && !a.blessedOnly && a.id !== "oil_proof")
+      .map(a => a.id);
+    const weapon = { name: "鉄の剣", type: "weapon", abilities: [...otherWeaponAbilities] };
+
+    const msg = applyEquipmentForgeScroll(weapon, { blessed: false, cursed: false }, "鉄の剣", () => 0);
+    expect(msg).toBe("鉄の剣に「油膜」が宿った！");
+    expect(weapon.oilProofUses).toBe(3);
+  });
 });

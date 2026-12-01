@@ -59,6 +59,7 @@ export function applyEquipmentForgeScroll(item, mode, displayName = item.name, r
   item.abilities = [...(item.abilities || []), ability.id];
   if (!item.ability) item.ability = ability.id;
   if (ability.id === "pickaxe" && item.durability == null) item.durability = 30;
+  if (ability.id === "oil_proof" && item.oilProofUses == null) item.oilProofUses = 3;
   item.fullIdent = true;
   return mode.blessed ? `${displayName}に「${ability.name}」が宿った！【祝】` : `${displayName}に「${ability.name}」が宿った！`;
 }
