@@ -3,7 +3,7 @@ import { getIdentKey, itemPrice, applyPotionEffect, applyPotionToItem, applyThro
 import { MW, MH, T, applyReverseStatus, installPlayerHpReverseHook, playerDopingMultiplier } from "../utils.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { setFavoriteFoodBase } from "../items.js";
-import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage } from "../items.js";
+import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage, getRandomEquipmentAbilityWeight, pickRandomEquipmentAbility, maybeAttachRandomEquipmentAbility } from "../items.js";
 import { addOilProofAbility, consumeItemDegradeProtection, soakItemIntoSpring } from "../items.js";
 import { lootAllowedInDungeon } from "../dungeonContent.js";
 import "../monsters.js";
@@ -1829,5 +1829,32 @@ describe("変身・変化による杖・ペンの回数", () => {
     applyPotionEffect("panacea", 0, "monster", mon, dg, p, ml, null, false, false, null, false, false, 0.1);
     expect(mon.speed).toBe(1);
     expect(mon._preSlowSpeed).toBeUndefined();
+  });
+
+  it("無能力装備へのランダム能力付与は重み付きで抽選し、重複会心を除外して呪い専用を含む", () => {
+    const byId = (id) => WEAPON_ABILITIES.find((a) => a.id === id);
+    expect(getRandomEquipmentAbilityWeight(byId("critical"))).toBe(10);
+    expect(getRandomEquipmentAbilityWeight(byId("critical_oni_club"))).toBe(0);
+    expect(getRandomEquipmentAbilityWeight(byId("critical_war_god_axe"))).toBe(0);
+    expect(getRandomEquipmentAbilityWeight(byId("critical_cat_claw"))).toBe(0);
+    expect(getRandomEquipmentAbilityWeight(byId("recoil"))).toBe(10);
+    expect(getRandomEquipmentAbilityWeight(byId("reach"))).toBe(2);
+    expect(getRandomEquipmentAbilityWeight(byId("knockback"))).toBe(2);
+    expect(getRandomEquipmentAbilityWeight(byId("magic_power"))).toBe(2);
+    expect(getRandomEquipmentAbilityWeight(byId("bane_dragon_2"))).toBe(0.2);
+    expect(getRandomEquipmentAbilityWeight(byId("lifesteal"))).toBe(0.2);
+
+    for (let i = 0; i < 100; i++) {
+      const picked = pickRandomEquipmentAbility("weapon", () => i / 100);
+      expect(["critical_oni_club", "critical_war_god_axe", "critical_cat_claw", "frontal_sweep", "critical_damage_3x", "muramasa"]).not.toContain(picked);
+    }
+
+    const innate = { name: "ドラゴンキラー", type: "weapon", ability: "bane_dragon" };
+    maybeAttachRandomEquipmentAbility(innate, 1, () => 0);
+    expect(innate.ability).toBe("bane_dragon");
+
+    const plain = { name: "鉄の剣", type: "weapon" };
+    maybeAttachRandomEquipmentAbility(plain, 1, () => 0);
+    expect(plain.ability).toBeTruthy();
   });
 });

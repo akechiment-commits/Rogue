@@ -2435,6 +2435,58 @@ export const ARMOR_ABILITIES = [
   { id:"aura",             name:"闘気",     desc:"毎ターン、隣接する敵の体1マスにつき2ダメージを与える",       blessedOnly:true },
 ];
 
+const RANDOM_DUPLICATE_CRITICAL_ABILITIES = new Set([
+  "critical_oni_club",
+  "critical_war_god_axe",
+  "critical_cat_claw",
+]);
+const RANDOM_RARE_ABILITIES = new Set(["reach", "knockback", "magic_power"]);
+const RANDOM_ULTRA_RARE_ABILITIES = new Set([
+  "bane_undead_2",
+  "bane_dragon_2",
+  "bane_float_2",
+  "fire_elem_2",
+  "ice_elem_2",
+  "thunder_elem_2",
+  "magic_power_2",
+]);
+
+/** 装備種別に応じたランダム能力の抽選重みを返す。 */
+export function getRandomEquipmentAbilityWeight(ability) {
+  if (!ability || ability.specialOnly || RANDOM_DUPLICATE_CRITICAL_ABILITIES.has(ability.id)) return 0;
+  if (ability.blessedOnly || RANDOM_ULTRA_RARE_ABILITIES.has(ability.id)) return 0.2;
+  if (RANDOM_RARE_ABILITIES.has(ability.id)) return 2;
+  return 10;
+}
+
+/** 無能力装備に付与するランダム能力を重み付きで1つ抽選する。 */
+export function pickRandomEquipmentAbility(type, random = Math.random) {
+  const source = type === "weapon" ? WEAPON_ABILITIES : type === "armor" ? ARMOR_ABILITIES : [];
+  const pool = source
+    .map((ability) => ({ ability, weight: getRandomEquipmentAbilityWeight(ability) }))
+    .filter((entry) => entry.weight > 0);
+  if (pool.length === 0) return null;
+  const totalWeight = pool.reduce((sum, entry) => sum + entry.weight, 0);
+  let r = random() * totalWeight;
+  for (const entry of pool) {
+    r -= entry.weight;
+    if (r <= 0) return entry.ability.id;
+  }
+  return pool[pool.length - 1].ability.id;
+}
+
+/** 元の能力を持たない武器・防具に一定確率でランダム能力を付与する。 */
+export function maybeAttachRandomEquipmentAbility(item, chance, random = Math.random) {
+  if (!item || (item.type !== "weapon" && item.type !== "armor")) return item;
+  if (!item.ability && random() < chance) {
+    const picked = pickRandomEquipmentAbility(item.type, random);
+    if (picked) item.ability = picked;
+  }
+  if (item.ability === "pickaxe" && item.durability == null) item.durability = rng(15, 45);
+  if (item.ability === "oil_proof" && item.oilProofUses == null) item.oilProofUses = 3;
+  return item;
+}
+
 
 /**
  * 罠テンプレの weight 抽選（rarity 未設定時は weight 1）。

@@ -3,7 +3,7 @@ import { settleLargeMonsterSpawns, canSpawnLargeMonsterAt } from './largeMonster
 import { rng, pick, uid, clamp, MW, MH, T, TI, getShops, isNarrowPassage, shuffle } from './utils.js';
 import { MONS, MON_LEVELS, BOSSES, INTERMEDIATE_BOSSES, KING_BEHINMOS, BATTERING_RAM, CHIRANIKUTSUNNOKU, TAISAIJIN, OHPLENTY, MIREU, KORGON_BOSS, GWEN_BOSS, GWEN_VETERAN_BOSS, FLOCK_BOSS, FLOCK_REVENGE_BOSS, PYROBOLOS_BOSS, KRAKEN_BIO_BOSS, OMEGA_BOSS, SHINRYU_BOSS, ABSOLUTE_VIRTUE_BOSS, makeMonster, makeMonsterFromBase, pickMonsterDef, pickFloodedWaterMonsterDef, pickWaterOnlyMonsterDef, monLevelUp } from './monsters.js';
 import {
-  ITEMS, POTS, TRAPS, BB_TYPES, WANDS, WEAPON_ABILITIES, ARMOR_ABILITIES,
+  ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility,
   SPELLBOOKS, MAGIC_MARKER, ARROW_T, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
   GEM_TYPES, RAW_FOODS, COOKED_FOODS, penInitialCharges, rollGeneratedWandCharges, markItemIdentifiedForDungeon, applyGeneratedRingPlus,
   maybeApplyInitialNegativeEquipmentPlus,
@@ -578,12 +578,7 @@ function applyRareMods(it, depth) {
     else if (pr < 0.40 + depth * 0.03) it.plus = 1;
     else it.plus = 0;
     maybeApplyInitialNegativeEquipmentPlus(it);
-    if (!it.ability && Math.random() < 0.20) {
-      const abilities = (it.type === "weapon" ? WEAPON_ABILITIES : ARMOR_ABILITIES)
-        .filter((ability) => !ability.specialOnly);
-      it.ability = pick(abilities).id;
-    }
-    if (it.ability === "pickaxe" && it.durability == null) it.durability = rng(15, 45);
+    maybeAttachRandomEquipmentAbility(it, 0.20);
   }
   return it;
 }
@@ -647,12 +642,7 @@ function applyStdMods(it, depth) {
     else if (pr < 0.20 + depth * 0.02) it.plus = 1;
     else it.plus = 0;
     maybeApplyInitialNegativeEquipmentPlus(it);
-    if (!it.ability && Math.random() < 0.10) {
-      const abilities = (it.type === "weapon" ? WEAPON_ABILITIES : ARMOR_ABILITIES)
-        .filter((ability) => !ability.specialOnly);
-      it.ability = pick(abilities).id;
-    }
-    if (it.ability === "pickaxe" && it.durability == null) it.durability = rng(15, 45);
+    maybeAttachRandomEquipmentAbility(it, 0.10);
   }
   return it;
 }
@@ -4094,12 +4084,7 @@ export function genDungeon(depth, dungeonType = "beginner", _retries = 0) {
         else if (pr < 0.2 + depth * 0.02) it.plus = 1;
         else it.plus = 0;
         maybeApplyInitialNegativeEquipmentPlus(it);
-        if (!it.ability && Math.random() < 0.10) {
-          const abilities = (it.type === "weapon" ? WEAPON_ABILITIES : ARMOR_ABILITIES)
-            .filter((ability) => !ability.specialOnly);
-          it.ability = pick(abilities).id;
-        }
-        if (it.ability === "pickaxe" && it.durability == null) it.durability = rng(15, 45);
+        maybeAttachRandomEquipmentAbility(it, 0.10);
       }
       items.push(it);
       break;
