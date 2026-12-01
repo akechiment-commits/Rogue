@@ -132,10 +132,8 @@ export function hexachromaticFireBreath(monster, dungeon, player, line, messages
     messages.push(`${monster.name}の火炎ブレスが直撃！${playerHpEffectLabel(player, damage)}！${fireResistDamageLabel(player)}${oily ? "(油まみれ×2)" : ""}`);
     combatDeps.interruptPlayerSleep?.(player, messages);
     combatDeps.weakenOrClearParalysis?.(player, messages);
-    if (!fireProtected) {
-      applyLightningToInventory(player, dungeon, messages, null, null, true,
-        { killerMon: monster, sourceIsPlayer: false });
-    }
+    applyLightningToInventory(player, dungeon, messages, null, null, true,
+      { killerMon: monster, sourceIsPlayer: false });
     return;
   }
   const victim = hit.target;
@@ -311,10 +309,8 @@ export function hexachromaticLightning(monster, dungeon, player, messages, opts 
   pushLightningAnim(player.x, player.y);
   combatDeps.interruptPlayerSleep?.(player, messages);
   combatDeps.weakenOrClearParalysis?.(player, messages);
-  if (!hasLightningResist(player)) {
-    applyLightningToInventory(player, dungeon, messages, opts.luFn || null, null, false,
-      { killerMon: monster, sourceIsPlayer: false });
-  }
+  applyLightningToInventory(player, dungeon, messages, opts.luFn || null, null, false,
+    { killerMon: monster, sourceIsPlayer: false });
 }
 
 export function hexachromaticVicoloLiberatio(monster, dungeon, player, messages, opts = {}) {

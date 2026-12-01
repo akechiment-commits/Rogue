@@ -9,7 +9,7 @@ import {
   getFarcastMode, ITEMS, WANDS, BB_TYPES, TRAPS, pickTrap, isStatusImmune, withParalysisHit,
   chargeShopItem, claimShopItemIfOutside, burnFoodItem, crumbleFloorYabaiFood, applyLightningToInventory, wallBreakDrop, fireTrapItem,
   hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, cookFoodMeta, genFood, removeTrap,
-  hasFireResist, hasLightningResist, hasIceResist, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, applyMonsterSeal, applyPlayerSeal,
+  hasFireResist, hasLightningResist, hasIceResist, rollIceStatusProtection, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, applyMonsterSeal, applyPlayerSeal,
   multiplyMagicDamage, multiplyCursedMagicDamage,
   reduceFireDamage, reduceIceDamage, reduceLightningDamage,
   fireResistDamageLabel, iceResistDamageLabel, lightningResistDamageLabel,
@@ -2116,7 +2116,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         let _iwDmg = _outgoingDamage(reduceIceDamage(multiplyCursedMagicDamage(Math.max(1, Math.round(rng(15,25) * _iwBlessMult)), p, dg), p));
         p.deathCause = _wandDeath("氷の杖");
         p.hp -= _iwDmg;
-        if (hasIceResist(p)) {
+        if (rollIceStatusProtection(p)) {
           ml.push(`${_hitYou("氷の弾")}${_iwDmg}ダメージ！${iceResistDamageLabel(p)}・移動封じ無効`);
         } else if (isStatusImmune(p, ml)) {
           ml.push(`${_hitYou("氷の弾")}${_iwDmg}ダメージ！`);
@@ -2731,11 +2731,12 @@ export function monsterFireLightning(cx, cy, dg, pl, dx, dy, ml, luFn, bbFn, mon
       pl.hp -= dmg;
       ml.push(`雷撃が命中！${dmg}ダメージ！${lightningResistDamageLabel(pl)}`);
       pushLightningAnim(pl.x, pl.y);
-      if (!_hasLightRes) {
-        applyLightningToInventory(pl, dg, ml, luFn, nameFn, false, { killerMon, sourceIsPlayer: false, fireTrapFn });
-      } else {
-        ml.push("ゴムゴムの胴がアイテムへの雷を弾いた！");
-      }
+      applyLightningToInventory(pl, dg, ml, luFn, nameFn, false, {
+        killerMon,
+        sourceIsPlayer: false,
+        fireTrapFn,
+        protectedMessage: "ゴムゴムの胴がアイテムへの雷を弾いた！",
+      });
       interruptPlayerSleep(pl, ml);
       resolveParalysisHit(pl, ml);
       return;

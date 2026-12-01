@@ -468,7 +468,7 @@ export function castShinryuLightning(monster, dungeon, player, room, messages, l
       messages.push(`稲妻が落ちた！${playerHpEffectLabel(player, damage)}！${lightningResistDamageLabel(player)}`);
       combatDeps.interruptPlayerSleep?.(player, messages);
       combatDeps.weakenOrClearParalysis?.(player, messages);
-      if (!hasLightningResist(player)) applyLightningToInventory(player, dungeon, messages, luFn, null, false,
+      applyLightningToInventory(player, dungeon, messages, luFn, null, false,
         { killerMon: monster, sourceIsPlayer: false });
       pushLightningAnim(player.x, player.y);
     }

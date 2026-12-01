@@ -3,7 +3,7 @@ import { getIdentKey, itemPrice, applyPotionEffect, applyPotionToItem, applyThro
 import { MW, MH, T, applyReverseStatus, installPlayerHpReverseHook, playerDopingMultiplier } from "../utils.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { setFavoriteFoodBase } from "../items.js";
-import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage, getRandomEquipmentAbilityWeight, pickRandomEquipmentAbility, maybeAttachRandomEquipmentAbility, playerMagicReflectChance } from "../items.js";
+import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage, getRandomEquipmentAbilityWeight, pickRandomEquipmentAbility, maybeAttachRandomEquipmentAbility, playerMagicReflectChance, playerFireItemProtectionChance, playerLightningItemProtectionChance, playerIceStatusProtectionChance } from "../items.js";
 import { playerArmorDodgeChance, playerThornRatio, playerAntiStealChance } from "../utils.js";
 import { addOilProofAbility, consumeItemDegradeProtection, soakItemIntoSpring } from "../items.js";
 import { lootAllowedInDungeon } from "../dungeonContent.js";
@@ -1464,10 +1464,10 @@ describe("doExplosion", () => {
     expect(ml.some(m => m.includes("所持していた") && m.includes("燃えてなくなった"))).toBe(true);
   });
 
-  it("地雷爆発は耐火なら所持品を焼かない", () => {
+  it("地雷爆発は耐火＋万能耐性なら100%所持品を焼かない", () => {
     const scroll = { id: "s1", type: "scroll", name: "識別の巻物", effect: "identify" };
     const dg = makeEmptyDg();
-    const p = makePlayer({ x: 5, y: 5, hp: 100, maxHp: 100, armor: { ability: "fire_resist" }, inventory: [scroll] });
+    const p = makePlayer({ x: 5, y: 5, hp: 100, maxHp: 100, armor: { abilities: ["fire_resist", "all_resist"] }, inventory: [scroll] });
     const ml = [];
     doExplosion(5, 5, dg, p, ml, null, "地雷", null, null, true, false, true, true);
     expect(p.inventory).toEqual([scroll]);
@@ -1524,20 +1524,48 @@ describe("hasFireResist / hasLightningResist", () => {
 describe("applyLightningToInventory", () => {
   const dg = { pentacles: [] };
 
-  it("耐火防具で炎による所持品破壊を防ぐ", () => {
+  it("耐火防具で炎による所持品破壊を50%で防ぎ、万能耐性併用で100%防ぐ", () => {
     const p = { inventory: [{ type: "scroll", name: "テスト巻物" }], armor: { ability: "fire_resist" } };
     const ml = [];
-    applyLightningToInventory(p, dg, ml, () => {}, null, true);
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.1);
+    try {
+      applyLightningToInventory(p, dg, ml, () => {}, null, true);
+    } finally {
+      rand.mockRestore();
+    }
     expect(p.inventory).toHaveLength(1);
     expect(ml).toHaveLength(0);
+
+    const pBoth = { inventory: [{ type: "scroll", name: "テスト巻物" }], armor: { abilities: ["fire_resist", "all_resist"] } };
+    const randHigh = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    try {
+      applyLightningToInventory(pBoth, dg, ml, () => {}, null, true);
+    } finally {
+      randHigh.mockRestore();
+    }
+    expect(pBoth.inventory).toHaveLength(1);
   });
 
-  it("雷耐性防具で雷による所持品破壊を防ぐ", () => {
+  it("雷耐性防具で雷による所持品破壊を50%で防ぎ、万能耐性併用で100%防ぐ", () => {
     const p = { inventory: [{ type: "potion", name: "テスト薬" }], armor: { ability: "lightning_resist" } };
     const ml = [];
-    applyLightningToInventory(p, dg, ml, () => {}, null, false);
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.1);
+    try {
+      applyLightningToInventory(p, dg, ml, () => {}, null, false);
+    } finally {
+      rand.mockRestore();
+    }
     expect(p.inventory).toHaveLength(1);
     expect(ml).toHaveLength(0);
+
+    const pBoth = { inventory: [{ type: "potion", name: "テスト薬" }], armor: { abilities: ["lightning_resist", "all_resist"] } };
+    const randHigh = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    try {
+      applyLightningToInventory(pBoth, dg, ml, () => {}, null, false);
+    } finally {
+      randHigh.mockRestore();
+    }
+    expect(pBoth.inventory).toHaveLength(1);
   });
 
   it("耐性なしなら所持品が壊れる", () => {
@@ -1875,5 +1903,19 @@ describe("変身・変化による杖・ペンの回数", () => {
     expect(playerThornRatio({ ability: "thorn" })).toBeCloseTo(1 / 3);
     expect(playerThornRatio({ ability: "divine_shield" })).toBeCloseTo(1 / 3);
     expect(playerThornRatio({ abilities: ["thorn", "divine_shield"] })).toBe(0.5);
+  });
+
+  it("炎・雷のアイテム損傷防止および氷の状態異常防止は単体50%・万能耐性併用100%", () => {
+    expect(playerFireItemProtectionChance({ armor: { ability: "fire_resist" } })).toBe(0.5);
+    expect(playerFireItemProtectionChance({ armor: { ability: "all_resist" } })).toBe(0.5);
+    expect(playerFireItemProtectionChance({ armor: { abilities: ["fire_resist", "all_resist"] } })).toBe(1);
+
+    expect(playerLightningItemProtectionChance({ armor: { ability: "lightning_resist" } })).toBe(0.5);
+    expect(playerLightningItemProtectionChance({ armor: { ability: "all_resist" } })).toBe(0.5);
+    expect(playerLightningItemProtectionChance({ armor: { abilities: ["lightning_resist", "all_resist"] } })).toBe(1);
+
+    expect(playerIceStatusProtectionChance({ armor: { ability: "ice_resist" } })).toBe(0.5);
+    expect(playerIceStatusProtectionChance({ armor: { ability: "all_resist" } })).toBe(0.5);
+    expect(playerIceStatusProtectionChance({ armor: { abilities: ["ice_resist", "all_resist"] } })).toBe(1);
   });
 });

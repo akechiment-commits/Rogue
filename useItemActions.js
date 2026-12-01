@@ -1726,7 +1726,7 @@ export function useItemActions({
               interruptPlayerSleep(p, ml);
               resolveParalysisHit(p, ml);
               pushLightningAnim(p.x, p.y);
-              if (!hasLightningResist(p)) applyLightningToInventory(p, dg, ml, lu, dnameRef, false, { killerMon: _m });
+              applyLightningToInventory(p, dg, ml, lu, dnameRef, false, { killerMon: _m });
               continue;
             }
             if (consumeBarrier(_m, ml)) continue;
@@ -1758,7 +1758,7 @@ export function useItemActions({
               interruptPlayerSleep(p, ml);
               resolveParalysisHit(p, ml);
               pushLightningAnim(p.x, p.y);
-              if (!hasLightningResist(p)) applyLightningToInventory(p, dg, ml, lu, dnameRef, false);
+              applyLightningToInventory(p, dg, ml, lu, dnameRef, false);
             }
           }
         }

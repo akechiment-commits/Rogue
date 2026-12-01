@@ -165,10 +165,8 @@ export function mireuHyperthermicBreath(m, dg, pl, ml, opts = {}) {
     interruptPlayerSleep(pl, ml, "超高熱で目が覚めた！");
     resolveParalysisHit(pl, ml);
 
-    // 炎耐性なしの場合は所持品ロースト
-    if (!hasProt) {
-      applyLightningToInventory(pl, dg, ml, null, null, true, { killerMon: m, sourceIsPlayer: false });
-    }
+    // 炎耐性に応じて所持品ロースト（単体50%／万能併用100%で防御）
+    applyLightningToInventory(pl, dg, ml, null, null, true, { killerMon: m, sourceIsPlayer: false });
   };
 
   const applyFireToMon = (victim) => {

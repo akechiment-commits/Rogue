@@ -537,8 +537,8 @@ export const ITEMS = [
   { name:"革の鎧",           type:"armor",  def:1,                       rarity:"E", weight:12, sellPrice:50,   desc:"軽い鎧。",                         tile:21 },
   { name:"鎖帷子",           type:"armor",  def:5,                       rarity:"D", weight:8,  sellPrice:300,  desc:"斬撃に強い鎧。", tile:21 },
   { name:"プレートメイル",   type:"armor",  def:10,                      rarity:"B", weight:2,  sellPrice:1200, desc:"最強の重装鎧。",                   tile:21 },
-  { name:"ゴムゴムの胴",     type:"armor",  def:4,  ability:"lightning_resist", rarity:"C", weight:4, sellPrice:1000, desc:"雷ダメージを2/3に軽減（万能耐性併用で半減）。雷によるアイテム破壊を防ぐ。", tile:21 },
-  { name:"ドラゴンメイル",   type:"armor",  def:8,  ability:"fire_resist",   rarity:"B", weight:2,  sellPrice:3000, desc:"竜の鱗製。炎ダメージを2/3に軽減（万能耐性併用で半減）。アイテムを炎から守る。", tile:21 },
+  { name:"ゴムゴムの胴",     type:"armor",  def:4,  ability:"lightning_resist", rarity:"C", weight:4, sellPrice:1000, desc:"雷ダメージを2/3に軽減（万能耐性併用で半減）。50%（万能耐性併用で100%）で雷によるアイテム破壊を防ぐ。", tile:21 },
+  { name:"ドラゴンメイル",   type:"armor",  def:8,  ability:"fire_resist",   rarity:"B", weight:2,  sellPrice:3000, desc:"竜の鱗製。炎ダメージを2/3に軽減（万能耐性併用で半減）。50%（万能耐性併用で100%）でアイテムを炎から守る。", tile:21 },
   { name:"刃の鎧",           type:"armor",  def:4,  ability:"thorn",         rarity:"C", weight:4,  sellPrice:900,  desc:"近接攻撃で受けたダメージの1/3（神盾併用で1/2）を反射する。",       tile:21 },
   { name:"みかわしの服",     type:"armor",  def:2,  ability:"dodge",         rarity:"B", weight:2,  sellPrice:1200, desc:"軽くて動きやすく、12.5%（神盾併用で25%）の確率で攻撃を回避する。",   tile:21 },
   { name:"反射の鎧",         type:"armor",  def:5,  ability:"wand_reflect",  rarity:"A", weight:1,  sellPrice:3000, desc:"モンスターの杖魔法を50%（神盾併用で100%）の確率で反射する神秘の鎧。",          tile:21 },
@@ -706,7 +706,7 @@ export const FLAMBERGE_T    = { name:"フランベルジュ", type:"weapon", atk
 export const ICESWORD_T     = { name:"アイスソード",   type:"weapon", atk:13, ability:"ice_elem_2",     sellPrice:9000, desc:"上位氷属性の剣。氷弱点の敵に2倍ダメージ。", tile:20 };
 export const CHIDORI_T      = { name:"千鳥",           type:"weapon", atk:13, ability:"thunder_elem_2", sellPrice:9000, desc:"上位雷属性の剣。雷弱点の敵に2倍ダメージ。", tile:20 };
 export const ULTIMA_SWORD_T = { name:"アルテマソード", type:"weapon", atk:20, ability:"fire_elem_2", abilities:["fire_elem_2","ice_elem_2","thunder_elem_2"], sellPrice:25000, desc:"三属性を極めた剣。属性弱点の敵に2倍ダメージ。", tile:20 };
-export const TRIELEM_ARMOR_T  = { name:"元素王の鎧",     type:"armor", def:10, ability:"all_resist", abilities:["all_resist"], sellPrice:15000, desc:"炎・氷・雷すべてに耐性を持つ至高の鎧。\n万能耐性で各属性ダメージ2/3。錬成で個別耐性を追加すれば半減。\n炎・雷の所持品破壊、氷の移動封じ・鈍足も防ぐ。", tile:21 };
+export const TRIELEM_ARMOR_T  = { name:"元素王の鎧",     type:"armor", def:10, ability:"all_resist", abilities:["all_resist"], sellPrice:15000, desc:"炎・氷・雷すべてに耐性を持つ至高の鎧。\n万能耐性で各属性ダメージ2/3、50%で炎・雷の所持品破壊と氷の状態異常を防ぐ。個別耐性併用でダメージ半減・防御100%。", tile:21 };
 export const ELEM_RESIST_ABILITIES = ["fire_resist", "ice_resist", "lightning_resist"];
 export const MITHRIL_ARMOR_T  = { name:"ミスリルの胴着", type:"armor", def:18, ability:"dmg_reduce", sellPrice:10000, desc:"硬くて軽い幻のミスリル製鎧。\n最終的な被ダメージが1割減少する。", tile:21 };
 /** 革の鎧3枚の特殊合成。通常ドロップしない */
@@ -2405,12 +2405,12 @@ export const WEAPON_ABILITIES = [
 ];
 
 export const ARMOR_ABILITIES = [
-  { id:"fire_resist",      name:"耐火",     desc:"炎ダメージ2/3（万能耐性併用で半減）。アイテムを炎から守る" },
+  { id:"fire_resist",      name:"耐火",     desc:"炎ダメージ2/3（万能耐性併用で半減）。50%（万能併用で100%）でアイテムを炎から守る" },
   { id:"slow_hunger",      name:"節食",     desc:"空腹の進行が3/4になる（腹持ちと重ねがけ可）" },
   { id:"regen",            name:"回復",     desc:"毎ターン追加でHP+1回復する" },
   { id:"sleep_proof",      name:"眠れず",   desc:"睡眠効果を無効化する" },
   { id:"thorn",            name:"刃反射",   desc:"近接攻撃を受けた時にダメージの1/3（神盾併用で1/2）を反射する" },
-  { id:"lightning_resist", name:"雷耐性",   desc:"雷ダメージ2/3（万能耐性併用で半減）。アイテムが雷で壊れなくなる" },
+  { id:"lightning_resist", name:"雷耐性",   desc:"雷ダメージ2/3（万能耐性併用で半減）。50%（万能併用で100%）でアイテムの雷破壊を防ぐ" },
   { id:"dodge",            name:"みかわし", desc:"12.5%（神盾併用で25%）の確率で攻撃を完全回避する" },
   { id:"wand_reflect",     name:"魔法反射", desc:"モンスターの杖魔法を50%（神盾併用で100%）の確率で反射する" },
   { id:"anti_steal",       name:"護盗",     desc:"50%（神盾併用で100%）の確率で盗みや盗み・装備外しの罠を防ぐ" },
@@ -2423,7 +2423,7 @@ export const ARMOR_ABILITIES = [
   { id:"confuse_proof",    name:"耐混乱",   desc:"混乱効果を無効化する" },
   { id:"bewitch_proof",    name:"耐惑わし", desc:"幻惑効果を無効化する" },
   { id:"seal_proof",       name:"耐封印",   desc:"封印効果を無効化する" },
-  { id:"ice_resist",       name:"耐氷",     desc:"氷ダメージ2/3（万能耐性併用で半減）。移動封じ・鈍足を防ぐ" },
+  { id:"ice_resist",       name:"耐氷",     desc:"氷ダメージ2/3（万能耐性併用で半減）。50%（万能併用で100%）で移動封じ・鈍足・凍結を防ぐ" },
   { id:"water_proof",      name:"耐水",     desc:"水属性ダメージ2/3（万能耐性併用で半減）。水鉄砲の所持品被害とずぶ濡れを無効化する" },
   /* 特殊合成専用（錬成では出ない） */
   { id:"dmg_reduce",       name:"被ダメ軽減", desc:"最終的な被ダメージが1割減少する", specialOnly:true },
@@ -2432,7 +2432,7 @@ export const ARMOR_ABILITIES = [
   { id:"frail",            name:"脆弱",     desc:"近接攻撃を受けた時、ダメージが+3増加する",         curseOnly:true },
   { id:"noisy",            name:"騒音",     desc:"部屋に入るたびに同部屋の敵が全員目を覚ます",       curseOnly:true },
   /* 祝福専用強力能力 */
-  { id:"all_resist",       name:"万能耐性", desc:"炎・氷・雷・水ダメージ2/3。個別耐性と併用で半減",       blessedOnly:true },
+  { id:"all_resist",       name:"万能耐性", desc:"炎・氷・雷・水ダメージ2/3、50%で炎・雷の所持品被害と氷の状態異常を防ぐ（個別併用で半減・100%）",       blessedOnly:true },
   { id:"aura",             name:"闘気",     desc:"毎ターン、隣接する敵の体1マスにつき2ダメージを与える",       blessedOnly:true },
 ];
 
@@ -2726,7 +2726,7 @@ function _doExplosionInner(cx, cy, dg, p, ml, nameFn = null, srcLabel = "爆発"
     interruptPlayerSleep(p, ml);
     /* 炎の爆発：耐火なしなら所持品を1つ焼く。爆弾矢・魚雷などの飛び道具爆発は対象外。 */
     const _inventoryFire = (ringExplosion || mineExplosion || _playerHpOne) && options.projectileAtk == null && options.nonElemental !== true;
-    if (_inventoryFire && !hasFireResist(p)) applyLightningToInventory(p, dg, ml, luFn, null, true, { ...options, killerMon });
+    if (_inventoryFire) applyLightningToInventory(p, dg, ml, luFn, null, true, { ...options, killerMon });
   }
   if (floorChanged()) return;
   const blasted = new Set();
@@ -3002,7 +3002,7 @@ function _doGunpowderExplosionInner(cx, cy, dg, p, ml, luFn, srcLabel = "火薬�
           ml.push(`${srcLabel}の爆発を受けた！${dmg}ダメージ！${fireResistDamageLabel(p)}${oilyDamageLabel(dg, p)}`);
           resolveParalysisHit(p, ml);
           interruptPlayerSleep(p, ml);
-          if (!_hasFireProt) applyLightningToInventory(p, dg, ml, luFn, null, true,
+          applyLightningToInventory(p, dg, ml, luFn, null, true,
             { ...context, killerMon, sourceIsPlayer: context.sourceIsPlayer ?? !killerMon });
         }
         /* モンスター：即死（火ダルマは分裂、ボスは現在HPの4分の1ダメージ） */
@@ -3222,12 +3222,11 @@ function _doTimeBombExplosionInner(cx, cy, dg, p, ml, luFn, nameFn = null, optio
           const rawDmg = Math.max(1, (p.hp - 1) * _oilyMult);
           p.hp -= rawDmg;
           ml.push(`大爆発！${rawDmg}ダメージ！${oilyDamageLabel(dg, p)}`);
-          if (p.hp > 0) applyLightningToInventory(p, dg, ml, luFn, nameFn, true);
         } else {
           setPlayerHpForFixedEffect(p, 1);
           ml.push(`大爆発！HPが1になった！`);
-          applyLightningToInventory(p, dg, ml, luFn, nameFn, true);
         }
+        if (p.hp > 0) applyLightningToInventory(p, dg, ml, luFn, nameFn, true);
         resolveParalysisHit(p, ml);
         interruptPlayerSleep(p, ml);
       }
@@ -7976,7 +7975,7 @@ function _triggerExplosionPentacle(mx, my, dg, p, ml, luFn) {
           ml.push(`${exPc.name}の爆発を受けた！${dmg}ダメージ！${fireResistDamageLabel(p)}${oilyDamageLabel(dg, p)}`);
           interruptPlayerSleep(p, ml);
           resolveParalysisHit(p, ml);
-          if (!_hasFireProt) applyLightningToInventory(p, dg, ml, luFn, null, true);
+          applyLightningToInventory(p, dg, ml, luFn, null, true);
         }
         /* アイテム破壊（巻物・薬・食料・壺） */
         for (const it of [...dg.items.filter(i => i.x === ax && i.y === ay)]) {
@@ -10706,6 +10705,34 @@ export function hasIceResist(p) {
   return hasAbility(p?.armor, "ice_resist") || hasAbility(p?.armor, "all_resist");
 }
 
+/** 炎によるアイテム損傷を防ぐ確率（単体50%、万能耐性併用100%） */
+export function playerFireItemProtectionChance(p) {
+  const indiv = hasAbility(p?.armor, "fire_resist")
+    || (p?.rings || []).some(r => r.effect === "fire_resist")
+    || (p?.iceCreamFireResTurns || 0) > 0;
+  const all = hasAbility(p?.armor, "all_resist");
+  return Math.min(1, (indiv ? 0.5 : 0) + (all ? 0.5 : 0));
+}
+
+/** 雷によるアイテム損傷を防ぐ確率（単体50%、万能耐性併用100%） */
+export function playerLightningItemProtectionChance(p) {
+  const indiv = hasAbility(p?.armor, "lightning_resist");
+  const all = hasAbility(p?.armor, "all_resist");
+  return Math.min(1, (indiv ? 0.5 : 0) + (all ? 0.5 : 0));
+}
+
+/** 氷による移動封じ・鈍足・凍結を防ぐ確率（単体50%、万能耐性併用100%） */
+export function playerIceStatusProtectionChance(p) {
+  const indiv = hasAbility(p?.armor, "ice_resist");
+  const all = hasAbility(p?.armor, "all_resist");
+  return Math.min(1, (indiv ? 0.5 : 0) + (all ? 0.5 : 0));
+}
+
+export function rollIceStatusProtection(p, random = Math.random) {
+  const chance = playerIceStatusProtectionChance(p);
+  return chance >= 1 || (chance > 0 && random() < chance);
+}
+
 function _elemResistMult(p, individualId, { includeRingFire = false } = {}) {
   const hasIndividual = hasAbility(p?.armor, individualId)
     || (includeRingFire && individualId === "fire_resist" && (p?.rings || []).some(r => r.effect === "fire_resist"));
@@ -10803,7 +10830,7 @@ export function applyWaterIceFreeze(p, dg, ml, turns = null) {
   if (turns == null) turns = statusTurns("frozen", { kind: "player" });
   if (!isPlayerOnWater(p, dg)) return false;
   if (isStatusImmune(p, ml)) return false;
-  if (hasIceResist(p)) {
+  if (rollIceStatusProtection(p)) {
     if (ml) ml.push("防具が氷を弾いた！凍結しなかった。(耐氷)");
     return false;
   }
@@ -10957,7 +10984,11 @@ export function lightningResistDamageLabel(p) {
 /* 雷・炎ダメージを受けたとき所持品1つにランダムで影響を与える */
 export function applyLightningToInventory(p, dg, ml, luFn, nameFn = null, isFireContext = false, context = {}) {
   if (p.inventory.length === 0) return;
-  if (isFireContext ? hasFireResist(p) : hasLightningResist(p)) return;
+  const protChance = isFireContext ? playerFireItemProtectionChance(p) : playerLightningItemProtectionChance(p);
+  if (protChance >= 1 || (protChance > 0 && Math.random() < protChance)) {
+    if (context.protectedMessage) ml?.push(context.protectedMessage);
+    return;
+  }
   const dn = (it) => resolveItemName(it, nameFn);
   const _iceChunkStacks = isFireContext ? p.inventory.filter((item) => item.iceChunk && !isItemProtected(item) && (Number(item.count) || 0) > 0) : [];
   const victim = _iceChunkStacks.length > 0
@@ -11608,7 +11639,7 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
             p.hp -= _rd;
             p.deathCause = `${mon.name}に氷の魔法を反射されて`;
             const _iceTurns = statusTurns("immobile", { kind: "player" });
-            if (hasIceResist(p)) {
+            if (rollIceStatusProtection(p)) {
               ml.push(`氷の魔法が${mon.name}に反射されて自分に命中！${_rd}ダメージ！${iceResistDamageLabel(p)}・移動封じ無効`);
             } else if (isStatusImmune(p, ml)) {
               ml.push(`氷の魔法が${mon.name}に反射されて自分に命中！${_rd}ダメージ！`);
