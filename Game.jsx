@@ -4775,14 +4775,14 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         bb.contents.push(_catClaw);
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！短剣が融合して猫の爪に変化した！`);
-      /* 鎖帷子3枚→ミスリルの胴着に変化 */
-      } else if (merged.chainmailMerge >= 3) {
+      /* 鎖帷子4枚→ミスリルの胴着に変化 */
+      } else if (merged.chainmailMerge >= 4) {
         const _mithril = { ...MITHRIL_ARMOR_T, id: uid(), plus: merged.plus };
         bb.contents.push(_mithril);
         bb.capacity = bb.contents.length;
-        ml.push(`合成完了！鎖帷子3枚が融合してミスリルの胴着に変化した！`);
-      /* 革の鎧3枚→腹持ちの胴に変化 */
-      } else if (merged.leatherMerge >= 3) {
+        ml.push(`合成完了！鎖帷子4枚が融合してミスリルの胴着に変化した！`);
+      /* 革の鎧4枚→腹持ちの胴に変化 */
+      } else if (merged.leatherMerge >= 4) {
         const _stAbs = [...new Set([...(_mabs || []), STOMACH_ARMOR_T.ability].filter(Boolean))];
         const _stomach = {
           ...STOMACH_ARMOR_T,
@@ -4793,7 +4793,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         };
         bb.contents.push(_stomach);
         bb.capacity = bb.contents.length;
-        ml.push(`合成完了！革の鎧3枚が融合して腹持ちの胴に変化した！`);
+        ml.push(`合成完了！革の鎧4枚が融合して腹持ちの胴に変化した！`);
       /* ゴブリンバット4本→鬼棍棒に変化 */
       } else if (merged.goblinBatMerge >= 4) {
         const _oniClub = { ...ONI_CLUB_T, id: uid(), plus: merged.plus };

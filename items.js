@@ -709,7 +709,7 @@ export const ULTIMA_SWORD_T = { name:"アルテマソード", type:"weapon", atk
 export const TRIELEM_ARMOR_T  = { name:"元素王の鎧",     type:"armor", def:10, ability:"all_resist", abilities:["all_resist"], sellPrice:15000, desc:"炎・氷・雷すべてに耐性を持つ至高の鎧。\n万能耐性で各属性ダメージ2/3、50%で炎・雷の所持品破壊と氷の状態異常を防ぐ。個別耐性併用でダメージ半減・防御100%。", tile:21 };
 export const ELEM_RESIST_ABILITIES = ["fire_resist", "ice_resist", "lightning_resist"];
 export const MITHRIL_ARMOR_T  = { name:"ミスリルの胴着", type:"armor", def:18, ability:"dmg_reduce", sellPrice:10000, desc:"硬くて軽い幻のミスリル製鎧。\n最終的な被ダメージが1割減少する。", tile:21 };
-/** 革の鎧3枚の特殊合成。通常ドロップしない */
+/** 革の鎧4枚の特殊合成。通常ドロップしない */
 export const STOMACH_ARMOR_T  = { name:"腹持ちの胴", type:"armor", def:3, ability:"slow_hunger", sellPrice:1500, desc:"装備すると空腹の進行が3/4になる。腹持ち指輪と重ねがけ可（2つで1/2、3つで1/4）。", tile:21 };
 export const ALLBANE_SWORD_T  = { name:"万能キラー", type:"weapon", atk:11, ability:"bane_dragon", abilities:["bane_dragon","bane_undead","bane_float"], sellPrice:10000, desc:"竜・不死・浮遊の全種族に1.5倍ダメージを与える剣。", tile:20 };
 export const IRONMASS_T       = { name:"鉄塊",       type:"weapon", atk:16, ability:"bane_dragon_2",  sellPrice:10000, desc:"ドラゴン系に2倍ダメージを与える上位特効剣。", tile:20 };
