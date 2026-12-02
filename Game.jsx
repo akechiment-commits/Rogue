@@ -4768,8 +4768,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         delete merged.durability;
       }
       bb.contents = bb.contents.filter((i) => i !== base && i !== mat);
-      /* 短剣カウントが3以上なら猫の爪に変化 */
-      if (merged.daggerMerge >= 3) {
+      /* 短剣カウントが4以上なら猫の爪に変化 */
+      if (merged.daggerMerge >= 4) {
         const _catAbilities = [...new Set([...(_mabs || []), CAT_CLAW_T.ability])];
         const _catClaw = { ...CAT_CLAW_T, id: uid(), plus: merged.plus, ability: _catAbilities[0], abilities: _catAbilities };
         bb.contents.push(_catClaw);
@@ -4794,12 +4794,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         bb.contents.push(_stomach);
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！革の鎧3枚が融合して腹持ちの胴に変化した！`);
-      /* ゴブリンバット3本→鬼棍棒に変化 */
-      } else if (merged.goblinBatMerge >= 3) {
+      /* ゴブリンバット4本→鬼棍棒に変化 */
+      } else if (merged.goblinBatMerge >= 4) {
         const _oniClub = { ...ONI_CLUB_T, id: uid(), plus: merged.plus };
         bb.contents.push(_oniClub);
         bb.capacity = bb.contents.length;
-        ml.push(`合成完了！ゴブリンバット3本が融合して鬼棍棒に変化した！`);
+        ml.push(`合成完了！ゴブリンバット4本が融合して鬼棍棒に変化した！`);
       /* 同種キラー3本合成 */
       } else if (merged.type === "weapon" && (merged.killerMerge_bane_undead >= 3 || merged.killerMerge_bane_dragon >= 3 || merged.killerMerge_bane_float >= 3)) {
         const _killerT = merged.killerMerge_bane_undead >= 3 ? { T: EXCALIBUR_T, msg: "ゾンビキラー3本が融合してエクスカリバーに変化した！", bane: "bane_undead" }
@@ -4810,13 +4810,18 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         bb.contents.push(_kResult);
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！${_killerT.msg}`);
-      /* 万能キラー3本→全能キラーに変化 */
-      } else if (merged.allbaneMerge >= 3) {
+      /* 万能キラー3本 または 上位キラーに上位特効3種揃い→全能キラーに変化 */
+      } else if (merged.allbaneMerge >= 3 ||
+                 (merged.type === "weapon" &&
+                  (base.name === "エクスカリバー" || base.name === "鉄塊" || base.name === "スナイパー") &&
+                  _mabs.includes("bane_dragon_2") && _mabs.includes("bane_undead_2") && _mabs.includes("bane_float_2"))) {
         const _gbAbs = [...new Set([..._mabs.filter(a => !a.startsWith("bane_")), ...GODBANE_SWORD_T.abilities])];
         const _godBane = { ...GODBANE_SWORD_T, id: uid(), plus: merged.plus, ability: _gbAbs[0], abilities: _gbAbs };
         bb.contents.push(_godBane);
         bb.capacity = bb.contents.length;
-        ml.push("合成完了！万能キラー3本が融合して全能キラーに変化した！");
+        ml.push(merged.allbaneMerge >= 3
+          ? "合成完了！万能キラー3本が融合して全能キラーに変化した！"
+          : "合成完了！三種の上位特効が融合して全能キラーに変化した！");
       /* 同種属性剣3本合成 */
       } else if (merged.type === "weapon" && (merged.elemMerge_fire_elem >= 3 || merged.elemMerge_ice_elem >= 3 || merged.elemMerge_thunder_elem >= 3)) {
         const _elemT = merged.elemMerge_fire_elem >= 3 ? { T: FLAMBERGE_T, msg: "炎の剣3本が融合してフランベルジュに変化した！",   elem: "fire_elem" }
@@ -4827,13 +4832,18 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         bb.contents.push(_eResult);
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！${_elemT.msg}`);
-      /* 三元の刃3本→アルテマソードに変化 */
-      } else if (merged.trielemMerge >= 3) {
+      /* 三元の刃3本 または 上位属性剣に上位属性3種揃い→アルテマソードに変化 */
+      } else if (merged.trielemMerge >= 3 ||
+                 (merged.type === "weapon" &&
+                  (base.name === "フランベルジュ" || base.name === "アイスソード" || base.name === "千鳥") &&
+                  _mabs.includes("fire_elem_2") && _mabs.includes("ice_elem_2") && _mabs.includes("thunder_elem_2"))) {
         const _utAbs = [...new Set([..._mabs.filter(a => !["fire_elem","ice_elem","thunder_elem"].includes(a)), ...ULTIMA_SWORD_T.abilities])];
         const _ultima = { ...ULTIMA_SWORD_T, id: uid(), plus: merged.plus, ability: _utAbs[0], abilities: _utAbs };
         bb.contents.push(_ultima);
         bb.capacity = bb.contents.length;
-        ml.push("合成完了！三元の刃3本が融合してアルテマソードに変化した！");
+        ml.push(merged.trielemMerge >= 3
+          ? "合成完了！三元の刃3本が融合してアルテマソードに変化した！"
+          : "合成完了！三種の上位属性が融合してアルテマソードに変化した！");
       /* アサメ3本→マジックベーン */
       } else if (merged.asameMerge >= 3) {
         const _magicAbs = [...new Set([..._mabs.filter(a => a !== "magic_power" && a !== "magic_power_2"), MAGIC_BANE_T.ability])];
