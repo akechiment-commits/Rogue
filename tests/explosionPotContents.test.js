@@ -135,7 +135,7 @@ describe("爆風で割れた壺の中身と地雷", () => {
   it.each([false, true])("中身で起動した地雷の所持品への炎も耐火に従う（耐火:%s）", protectedByArmor => {
     const scroll = { id: "carried-scroll", type: "scroll", name: "地図の巻物", effect: "map" };
     const { player } = breakPotBesideMine("gunpowder", { inventory: [scroll],
-      armor: protectedByArmor ? { abilities: ["fire_resist"] } : null });
+      armor: protectedByArmor ? { abilities: ["fire_resist", "all_resist"] } : null });
     expect(player.inventory.includes(scroll)).toBe(protectedByArmor);
   });
 });

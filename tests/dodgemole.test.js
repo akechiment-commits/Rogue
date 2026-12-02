@@ -205,12 +205,17 @@ describe("かわしモグラ", () => {
     const dg = makeEmptyDg({ monsters: [shooter, reflector] });
     const messages = [];
 
-    throwItemAlongLine(
-      shooter, dg,
-      { name: "炎の薬", type: "potion", effect: "fire", value: 20, tile: 17, id: "reflected-potion" },
-      1, 0, MW + 1, messages, player, noop,
-      { killerMon: shooter, sourceIsPlayer: false, wind: false },
-    );
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      throwItemAlongLine(
+        shooter, dg,
+        { name: "炎の薬", type: "potion", effect: "fire", value: 20, tile: 17, id: "reflected-potion" },
+        1, 0, MW + 1, messages, player, noop,
+        { killerMon: shooter, sourceIsPlayer: false, wind: false },
+      );
+    } finally {
+      rand.mockRestore();
+    }
 
     expect(messages.some((message) => message.includes("弾き返された"))).toBe(true);
     expect(shooter.hp).toBeLessThan(100);
