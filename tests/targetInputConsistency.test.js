@@ -177,6 +177,14 @@ describe.each(inputs)("装備強化の入力一致: %s", input => {
       expect(target.name).toBe(expected);
     },
   );
+  it.each([["鎖帷子", "ミスリルの胴着"], ["革の鎧", "腹持ちの胴"]])(
+    "防具強化でも%sが同じ条件で%sへ特殊変化する", (name, expected) => {
+      vi.mocked(Math.random).mockReturnValue(0);
+      const source = ITEMS.find(i => i.name === name);
+      const { target } = choose(input, source, "armor_up");
+      expect(target.name).toBe(expected);
+    },
+  );
 });
 
 describe.each(inputs)("変換の抽選一致: %s", input => {
