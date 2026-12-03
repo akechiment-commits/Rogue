@@ -3,7 +3,7 @@ import { getIdentKey, itemPrice, applyPotionEffect, applyPotionToItem, applyThro
 import { MW, MH, T, applyReverseStatus, installPlayerHpReverseHook, playerDopingMultiplier } from "../utils.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { setFavoriteFoodBase } from "../items.js";
-import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage, getRandomEquipmentAbilityWeight, pickRandomEquipmentAbility, maybeAttachRandomEquipmentAbility, playerMagicReflectChance, playerFireItemProtectionChance, playerLightningItemProtectionChance, playerIceStatusProtectionChance } from "../items.js";
+import { weaponCriticalRate, ONI_CLUB_T, CAT_CLAW_T, MAGIC_BANE_T, ITEMS, WEAPON_ABILITIES, getWeaponMagicDamageMultiplier, multiplyMagicDamage, getCursedMagicSealDamageMultiplier, multiplyCursedMagicDamage, getRandomEquipmentAbilityWeight, pickRandomEquipmentAbility, maybeAttachRandomEquipmentAbility, playerMagicReflectChance, playerFireItemProtectionChance, playerLightningItemProtectionChance, playerIceStatusProtectionChance, isMonsterCurrentlyFloating } from "../items.js";
 import { playerArmorDodgeChance, playerThornRatio, playerAntiStealChance } from "../utils.js";
 import { addOilProofAbility, consumeItemDegradeProtection, soakItemIntoSpring } from "../items.js";
 import { lootAllowedInDungeon } from "../dungeonContent.js";
@@ -1931,5 +1931,19 @@ describe("変身・変化による杖・ペンの回数", () => {
     applyPotionEffect("panacea", 0, "monster", mon, dg, p, [], null, false, false, null, false, false, 0.1);
     expect(mon.immobileTurns).toBe(0);
     expect(mon.drunkTurns).toBe(5);
+  });
+
+  it("浮遊特効用の現在浮遊判定は重力・封印でfalse、浮遊の罠・呪い重力でtrueになる", () => {
+    const room = { x: 1, y: 1, w: 10, h: 10 };
+    const baseDg = makeEmptyDg({ rooms: [room], pentacles: [] });
+    const gravityDg = makeEmptyDg({ rooms: [room], pentacles: [{ kind: "gravity", x: 3, y: 3 }] });
+    const cursedGravityDg = makeEmptyDg({ rooms: [room], pentacles: [{ kind: "gravity", cursed: true, x: 3, y: 3 }] });
+
+    expect(isMonsterCurrentlyFloating({ x: 5, y: 5, float: true }, baseDg)).toBe(true);
+    expect(isMonsterCurrentlyFloating({ x: 5, y: 5, float: true }, gravityDg)).toBe(false);
+    expect(isMonsterCurrentlyFloating({ x: 5, y: 5, float: true, sealed: true }, baseDg)).toBe(false);
+    expect(isMonsterCurrentlyFloating({ x: 5, y: 5, float: false, floatTurns: 5 }, baseDg)).toBe(true);
+    expect(isMonsterCurrentlyFloating({ x: 5, y: 5, float: false, floatTurns: 5 }, gravityDg)).toBe(false);
+    expect(isMonsterCurrentlyFloating({ x: 5, y: 5, float: false }, cursedGravityDg)).toBe(true);
   });
 });

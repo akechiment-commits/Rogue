@@ -44,7 +44,7 @@ import {
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
-  applyMeleeKnockbackAura, applyWeaponKnockback, drownMonsterIfNeeded,
+  applyMeleeKnockbackAura, applyWeaponKnockback, drownMonsterIfNeeded, isMonsterCurrentlyFloating,
 } from "./items.js";
 import { applyWandEffect, triggerWandBreakEffect, monsterFireLightning } from "./wands.js";
 import { fireTrapPlayer } from "./traps.js";
@@ -3352,7 +3352,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 if (!a?.startsWith("bane_")) return 0;
                 const _isSuper = a.endsWith("_2");
                 const _kind = _isSuper ? a.slice(5, -2) : a.slice(5);
-                const _hit = _kind === "float" ? attackMon.float : attackMon.kind === _kind;
+                const _hit = _kind === "float" ? isMonsterCurrentlyFloating(attackMon, dg) : attackMon.kind === _kind;
                 return _hit ? (_isSuper ? 2.0 : 1.5) : 0;
               };
               const _baneMult = Math.max(_getBaneMult(wab), ...((p.weapon?.abilities || []).map(a => _getBaneMult(a))));

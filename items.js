@@ -1422,16 +1422,21 @@ export function potConsumesInsertedContent(pot) {
   return !!pot && ["heal_pot", "klein", "wish_pot"].includes(pot.potEffect);
 }
 
+/** モンスターが現在浮遊しているか（固有浮遊・浮遊状態、封印・通常重力で解除、呪い重力で付与） */
+export function isMonsterCurrentlyFloating(mon, dg, x = mon?.x, y = mon?.y) {
+  if (!mon) return false;
+  const magicImmune = !!(mon.magicImmune && !mon.sealed);
+  return (monEffectiveFloat(mon) && (magicImmune || !hasGravityPentacle(dg, x, y))) ||
+    (!magicImmune && !mon.sealed && !hasGravityPentacle(dg, x, y) && hasCursedGravityPentacle(dg, x, y));
+}
+
 export function canMonsterSurviveOnWater(mon, dg, x, y) {
   const tile = dg.map[y]?.[x];
   const onSpring = dg.springs?.some((s) => s.x === x && s.y === y);
   const onWater = tile === T.WATER || onSpring;
   if (!onWater) return true;
   /* 実効浮遊（封印・重力で無効、呪い重力で付与）・水生・水中歩行のみ生存 */
-  const magicImmune = !!(mon.magicImmune && !mon.sealed);
-  const effFloat = (monEffectiveFloat(mon) && (magicImmune || !hasGravityPentacle(dg, x, y))) ||
-    (!magicImmune && !mon.sealed && !hasGravityPentacle(dg, x, y) && hasCursedGravityPentacle(dg, x, y));
-  return !!(mon.waterOnly || monEffectiveWaterWalker(mon) || effFloat);
+  return !!(mon.waterOnly || monEffectiveWaterWalker(mon) || isMonsterCurrentlyFloating(mon, dg, x, y));
 }
 
 function canEjectMonsterFromWaterTo(mon, dg, nx, ny, p, { allowSanctuary = false } = {}) {
