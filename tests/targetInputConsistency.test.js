@@ -169,10 +169,10 @@ describe.each(inputs)("装備強化の入力一致: %s", input => {
       expect(target.abilities).toContain("bane_dragon");
     },
   );
-  it.each([["短剣", "猫の爪"], ["バトルアクス", "ゴールデンアクス"]])(
+  it.each([["短剣", "猫の爪"], ["バトルアクス", "ゴールデンアクス"], ["カタナ", "ソボロ助広"], ["ゴブリンバット", "鬼棍棒"]])(
     "%sも同じ条件で%sへ特殊変化する", (name, expected) => {
       vi.mocked(Math.random).mockReturnValue(0);
-      const source = ITEMS.find(i => i.name === name);
+      const source = ITEMS.find(i => i.name === name) || { name, type: "weapon", atk: 4 };
       const { target } = choose(input, source, "weapon_up");
       expect(target.name).toBe(expected);
     },

@@ -1,4 +1,4 @@
-import { CAT_CLAW_T, EXCALIBUR_T, GOLDEN_AXE_T, WEAPON_ABILITIES, ARMOR_ABILITIES } from "./items.js";
+import { CAT_CLAW_T, EXCALIBUR_T, GOLDEN_AXE_T, SOBURO_T, ONI_CLUB_T, WEAPON_ABILITIES, ARMOR_ABILITIES } from "./items.js";
 import { setPlayerItemProperties } from "./equipmentEffects.js";
 import { formatEquipmentPlusChange } from "./inventoryLabel.js";
 
@@ -14,6 +14,8 @@ export function applyEquipmentUpgradeScroll(player, item, mode, displayName = it
   const transform = mode.mode === "weapon_up" && item.type === "weapon"
     ? item.name === "ロングソード" ? EXCALIBUR_T
       : item.name === "短剣" ? CAT_CLAW_T
+      : item.name === "カタナ" ? SOBURO_T
+      : item.name === "ゴブリンバット" ? ONI_CLUB_T
       : ["バトルアクス", "戦神の斧"].includes(item.name) ? GOLDEN_AXE_T : null
     : null;
   if (transform && random() < transformChance) {
@@ -25,6 +27,8 @@ export function applyEquipmentUpgradeScroll(player, item, mode, displayName = it
     item.bcKnown = true;
     const effect = transform === EXCALIBUR_T ? "聖なる光を放ち...エクスカリバーに変化した！"
       : transform === CAT_CLAW_T ? "鋭い輝きを放ち...猫の爪に変化した！"
+      : transform === SOBURO_T ? "鋭い光を放ち...ソボロ助広に変化した！"
+      : transform === ONI_CLUB_T ? "荒々しい光を放ち...鬼棍棒に変化した！"
       : "黄金の輝きを放ち...ゴールデンアクスに変化した！";
     return `${displayName}が${effect}${suffix}`;
   }
