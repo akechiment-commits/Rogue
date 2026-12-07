@@ -463,8 +463,12 @@ export function useGamepad({
         lastInventoryTapAtRef.current = 0;
         aDoubleTapPendingRef.current = false;
         stepContinuousWaitHold(waitHoldRef.current, { active: false });
+        const xWasHeld = xHeldRef.current;
+        /* 切断時の後片付けで向きモードを解除するのは、ゲームパッドのX長押しで入ったモードだけ。
+           タッチ／キーボードで入ったモードまで解除すると、パッド未接続の環境ではこの分岐が
+           毎フレーム通るため、モードが1フレームで消える（モバイルで「向」が一瞬光って終わる不具合）。 */
         xHeldRef.current = false;
-        if (facingModeRef.current) {
+        if (xWasHeld && facingModeRef.current) {
           facingModeRef.current = false;
           cbRef.current.setFacingMode?.(false);
         }
