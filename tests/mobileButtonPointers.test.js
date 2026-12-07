@@ -73,3 +73,36 @@ describe("モバイルボタンの複数タッチ", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("モバイルボタンの押下ガード（pressGuardMs）", () => {
+  it("ガード時間内の2回目の押下は、同種ポインタでも互換マウスでも実行しない", () => {
+    const action = vi.fn();
+    const { props } = MobileBtn({ label: "向", onClick: action, repeat: false, pressGuardMs: 500 });
+    const ev = (pointerId, pointerType) => ({ pointerId, pointerType, button: 0, preventDefault: vi.fn() });
+    props.onPointerDown(ev(1, "touch"));
+    props.onPointerUp(ev(1, "touch"));
+    expect(action).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(300);
+    props.onPointerDown(ev(2, "touch"));
+    expect(action).toHaveBeenCalledTimes(1);
+    props.onPointerUp(ev(2, "touch"));
+    vi.advanceTimersByTime(100);
+    props.onPointerDown(ev(3, "mouse"));
+    expect(action).toHaveBeenCalledTimes(1);
+    props.onPointerUp(ev(3, "mouse"));
+    vi.advanceTimersByTime(200);
+    props.onPointerDown(ev(4, "touch"));
+    expect(action).toHaveBeenCalledTimes(2);
+    props.onPointerUp(ev(4, "touch"));
+  });
+  it("pressGuardMs 未指定のボタンは従来どおり、離した後の再押下をすぐ受け付ける", () => {
+    const action = vi.fn();
+    const { props } = MobileBtn({ label: "決定", onClick: action, repeat: false });
+    const ev = (pointerId, pointerType) => ({ pointerId, pointerType, button: 0, preventDefault: vi.fn() });
+    props.onPointerDown(ev(1, "touch"));
+    props.onPointerUp(ev(1, "touch"));
+    props.onPointerDown(ev(2, "touch"));
+    expect(action).toHaveBeenCalledTimes(2);
+    props.onPointerUp(ev(2, "touch"));
+  });
+});

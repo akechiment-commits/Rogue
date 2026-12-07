@@ -19,7 +19,7 @@ import { prepareLastFloor, createDimensionalVaultAt, DEBUG_SPECIAL_FLOORS, gener
 import { makeVent, makeStatue, makeAltar, placeAltarPriest } from "./fixtures.js";
 import { getDiscoveries, trackItem, trackBigbox } from "./DiscoveryTracker.js";
 import { loadSave } from "./SaveData.js";
-import { pickDeathPortrait, isDrownDeath } from "./portraits.js";
+import { pickDeathPortrait, isDrownDeath, CHAR_PATH } from "./portraits.js";
 import { WISH_PRESETS, resolveWishText, getDiscoveredWishCatalog } from "./wish.js";
 import { isKeyUp, isKeyDown, isKeyLeft, isKeyRight } from "./inputKeys.js";
 import { scoresForDungeon, dungeonScoreLabel, scoreHeadline, formatDeathCause, loadAdventureScores } from "./adventureScores.js";
@@ -4616,7 +4616,7 @@ export function SidebarPanel({ mobile, landscape, portraitSrc, showPortrait = tr
         {showPortrait && (
           <img
             ref={portraitImageRef}
-            src={portraitSrc || "/tiles/Character/stand_normal.webp"}
+            src={portraitSrc || CHAR_PATH("stand_normal")}
             alt="portrait"
             onLoad={(e) => fitPortraitImageToFrame(e.currentTarget, portraitFrameRef.current)}
             onError={(e) => {
@@ -5335,12 +5335,12 @@ export function EndingModal({ show, p, endingResult, clearPortrait, mobile, endi
           }}
         >
           <img
-            src={clearPortrait || "/tiles/Character/reaction_joy.webp"}
+            src={clearPortrait || CHAR_PATH("reaction_joy")}
             alt="clear"
             onError={(e) => {
               if (e.currentTarget.dataset.clearFallbackApplied === "1") return;
               e.currentTarget.dataset.clearFallbackApplied = "1";
-              e.currentTarget.src = "/tiles/Character/reaction_joy.webp";
+              e.currentTarget.src = CHAR_PATH("reaction_joy");
             }}
             style={{ width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", objectFit: "contain", filter: "drop-shadow(0 0 20px #ffd700aa)" }}
           />

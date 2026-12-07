@@ -1,5 +1,7 @@
 import { isStatusImmune, statusResultMessage } from "./statusDuration.js";
 import { cycleFaceAdjacentSomething, listAdjacentSomethingDirs } from "./faceAdjacent.js";
+/* Static tile assets live under the deployment base: import.meta.env.BASE_URL is "/" normally and "/Rogue/" for the GitHub Pages build. Hardcoding "/tiles/..." breaks every image when the site is served from a subpath. */
+const TILES_URL = `${import.meta.env.BASE_URL}tiles/`;
 import { monHasFlameMantle, monHasElementWeakness } from "./monTraits.js";
 import { monsterOccupiesCell, monsterBodyCells, canPlaceMonsterBody } from "./monsterGeometry.js";
 import { releaseInvalidCapture } from "./captureRules.js";
@@ -506,7 +508,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         res();
       };
       img.onerror = () => res();
-      img.src = `/tiles/${tileName}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
+      img.src = `${TILES_URL}${tileName}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
     })));
 
     if (name === 'default') {
@@ -522,7 +524,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           res();
         };
         img.onerror = () => res();
-        img.src = `/tiles/${tileName}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
+        img.src = `${TILES_URL}${tileName}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
       })));
       await loadPublicNamedTiles([...PUBLIC_TRAP_TILE_IDS, ...PUBLIC_SPECIAL_PROJECTILE_TILE_IDS]);
       setCurrentTileset('default');
@@ -544,15 +546,15 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       if (name === 'mon1' && id === 42) { res(); return; }
       /* 店主・警備員・祭壇・宝物庫・石／氷系飛び道具は共通画像を優先する。 */
       const paths = SHARED_TILE_OVERRIDE_IDS.has(id) && TILE_NAMES[id]
-        ? [`/tiles/${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`, `/tiles/sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`]
-        : [`/tiles/sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`];
+        ? [`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`, `${TILES_URL}sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`]
+        : [`${TILES_URL}sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`];
       if (name === 'mon1' && VENT_TILE_IDS.has(id) && TILE_NAMES[id]) {
-        paths.push(`/tiles/${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
+        paths.push(`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
       } else if (name === 'dawnlike' && TILE_NAMES[id] && !VENT_TILE_IDS.has(id)) {
-        paths.push(`/tiles/${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
+        paths.push(`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
       } else if (id === 118 && TILE_NAMES[id]) {
         /* ガチャマシーンはプリセット側に画像がないため共通画像を使う */
-        paths.push(`/tiles/${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
+        paths.push(`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
       }
       const tryPath = (pathIndex) => {
         if (pathIndex >= paths.length) { res(); return; }
@@ -589,7 +591,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 res();
               };
               img.onerror = () => res();
-              img.src = `/tiles/sprites/mon1/tile_${tid}_lv${lv}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
+              img.src = `${TILES_URL}sprites/mon1/tile_${tid}_lv${lv}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
             }));
           }
         }
@@ -625,14 +627,14 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const img = new Image();
       const idx = 2001 + i;
       img.onload = () => { customTileImages[idx] = img; setCtLoaded(c => c + 1); };
-      img.src = `/tiles/items/${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
+      img.src = `${TILES_URL}items/${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
     });
     /* 薬スプライト25種を customTileImages[3001..3025] にロード */
     POTION_ITEM_ASSET_NAMES.forEach((name, i) => {
       const img = new Image();
       const idx = 3001 + i;
       img.onload = () => { customTileImages[idx] = img; setCtLoaded(c => c + 1); };
-      img.src = `/tiles/items/${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
+      img.src = `${TILES_URL}items/${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
     });
   }, [currentTileset]);
 
@@ -765,8 +767,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         });
       };
       img.src = SHARED_TILE_OVERRIDE_IDS.has(iidx)
-        ? `/tiles/${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`
-        : `/tiles/${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
+        ? `${TILES_URL}${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`
+        : `${TILES_URL}${name}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`;
     });
   }, []);
   const init = useCallback(() => {
