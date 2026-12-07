@@ -271,6 +271,37 @@ describe("モバイル「向」ボタン（タッチで向きモード）", () =
     expect(facing).toBe(false);
   });
 
+  it("モード中の連打（100ms間隔）でも、押すたびに向き直りが1段ずつ進む", () => {
+    /* 隣接3方向に敵を置く（時計回り順: 東→南→西） */
+    dungeon = makeEmptyDg({
+      monsters: [
+        { id: 1, x: 6, y: 5, hp: 10 },
+        { id: 2, x: 5, y: 6, hp: 10 },
+        { id: 3, x: 4, y: 5, hp: 10 },
+      ],
+    });
+    sr = { current: { player, dungeon } };
+    renderAll();
+    tapButton("向", "centre");
+    expect(facing).toBe(true);
+    /* 初期 facing は南（デフォルト）。南の次は時計回りで西→東→南→西… */
+    const expected = [
+      { dx: -1, dy: 0 },
+      { dx: 1, dy: 0 },
+      { dx: 0, dy: 1 },
+      { dx: -1, dy: 0 },
+    ];
+    for (const want of expected) {
+      nowMs += 100;
+      tapButton("✕", "centre");
+      expect(player.facing).toEqual(want);
+      expect(facing).toBe(true);
+    }
+    renderAll();
+    frames(2);
+    expect(facing).toBe(true);
+  });
+
   it("ゲームパッドのX長押し中に切断されたら、向きモードは後片付けで解除される", () => {
     padConnected = true;
     renderAll();

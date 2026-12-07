@@ -75,7 +75,6 @@ const DBS = { background: "#1a1a2a", border: "1px solid #4a3a6a", color: "#c8f" 
 export function DPad({ onClick, throwMode, dashMode, facingMode, setFacingMode, setThrowMode, setDashMode, setMsgs, onFaceCycle, faceCycle }) {
   const ds = throwMode ? TBS : dashMode ? DBS : {};
   const fs = facingMode ? { background: "#2a2a0a", border: "1px solid #aa0" } : ds;
-  const lastCenterTap = useRef(0);
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flexShrink: 0 }}>
       <div style={{ display: "flex", gap: 2 }}>
@@ -89,12 +88,12 @@ export function DPad({ onClick, throwMode, dashMode, facingMode, setFacingMode, 
           label={facingMode ? "✕" : throwMode ? "✕" : dashMode ? "⇒" : "向"}
           fs={facingMode || throwMode || dashMode ? 18 : 13}
           repeat={false}
-          pressGuardMs={500}
           onClick={() => {
-            /* 二重発火で、押した直後にそのまま解除されるのを防ぐ */
-            const now = performance.now();
-            if (now - lastCenterTap.current < 500) return;
-            lastCenterTap.current = now;
+            /* 連打にそのまま応答する（向き直りの順送り用）。
+               かつて入れていた500msガード＋500msデバウンスは、二重発火説が
+               誤りだった（真因は useGamepad の毎フレーム解除）ため撤去した。
+               同一イベントの互換マウス二重発火は MobileBtn 側の
+               「別種ポインタ300ms以内」ガードが引き続き防ぐ。 */
             if (facingMode) {
               /* 周りに何かある間は、押すたびに順番に向き直ってモードを維持する */
               if (onFaceCycle && onFaceCycle()) return;
