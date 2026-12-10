@@ -59,7 +59,9 @@ describe("上級ダンジョンの敵分布", () => {
       const pool = ADVANCED_MONSTER_FLOOR_POOLS[floor];
       expect(pool.length).toBeGreaterThanOrEqual(3);
       const landCount = pool.filter(kind => !waterKinds.has(kind) && !giantKinds.has(kind)).length;
-      expect(landCount).toBeLessThanOrEqual(13);
+      // 27階だけは覇合成獣（27〜29階）が25〜27階プールに重なるため14種になる
+      // （2026-12-10承認の21階以降強敵化。地上13種以内の原則は27階のみ例外）。
+      expect(landCount).toBeLessThanOrEqual(floor === 27 ? 14 : 13);
     }
     expect(ADVANCED_MONSTER_FLOOR_POOLS[30]).toEqual(expect.arrayContaining([
       "dragon", "icedragon", "gargoyle", "vampire", "golem", "daemon", "darkness",
@@ -103,7 +105,7 @@ describe("上級ダンジョンの敵分布", () => {
       ["giantEel", 26, 2],
       ["seaDevil", 18, 1],
       ["seaDevil", 26, 2],
-      ["dangerousPetal", 25, 2],
+      ["berserker", 25, 2],
       ["dreamEater", 25, 2],
       ["hypnotist", 25, 2],
     ]) {
@@ -128,7 +130,7 @@ describe("上級ダンジョンの敵分布", () => {
     expect(advancedMonsterSpawnLevel(sleepingLion, 30)).toBe(2);
   });
 
-  it("水棲5種・眠れる獅子を含む上級の全モンスターは最低3階に候補になる", () => {
+  it("水棲5種・眠れる獅子を含む上級の出現モンスターは最低3階に候補になる（21階以降の強敵化で外した4種を除く）", () => {
     const counts = new Map();
     for (const kinds of ADVANCED_MONSTER_FLOOR_POOLS) {
       for (const kind of kinds) counts.set(kind, (counts.get(kind) || 0) + 1);
@@ -140,7 +142,14 @@ describe("上級ダンジョンの敵分布", () => {
     expect(advancedKinds).toContain("badFish");
     expect(advancedKinds).toContain("potionhealer");
     expect(advancedKinds).toContain("sylph");
-    for (const kind of advancedKinds) expect(counts.get(kind)).toBeGreaterThanOrEqual(3);
+    // 2026-12-10承認の21階以降強敵化で、かいりきベア・ウィンドメイジ・
+    // スターライト・危険な花びらは上級プールから外した（他ダンジョンでは出現する）。
+    const removedFromAdvanced = new Set(["monsterthrow", "windmage", "starlight", "dangerousPetal"]);
+    for (const kind of removedFromAdvanced) expect(counts.get(kind) ?? 0).toBe(0);
+    for (const kind of advancedKinds) {
+      if (removedFromAdvanced.has(kind)) continue;
+      expect(counts.get(kind)).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("pickMonsterDefも階別プール以外の敵を返さない", () => {
