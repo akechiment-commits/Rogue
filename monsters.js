@@ -1517,8 +1517,8 @@ export const MONS = [
   { name: "夢喰い",       hp: 54, atk: 32, def: 18,  exp: 160,  speed: 1,   tile: 178, kind: "beast",    baseKind: "dreamEater",  monLevel: 1, minFloor: 15, maxFloor: 35, subtype: "dreamEater", dungeonFloors: { intermediate: { min: 18, max: 20 }, advanced: { min: 13, max: 24 } },
     desc: "眠っている敵を起こして夢を喰らい、自分のHPを回復する。プレイヤーが眠っているときは2倍打撃とHP吸収を行う。",
     levels: [
-      { name: "強夢喰い",       hp: 60, atk: 50, def: 22, exp: 420, dungeonFloors: { advanced: { min: 25, max: 28 } } },
-      { name: "夢喰い王",       hp: 74, atk: 76, def: 26, exp: 1050, dungeonFloors: { advanced: { min: 29, max: 35 } } },
+      { name: "強夢喰い",       hp: 72, atk: 64, def: 26, exp: 540, dungeonFloors: { advanced: { min: 25, max: 28 } } },
+      { name: "夢喰い王",       hp: 89, atk: 97, def: 31, exp: 1350, dungeonFloors: { advanced: { min: 29, max: 35 } } },
     ],
   },
   { name: "アイテムモドキ", hp: 35, atk: 22, def: 7,  exp: 45,  speed: 1,   tile: 167, kind: "beast",    baseKind: "itemMimic",  monLevel: 1, minFloor: 9, maxFloor: 30, subtype: "itemMimic", dungeonFloors: { beginner: null, intermediate: { min: 8, max: 10 }, advanced: { min: 8, max: 21 } },
@@ -1619,8 +1619,8 @@ export const MONS = [
   },
   { name: "杖術師",       hp: 30, atk: 14, def: 12,  exp: 110,  speed: 1,   tile: 44, kind: "humanoid", baseKind: "witchdoc",      monLevel: 1, minFloor: 18, maxFloor: 50, subtype: "wanduser", randomStatusWands: true, desc: "呪い・混乱・眠り・テレポート・鈍足の杖をランダムに振る。距離3を保って近づかない。", dungeonFloors: { intermediate: null, advanced: { min: 14, max: 29 } },
     levels: [
-      { name: "杖魔人",             hp: 56, atk: 34, def: 34,  exp: 320  },
-      { name: "杖ゴミ",             hp: 66, atk: 46, def: 40, exp: 880 },
+      { name: "杖魔人",             hp: 68, atk: 48, def: 40,  exp: 450  },
+      { name: "杖ゴミ",             hp: 80, atk: 65, def: 47, exp: 1240 },
     ],
   },
   { name: "強引タヌキ",   hp: 42, atk: 20, def: 8,  exp: 130,  speed: 1,   tile: 214, kind: "humanoid", baseKind: "disarmer",      monLevel: 1, minFloor: 19, maxFloor: 50, subtype: "disarmer", dungeonFloors: { intermediate: null, advanced: { min: 15, max: 25 } },
@@ -1894,8 +1894,8 @@ export const MONS = [
   },
   { name: "マナイーター", hp: 34, atk: 15, def: 8,  exp: 55,  speed: 1,   tile: 244, kind: "undead",   baseKind: "manaEater",   subtype: "manaEater", monLevel: 1, minFloor: 7, maxFloor: 50, elemWeak: "fire", desc: "プレイヤーのMPを吸い取って回復する不死者。炎弱点。", dungeonFloors: { beginner: null, intermediate: { min: 7, max: 9 }, advanced: { min: 8, max: 10 } },
     levels: [
-      { name: "マナドレイナー", hp: 54, atk: 36, def: 20, exp: 220,  tile: 245, dungeonFloors: { advanced: { min: 18, max: 20 } } },
-      { name: "マナヴォイド",   hp: 82, atk: 62, def: 35, exp: 750, tile: 246 },
+      { name: "マナドレイナー", hp: 70, atk: 52, def: 26, exp: 320,  tile: 245, dungeonFloors: { advanced: { min: 18, max: 20 } } },
+      { name: "マナヴォイド",   hp: 107, atk: 90, def: 46, exp: 1090, tile: 246 },
     ],
   },
 ];

@@ -35,9 +35,9 @@ describe("マナイーター系（マナイーター・マナドレイナー・�
     expect(lv2.kind).toBe("undead");
     expect(lv2.elemWeak).toBe("fire");
     expect(lv2.subtype).toBe("manaEater");
-    expect(lv2.hp).toBe(54);
-    expect(lv2.atk).toBe(36);
-    expect(lv2.def).toBe(20);
+    expect(lv2.hp).toBe(70);
+    expect(lv2.atk).toBe(52);
+    expect(lv2.def).toBe(26);
     expect(lv2.tile).toBe(245);
 
     const lv3 = makeMonsterFromBase(base, 3, 0, 0);
@@ -45,9 +45,9 @@ describe("マナイーター系（マナイーター・マナドレイナー・�
     expect(lv3.kind).toBe("undead");
     expect(lv3.elemWeak).toBe("fire");
     expect(lv3.subtype).toBe("manaEater");
-    expect(lv3.hp).toBe(82);
-    expect(lv3.atk).toBe(62);
-    expect(lv3.def).toBe(35);
+    expect(lv3.hp).toBe(107);
+    expect(lv3.atk).toBe(90);
+    expect(lv3.def).toBe(46);
     expect(lv3.tile).toBe(246);
   });
 
@@ -74,8 +74,8 @@ describe("マナイーター系（マナイーター・マナドレイナー・�
       const res = useManaEaterDrain(mon, pl, ml);
       expect(res).toBe(true);
       expect(pl.mp).toBe(5); // 10 - 5
-      expect(mon.hp).toBe(54); // maxHp is 54
-      expect(ml[0]).toContain("マナドレイナーがマナを吸い取った！MPが5減少し、マナドレイナーのHPが24回復した！");
+      expect(mon.hp).toBe(55); // 30 + 25
+      expect(ml[0]).toContain("マナドレイナーがマナを吸い取った！MPが5減少し、マナドレイナーのHPが25回復した！");
     });
 
     it("Lv3（マナヴォイド）: プレイヤーのMPを10吸い取り、自身のHPを最大50回復する", () => {
@@ -87,8 +87,8 @@ describe("マナイーター系（マナイーター・マナドレイナー・�
       const res = useManaEaterDrain(mon, pl, ml);
       expect(res).toBe(true);
       expect(pl.mp).toBe(5); // 15 - 10
-      expect(mon.hp).toBe(82); // maxHp is 82
-      expect(ml[0]).toContain("マナヴォイドがマナを吸い取った！MPが10減少し、マナヴォイドのHPが32回復した！");
+      expect(mon.hp).toBe(100); // 50 + 50
+      expect(ml[0]).toContain("マナヴォイドがマナを吸い取った！MPが10減少し、マナヴォイドのHPが50回復した！");
     });
 
     it("モンスターのHPは maxHp を超えて回復しない", () => {

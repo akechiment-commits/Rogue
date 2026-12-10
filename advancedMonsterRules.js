@@ -2,6 +2,7 @@
 /*
  * 超上級（50F・王道サバイバル）と対照的に、上級（30F）は
  * 「3階ごとに生態系・対処法がガラッと切り替わるコンボ＆ギミック実験場」として設計する。
+ * ただし21階以降は、組み合わせ以前に単体で強い敵を出す（ちゃんと死ねる終盤にする）。
  *
  * - 地上枠は1フロア8〜13種に絞り、1階ずらしの闇鍋を避けて章立てをはっきりさせる。
  * - Lv2止めの縛りは設けず、再登場する序盤種や水棲種はその階のステータス帯に合うLv1〜Lv3で出す。
@@ -41,29 +42,34 @@ export const ADVANCED_MONSTER_BANDS = Object.freeze([
 
   /* 第7章 B19〜21F: からくり爆弾工房＆合成② */
   band(18, 20, 2, ["synthmonster"]),
-  band(19, 21, 1, ["knocker", "walldigger", "trapthrower", "magicreflector", "mimic"]),
+  band(19, 20, 1, ["knocker", "walldigger", "trapthrower", "magicreflector", "mimic"]),
+  band(21, 21, 1, ["walldigger", "trapthrower"]),
+  band(21, 21, 2, ["knocker", "magicreflector", "mimic"]),
   band(19, 21, 2, ["trapmaster", "bombgoblin", "dodgemole", "reflector"]),
   band(19, 24, 1, ["hauntedWillow"]),
 
   /* 第8章 B22〜24F: 強制移動・竜族・強風 */
   band(21, 27, 1, ["sleepingLion"]),
-  band(22, 24, 1, ["monsterthrow", "lizardman", "dragonknight"]),
-  band(22, 24, 2, ["windmage", "puller", "disarmer", "serpent", "sylph"]),
+  band(22, 24, 1, ["dragon", "icedragon", "darkness", "vampire"]),
+  band(22, 24, 2, ["lizardman", "dragonknight", "puller", "disarmer", "serpent", "sylph"]),
   band(22, 24, 3, ["archer"]),
 
   /* 第9章 B25〜27F: 悪夢と呪術・睡眠の迷宮 */
+  band(25, 27, 1, ["machodragon", "dragon", "icedragon"]),
   band(25, 27, 2, [
-    "hypnotist", "dreamEater", "dangerousPetal", "witchdoc", "shaman",
-    "barriermage", "starlight", "manaEater", "hauntedWillow",
+    "hypnotist", "dreamEater", "witchdoc", "shaman",
+    "barriermage", "manaEater", "hauntedWillow",
+    "berserker", "firedemon", "killplaster",
   ]),
   band(25, 27, 3, ["mushroom"]),
 
   /* 第10章 B28〜30F: 狂戦士と守護竜・総力戦 */
   band(27, 29, 3, ["synthmonster"]),
-  band(28, 30, 1, ["troll", "dragon", "icedragon", "gargoyle", "vampire", "golem", "daemon", "darkness"]),
-  band(28, 28, 1, ["machodragon"]),
-  band(29, 30, 2, ["machodragon"]),
-  band(28, 30, 2, ["berserker", "killplaster", "firedemon", "sleepingLion"]),
+  band(28, 30, 1, ["vampire", "daemon"]),
+  band(28, 30, 2, [
+    "troll", "dragon", "icedragon", "gargoyle", "golem", "darkness", "machodragon",
+    "berserker", "killplaster", "firedemon", "sleepingLion",
+  ]),
 
   /* 水棲5種（複数混在・階層相応レベル） */
   band(2, 5, 1, ["badFish"]),
