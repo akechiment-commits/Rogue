@@ -64,7 +64,8 @@ describe("超上級ダンジョンの敵分布", () => {
     for (let floor = 1; floor <= 50; floor++) {
       expect(LEGEND_MONSTER_FLOOR_POOLS[floor].length).toBeGreaterThanOrEqual(floor <= 4 ? 3 : 6);
       const extraNonLand = ["hauntedWillow", "sleepingLion", "badFish", "wateri", "waterFlower", "giantEel", "seaDevil"].filter(kind => LEGEND_MONSTER_FLOOR_POOLS[floor].includes(kind)).length;
-      expect(LEGEND_MONSTER_FLOOR_POOLS[floor].length).toBeLessThanOrEqual(13 + extraNonLand);
+      // 49〜50階は特技敵（大シャーマン・焼き土下座・ラクガキバンシー）を残すため候補上限+1の明示例外
+      expect(LEGEND_MONSTER_FLOOR_POOLS[floor].length).toBeLessThanOrEqual(13 + extraNonLand + (floor >= 49 ? 1 : 0));
     }
     const byKind = new Map();
     for (const band of LEGEND_MONSTER_BANDS) {
