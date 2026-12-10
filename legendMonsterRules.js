@@ -58,45 +58,49 @@ export const LEGEND_MONSTER_BANDS = Object.freeze([
   band(28, 36, 3, { wateri: 2 }),
   band(28, 36, 2, { giantEel: 1 }),
   band(29, 31, 2, { sylph: 2 }),
-  band(29, 31, 3, { wizard: 2, leprechaun: 1 }),
+  band(29, 30, 3, { wizard: 2, leprechaun: 1 }),
   band(29, 31, 3, { wolf: 2 }),
   band(30, 38, 3, { waterFlower: 1 }),
 
   band(31, 33, 3, { archer: 2, slime: 2, wokka: 2, thief: 1 }),
-  band(31, 33, 2, { serpent: 2, dangerousPetal: 2 }),
-  band(32, 34, 1, { mimic: 2, vampire: 2, walldigger: 2 }),
-  band(32, 34, 2, { itemThrower: 2 }),
-  band(32, 34, 3, { charger: 2 }),
+  band(31, 33, 2, { serpent: 2, firedemon: 2, gargoyle: 3, dragonknight: 2 }),
+  band(31, 33, 3, { bombslime: 2 }),
+  band(32, 34, 1, { vampire: 2, walldigger: 2 }),
+  band(32, 34, 2, { itemThrower: 1 }),
+  band(32, 34, 3, { charger: 3 }),
   band(32, 40, 2, { seaDevil: 1 }),
-  band(34, 36, 1, { golem: 1, darkness: 2, magicreflector: 2, shaman: 2 }),
+  band(34, 36, 1, { golem: 1, darkness: 1 }),
+  band(34, 36, 2, { knocker: 2 }),
   band(34, 36, 2, { icedragon: 2 }),
   band(34, 36, 3, { bombgoblin: 2 }),
-  band(37, 39, 2, { potionhealer: 2 }),
+  band(37, 39, 2, { potionhealer: 1, monsterthrow: 2 }),
   band(34, 36, 2, { machodragon: 2 }),
   band(38, 40, 2, { potRaider: 2 }),
   band(34, 36, 3, { dreamEater: 2 }),
   band(37, 39, 3, { itemMimic: 1 }),
-  band(37, 39, 2, { dragon: 2, hauntedWillow: 1, sleepingLion: 1 }),
-  band(38, 40, 2, { vampire: 2, mimic: 2 }),
-  band(37, 39, 2, { berserker: 2, puller: 2, witchdoc: 2 }),
+  band(37, 39, 2, { dragon: 3, hauntedWillow: 1, sleepingLion: 1 }),
+  band(38, 40, 2, { vampire: 2 }),
+  band(38, 39, 2, { mimic: 2 }),
+  band(37, 39, 2, { berserker: 3, puller: 2, witchdoc: 1 }),
+  band(37, 39, 3, { killplaster: 3, serpent: 2, firedemon: 2 }),
 
-  band(40, 42, 2, { daemon: 2 }),
-  band(40, 42, 2, { shaman: 2, golem: 1, darkness: 2, magicreflector: 2, hypnotist: 1, troll: 1, walldigger: 2 }),
-  band(40, 42, 3, { dodgemole: 2, icedragon: 2 }),
+  band(40, 42, 2, { daemon: 3 }),
+  band(40, 42, 2, { shaman: 2, golem: 2, darkness: 3, magicreflector: 2, hypnotist: 1, troll: 2, walldigger: 3 }),
+  band(40, 42, 3, { dodgemole: 2, icedragon: 3, gargoyle: 3 }),
   band(41, 43, 3, { orc: 1 }),
-  band(41, 43, 3, { bombslime: 2, serpent: 2 }),
   band(42, 50, 3, { giantEel: 1 }),
-  band(43, 45, 2, { disarmer: 1 }),
-  band(43, 45, 3, { berserker: 2, puller: 2, witchdoc: 2, trapmaster: 2, killplaster: 2 }),
+  band(43, 43, 2, { disarmer: 1 }),
+  band(43, 45, 2, { barriermage: 1, gelcube: 2 }),
+  band(43, 45, 3, { berserker: 3, puller: 2, witchdoc: 2, trapmaster: 2, dragonknight: 3 }),
   band(43, 45, 3, { itemThrower: 2 }),
-  band(43, 45, 3, { lizardman: 1, dangerousPetal: 1 }),
-  band(44, 46, 3, { sylph: 1, vampire: 1 }),
-  band(44, 46, 3, { synthmonster: 2 }),
+  band(43, 45, 3, { lizardman: 2, dangerousPetal: 1 }),
+  band(44, 46, 3, { sylph: 1, vampire: 2 }),
+  band(44, 46, 3, { synthmonster: 3 }),
   band(45, 50, 3, { seaDevil: 1 }),
   band(46, 48, 3, { sleepingLion: 1, hauntedWillow: 1, golem: 1, darkness: 1, magicreflector: 1, troll: 1, walldigger: 1 }),
 
-  band(48, 50, 3, { dragon: 1, daemon: 1 }),
-  band(49, 50, 3, { hypnotist: 1, potionhealer: 1, rakugakima: 1, mushroom: 1, machodragon: 1, manaEater: 1, mimic: 1, potRaider: 1, shaman: 1 }),
+  band(48, 50, 3, { dragon: 2, daemon: 2 }),
+  band(49, 50, 3, { hypnotist: 1, rakugakima: 1, machodragon: 2, manaEater: 1, mimic: 1, potRaider: 2, shaman: 1, knocker: 1, monsterthrow: 1, barriermage: 1, gelcube: 1 }),
   band(49, 50, 3, { disarmer: 1 }),
 ]);
 
@@ -116,7 +120,9 @@ for (const entry of LEGEND_MONSTER_BANDS) {
 for (let floor = 1; floor <= 50; floor++) {
   const nonLandKinds = ["hauntedWillow", "sleepingLion", "badFish", "wateri", "waterFlower", "giantEel", "seaDevil"];
   const extraCount = nonLandKinds.filter(kind => _pools[floor].includes(kind)).length;
-  const limit = 13 + extraCount;
+  /* 49〜50階だけ候補上限を1つ緩める。大シャーマン・焼き土下座・ラクガキバンシーは
+     強さより特技の敵として最終階に残す決定（2026-12-11）のため、16種を切り捨てない。 */
+  const limit = 13 + extraCount + (floor >= 49 ? 1 : 0);
   if (_pools[floor].length <= limit) continue;
   const keep = new Set([..._pools[floor]]
     .sort((a, b) => (nonLandKinds.includes(b) ? 1 : 0) - (nonLandKinds.includes(a) ? 1 : 0) || (_weights[floor].get(b) ?? 3) - (_weights[floor].get(a) ?? 3))
@@ -164,7 +170,6 @@ export const LEGEND_MONSTER_SYNERGY_GROUPS = Object.freeze([
   Object.freeze({ min: 6, max: 6, chance: 0.35, maxDistance: 3, sameRoom: true, kinds: Object.freeze(["wokka", "tripper"]) }),
   Object.freeze({ min: 22, max: 24, chance: 0.30, maxDistance: 6, sameRoom: true, kinds: Object.freeze(["dangerousPetal", "dreamEater"]) }),
   Object.freeze({ min: 28, max: 28, chance: 0.25, maxDistance: 8, sameRoom: true, kinds: Object.freeze(["sleepingLion", "dreamEater"]) }),
-  Object.freeze({ min: 32, max: 33, chance: 0.25, maxDistance: 1, sameRoom: true, kinds: Object.freeze(["mimic", "archer"]) }),
   Object.freeze({ min: 40, max: 42, chance: 0.40, maxDistance: 3, sameRoom: true, kinds: Object.freeze(["shaman", "daemon"]) }),
 ]);
 
