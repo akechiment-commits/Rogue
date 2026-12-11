@@ -4,6 +4,18 @@ import { meteorAt } from './meteor.js';
 import { omegaShinryuAttackAt } from './omegaShinryu.js';
 
 /**
+ * 足元・正面を調べた時の魔方陣メッセージ。魔方陣が無ければ null。
+ * 名称は描画時に付いたものを使う（未識別ペンは偽名のまま、祝福・呪いの
+ * 接頭辞も含む）ため、識別状態以上の情報は出さない。
+ */
+export function pentacleExamineMessage(dungeon, x, y, { feet = false } = {}) {
+  const pc = dungeon?.pentacles?.find((entry) => entry.x === x && entry.y === y);
+  if (!pc) return null;
+  const name = pc.name || (pc.kind === "fixed_portal" ? "転送の魔法陣" : "魔方陣");
+  return feet ? `${name}の上にいる。` : `${name}がある。`;
+}
+
+/**
  * 調べるモードで 1 マスに表示する説明を組み立てる。
  * 表示名の解決は呼び出し側から注入し、React の状態や UI には依存しない。
  */
