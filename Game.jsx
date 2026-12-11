@@ -100,7 +100,7 @@ import { GamepadQuickMenu, GamepadControlsGuide, GamepadLtHint } from './Gamepad
 import { drainAnims, pushAnim, pushPlayerTeleportAnim, drainItemArcs, signalHungerWarn, drainHungerWarn, signalPinchAlert, drainPinchAlert } from './animEvents.js';
 import { pickClearPortrait, pickDeathPortrait } from "./portraits.js";
 import { TileEditorModal, GameOverModal, GameOverMapView, GameOverInventoryModal, ScoresModal, NicknameModal, IdentifyModal, ShopModal, SpringModal, WishModal, BigboxModal, GachaModal, AltarModal, PriestModal, MerchantModal, TpSelectModal, PotPutModal, MarkerModal, SpellListModal, MsgLogModal, InventoryModal, SidebarPanel, FloorSelectModal, DebugSpellModal, EndingModal, SignModal, MiniTipModal, SettingsModal, ExitHubConfirmModal } from "./GameModals.jsx";
-import { MobileBtn, B, AB, DPad } from "./GameButtons.jsx";
+import { MobileBtn, B, AB, DPad, getMobilePadAppearance } from "./GameButtons.jsx";
 import { bbDisplayName, isBigboxKindIdentified, markBigboxKindIdentified, FLOOR_TITLES, MODAL_INIT, modalReducer } from "./GameHelpers.js";
 import { rollWishChance, grantWish } from "./wish.js";
 import { describeLookCell } from "./lookDescription.js";
@@ -6818,6 +6818,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     showSound || showSign || miniTip || showTileEditor || exitHubConfirm || dead || showEnding
   );
   const isAnyModalActive = isModalActive || !!throwMode;
+  /* パッドの見た目は実際の動きに合わせる（店・マップ等でラベルが探索中のままにならないよう） */
+  const padAppearance = getMobilePadAppearance({
+    debugSpellMode, gamepadQuickOpen, miniTip, showSign, spellListMode, shopMode, putMode,
+    bigboxMode, gachaMode, altarMode, priestMode, merchantMode, showInv, invMenuSel,
+    springMode, identifyMode, mapMode, wishMode, msgLogMode, showScores, showSettings,
+    showSound, showTileEditor, dropMode, isAnyModalActive,
+  });
   const dispatchModalKeyDown = (key, code) => {
     window.dispatchEvent(new KeyboardEvent("keydown", {
       key,
@@ -7317,6 +7324,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             setThrowMode={setThrowMode}
             setDashMode={setDashMode}
             setMsgs={setMsgs}
+            arrowsDimmed={!!mapMode}
             faceCycle={!!(facingMode && gs?.player && gs?.dungeon && listAdjacentSomethingDirs(gs.player, gs.dungeon).length > 0)}
             onFaceCycle={() => {
               const s = sr.current;
@@ -7351,8 +7359,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 />
                 <AB
                   small
-                  label={debugSpellMode ? (debugSpellMode.category ? "戻" : "閉") : gamepadQuickOpen ? "閉" : miniTip ? "閉" : showSign ? "閉" : spellListMode ? "閉" : (putMode || bigboxMode === "put") ? "戻" : (bigboxMode === "menu") ? "閉" : gachaMode ? "閉" : altarMode ? "閉" : priestMode ? "閉" : merchantMode ? "閉" : (showInv && invMenuSel !== null) ? "戻" : showInv ? "閉" : springMode === "soak" ? "戻" : springMode ? "閉" : identifyMode ? "閉" : "袋"}
-                  sub={debugSpellMode ? (debugSpellMode.category ? "戻る" : "閉じる") : gamepadQuickOpen ? "閉じる" : miniTip ? "閉じる" : showSign ? "閉じる" : spellListMode ? "閉じる" : (putMode?.action === "take" && putMode.selectedIdx != null) ? "戻る" : (putMode || bigboxMode === "put") ? "キャンセル" : (bigboxMode === "menu") ? "閉じる" : gachaMode ? "閉じる" : altarMode ? "閉じる" : priestMode ? "閉じる" : merchantMode ? "閉じる" : (showInv && invMenuSel !== null) ? "戻る" : showInv ? "閉じる" : springMode === "soak" ? "戻る" : springMode ? "閉じる" : identifyMode ? "閉じる" : "道具"}
+                  label={padAppearance.close.label}
+                  sub={padAppearance.close.sub}
                   onClick={() => {
                     if (debugSpellMode) { dispatchModalKeyDown("x", "KeyX"); return; }
                     if (gamepadQuickOpen) { setGamepadQuickOpen(false); return; }
@@ -7389,7 +7397,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                     if (isAnyModalActive) return;
                     act("inventory");
                   }}
-                  color={debugSpellMode ? "#f88" : gamepadQuickOpen ? "#f88" : miniTip ? "#f88" : showSign ? "#f88" : spellListMode ? "#f88" : (putMode || bigboxMode === "put" || bigboxMode === "menu" || gachaMode || altarMode || priestMode || merchantMode) ? "#f88" : showInv ? "#f88" : (springMode || identifyMode) ? "#f88" : (isAnyModalActive ? "#334455" : "#ff0")}
+                  color={padAppearance.close.color}
                 />
                 <AB
                   small
@@ -7414,8 +7422,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               </div> {" "}
               <div style={{ display: "flex", gap: 3 }}>
                 <AB
-                  label={debugSpellMode ? "決" : shopMode ? "決" : spellListMode ? "決" : showInv ? "決" : bigboxMode === "menu" ? "決" : gachaMode ? "決" : altarMode || priestMode || merchantMode ? "選" : putMode ? "決" : springMode ? "決" : identifyMode ? "決" : "足"}
-                  sub={debugSpellMode ? "決定" : shopMode ? "決定" : spellListMode ? "詠唱" : showInv ? "決定" : bigboxMode === "menu" ? "決定" : gachaMode ? "決定" : altarMode || priestMode || merchantMode ? "決定" : putMode ? "決定" : springMode ? "決定" : identifyMode ? "決定" : "足元"}
+                  label={padAppearance.confirm.label}
+                  sub={padAppearance.confirm.sub}
                   onClick={() => {
                     if (debugSpellMode) { dispatchModalKeyDown("z", "KeyZ"); return; }
                     if (mapMode) return;
@@ -7642,11 +7650,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                       act("interact");
                     }
                   }}
-                  color={debugSpellMode ? "#fc0" : spellListMode ? "#fc0" : bigboxMode === "menu" || gachaMode || altarMode || priestMode || merchantMode ? "#fc0" : showInv ? "#fc0" : (putMode || springMode || identifyMode) ? "#fc0" : (isAnyModalActive ? "#334455" : "#0ff")}
+                  color={padAppearance.confirm.color}
                 />
                 <AB
-                  label={bigboxMode === "put" ? "決" : gachaMode ? "戻" : altarMode || priestMode || merchantMode ? "戻" : showInv ? "置" : "前"}
-                  sub={bigboxMode === "put" ? "決定" : gachaMode ? "閉じる" : altarMode || priestMode || merchantMode ? "閉じる" : showInv ? "置く" : "調べる"}
+                  label={padAppearance.front.label}
+                  sub={padAppearance.front.sub}
                   onClick={() => {
                     if (bigboxMode === "put") { bigboxPutItem(bigboxPage * 10 + bigboxMenuSel); return; }
                     if (gachaMode) { setGachaMode(null); gachaRef.current = null; return; }
@@ -7657,7 +7665,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                     if (isAnyModalActive) return;
                     doExamineFront();
                   }}
-                  color={bigboxMode === "put" ? "#fc0" : showInv ? (dropMode ? "#f88" : "#fa8") : (isAnyModalActive ? "#334455" : "#4af")}
+                  color={padAppearance.front.color}
                 />
                 <AB
                   label={showInv ? "整" : mapMode ? "閉" : "地図"}
