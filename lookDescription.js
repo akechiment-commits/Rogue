@@ -16,6 +16,43 @@ export function pentacleExamineMessage(dungeon, x, y, { feet = false } = {}) {
 }
 
 /**
+ * 足元・正面を調べた時の地形・床ギミックメッセージ。何も無ければ null。
+ * 設備（泉・大箱・祭壇・ガチャ）・魔方陣・罠・アイテムは呼び出し側が
+ * 先に処理するため、ここではそれ以外の「あるのに何もないと言われる」
+ * 対象だけを報告する。未発見の罠など隠れた情報は含めない。
+ */
+export function terrainExamineMessage(dungeon, x, y, { feet = false } = {}) {
+  if (!dungeon) return null;
+  const names = [];
+  const bomb = dungeon.pendingBombs?.find((entry) => entry.x === x && entry.y === y);
+  if (bomb) names.push(`時限爆弾（あと${bomb.turnsLeft}ターン）`);
+  if (dungeon.vents?.some((entry) => entry.x === x && entry.y === y)) names.push("風穴");
+  if (dungeon.oilyTiles?.some((entry) => entry.x === x && entry.y === y)) names.push("油床");
+  if (dungeon.statues?.some((entry) => entry.x === x && entry.y === y)) names.push("石像");
+  const vault = dungeon.dimensionalVaults?.find((entry) => entry.x === x && entry.y === y);
+  if (vault) names.push(vault.name || "次元宝物庫");
+  const tile = dungeon.map?.[y]?.[x];
+  if (tile === T.WATER) names.push("深い水");
+  else if (tile === T.DOOR) names.push("扉");
+  else if (tile === T.BWALL) names.push("壊せる壁");
+  else if (tile === T.WALL) names.push("壁");
+  const messages = [];
+  if (names.length > 0) {
+    messages.push(feet ? `${names.join("と")}の上にいる。` : `${names.join("と")}がある。`);
+  }
+  for (const meteor of meteorAt(dungeon, x, y)) {
+    messages.push(`メテオの予兆（あと${meteor.turnsLeft}ターン）が出ている。`);
+  }
+  for (const attack of omegaShinryuAttackAt(dungeon, x, y)) {
+    const label = attack.kind === "waveCannon" ? "波動砲"
+      : attack.kind === "tidalWave" ? "タイダルウエイブ"
+        : "悪魔の瞳";
+    messages.push(`${attack.sourceName}の${label}の予兆（あと${attack.turnsLeft}ターン）が出ている。`);
+  }
+  return messages.length > 0 ? messages.join("") : null;
+}
+
+/**
  * 調べるモードで 1 マスに表示する説明を組み立てる。
  * 表示名の解決は呼び出し側から注入し、React の状態や UI には依存しない。
  */
