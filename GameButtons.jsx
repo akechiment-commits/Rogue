@@ -70,10 +70,49 @@ export function AB({ label, sub, onClick, color = "#8f8", small }) {
   return <MobileBtn label={label} sub={sub} onClick={onClick} color={color} repeat={false}
     style={{ flex: 1, minWidth: small ? 36 : 44, height: small ? 40 : 48, fontSize: small ? 13 : 15 }} />;
 }
+
+/* モバイルパッドの「袋／足／前」位置ボタンの見た目（ラベル・サブ・色）。
+ * 押した時の実際の動き（Game.jsx の onClick 分岐順）と一致させるための単一の情報源。
+ * 状態ごとにラベルが切り替わらないと、店の会話中に「袋」と表示されたまま
+ * 実際はキャンセルになる、といった食い違いが起きる。 */
+export function getMobilePadAppearance(st = {}) {
+  const dim = "#334455";
+  const close = (() => {
+    const active = (label, sub) => ({ label, sub, color: "#f88" });
+    if (st.debugSpellMode) return st.debugSpellMode.category ? active("戻", "戻る") : active("閉", "閉じる");
+    if (st.gamepadQuickOpen || st.miniTip || st.showSign || st.spellListMode) return active("閉", "閉じる");
+    if (st.shopMode) return active("閉", "閉じる");
+    if (st.putMode) return active("戻", st.putMode.action === "take" && st.putMode.selectedIdx != null ? "戻る" : "キャンセル");
+    if (st.bigboxMode === "put") return active("戻", "キャンセル");
+    if (st.bigboxMode === "menu" || st.gachaMode || st.altarMode || st.priestMode || st.merchantMode) return active("閉", "閉じる");
+    if (st.showInv && st.invMenuSel !== null && st.invMenuSel !== undefined) return active("戻", "戻る");
+    if (st.springMode === "soak") return active("戻", "戻る");
+    if (st.springMode || st.identifyMode) return active("閉", "閉じる");
+    if (st.mapMode) return active("閉", "閉じる");
+    if (st.wishMode) return active("閉", "キャンセル");
+    if (st.msgLogMode || st.showScores || st.showSettings || st.showSound || st.showTileEditor) return active("閉", "閉じる");
+    if (st.showInv) return active("閉", "閉じる");
+    return { label: "袋", sub: "道具", color: st.isAnyModalActive ? dim : "#ff0" };
+  })();
+  const confirmActive = !!(st.debugSpellMode || st.shopMode || st.spellListMode || st.showInv ||
+    st.bigboxMode === "menu" || st.gachaMode || st.altarMode || st.priestMode || st.merchantMode ||
+    st.putMode || st.springMode || st.identifyMode);
+  const confirm = confirmActive
+    ? { label: "決", sub: st.spellListMode ? "詠唱" : "決定", color: "#fc0" }
+    : { label: "足", sub: "足元", color: st.isAnyModalActive ? dim : "#0ff" };
+  const front = (() => {
+    if (st.bigboxMode === "put") return { label: "決", sub: "決定", color: "#fc0" };
+    if (st.gachaMode || st.altarMode || st.priestMode || st.merchantMode) return { label: "戻", sub: "閉じる", color: "#f88" };
+    if (st.showInv) return { label: "置", sub: "置く", color: st.dropMode ? "#f88" : "#fa8" };
+    return { label: "前", sub: "調べる", color: st.isAnyModalActive ? dim : "#4af" };
+  })();
+  return { close, confirm, front };
+}
+
 const TBS = { background: "#2a1a1a", border: "1px solid #5a3a3a", color: "#f88" };
 const DBS = { background: "#1a1a2a", border: "1px solid #4a3a6a", color: "#c8f" };
-export function DPad({ onClick, throwMode, dashMode, facingMode, setFacingMode, setThrowMode, setDashMode, setMsgs, onFaceCycle, faceCycle }) {
-  const ds = throwMode ? TBS : dashMode ? DBS : {};
+export function DPad({ onClick, throwMode, dashMode, facingMode, setFacingMode, setThrowMode, setDashMode, setMsgs, onFaceCycle, faceCycle, arrowsDimmed = false }) {
+  const ds = throwMode ? TBS : dashMode ? DBS : arrowsDimmed ? { opacity: 0.35, color: "#334455" } : {};
   const fs = facingMode ? { background: "#2a2a0a", border: "1px solid #aa0" } : ds;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flexShrink: 0 }}>
