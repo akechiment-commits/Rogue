@@ -38,7 +38,9 @@ export function terrainExamineMessage(dungeon, x, y, { feet = false } = {}) {
   else if (tile === T.WALL) names.push("壁");
   const messages = [];
   if (names.length > 0) {
-    messages.push(feet ? `${names.join("と")}の上にいる。` : `${names.join("と")}がある。`);
+    const inWall = feet && (tile === T.WALL || tile === T.BWALL);
+    messages.push(inWall ? `${names.join("と")}の中にいる。`
+      : feet ? `${names.join("と")}の上にいる。` : `${names.join("と")}がある。`);
   }
   for (const meteor of meteorAt(dungeon, x, y)) {
     messages.push(`メテオの予兆（あと${meteor.turnsLeft}ターン）が出ている。`);
