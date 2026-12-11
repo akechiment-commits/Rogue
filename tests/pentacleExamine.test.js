@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { pentacleExamineMessage } from "../lookDescription.js";
+import { pentacleExamineMessage, terrainExamineMessage } from "../lookDescription.js";
 import { MW, MH, T, monsterAt } from "../utils.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 
@@ -78,6 +78,7 @@ describe("正面を調べる（doExamineFront）", () => {
       nicknameModeRef: { current: null },
       setMsgs: (updater) => messages.push(...updater([])),
       pentacleExamineMessage,
+      terrainExamineMessage,
       MW, MH, T, monsterAt,
     };
     const fn = new Function(...Object.keys(deps), `${source.slice(start, end)}; return doExamineFront;`)(...Object.values(deps));

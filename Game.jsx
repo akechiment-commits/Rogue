@@ -103,7 +103,7 @@ import { TileEditorModal, GameOverModal, GameOverMapView, GameOverInventoryModal
 import { MobileBtn, B, AB, DPad, getMobilePadAppearance } from "./GameButtons.jsx";
 import { bbDisplayName, isBigboxKindIdentified, markBigboxKindIdentified, FLOOR_TITLES, MODAL_INIT, modalReducer } from "./GameHelpers.js";
 import { rollWishChance, grantWish } from "./wish.js";
-import { describeLookCell, pentacleExamineMessage } from "./lookDescription.js";
+import { describeLookCell, pentacleExamineMessage, terrainExamineMessage } from "./lookDescription.js";
 import { applyMessageUpdate } from "./messageLog.js";
 import { canUseInventoryItem, getInventoryUseLabel, sortInventoryItems } from "./inventoryRules.js";
 import { getPotItemActions, stagePotItemToInventory, restorePotReturnItem } from "./potActionRules.js";
@@ -3878,7 +3878,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           } else {
             /* 足元の罠を起動 */
             const _trapHere = dg.traps.find((t) => t.x === p.x && t.y === p.y);
-            if (_trapHere) {
+            if (_trapHere?.effect === "bone") {
+              /* 骨は踏んでも発動しない。無言でターンだけ消費せず、存在を言う */
+              ml.push(`${_trapHere.name || "骨"}の上にいる。`);
+            } else if (_trapHere) {
               if (isPlayerFloating(p, dg)) {
                 if (_trapHere.revealed) ml.push("浮遊しているので罠を作動させられない！");
               } else {
@@ -3893,7 +3896,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               acted = true;
             } else {
               const _pentHere = pentacleExamineMessage(dg, p.x, p.y, { feet: true });
-              ml.push(_pentHere || "ここには何もない。");
+              const _terrainHere = terrainExamineMessage(dg, p.x, p.y, { feet: true });
+              if (_pentHere) ml.push(_pentHere);
+              if (_terrainHere) ml.push(_terrainHere);
+              if (!_pentHere && !_terrainHere) ml.push("ここには何もない。");
             }
           }
         }
@@ -4108,6 +4114,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           setMsgs((prev) => [...prev.slice(-80), "石像がある。"]);
         } else if (pentacleExamineMessage(dg, nx, ny)) {
           setMsgs((prev) => [...prev.slice(-80), pentacleExamineMessage(dg, nx, ny)]);
+        } else if (terrainExamineMessage(dg, nx, ny)) {
+          setMsgs((prev) => [...prev.slice(-80), terrainExamineMessage(dg, nx, ny)]);
         } else {
           const trap6 = dg.traps?.find((t) => t.x === nx && t.y === ny && t.revealed);
           const items6 = (dg.items || []).filter((i) => i.x === nx && i.y === ny);
