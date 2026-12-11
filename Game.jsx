@@ -4223,7 +4223,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           break;
         if (monsterAt(dg, nx, ny)) break;
         if (dg.statues?.some(s => s.x === nx && s.y === ny)) break;
-        if (dg.map[ny][nx] === T.WATER && !canPlayerWalkOnWater(p, dg)) break;
+        if (dg.map[ny][nx] === T.WATER && !canPlayerWalkOnWater(p, dg)) { showFirstEncounterTip("deep_water"); break; }
         { const _dpc = _dPentMap.get(_dk(nx, ny)); if (_dpc?.kind === "sanctuary" && _dpc.cursed) break; }
         /* ダッシュでも、アイテムモドキへ踏み込む前に正体を現させて停止する。 */
         if (revealItemMimicAt(dg, nx, ny, p, ml, lu)) {
