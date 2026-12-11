@@ -22,7 +22,8 @@ describe("terrainExamineMessage（足元・正面を調べる）", () => {
     [{ map: mapWith(T.BWALL) }, "壊せる壁"],
     [{ map: mapWith(T.WALL) }, "壁"],
   ])("%o は足元・正面とも名称を言う", (dungeon, name) => {
-    expect(terrainExamineMessage(dungeon, 6, 5, { feet: true })).toBe(`${name}の上にいる。`);
+    const feetSuffix = name.endsWith("壁") ? "の中にいる。" : "の上にいる。";
+    expect(terrainExamineMessage(dungeon, 6, 5, { feet: true })).toBe(`${name}${feetSuffix}`);
     expect(terrainExamineMessage(dungeon, 6, 5)).toBe(`${name}がある。`);
   });
 
