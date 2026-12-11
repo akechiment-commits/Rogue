@@ -82,6 +82,15 @@ describe("first encounter tips", () => {
     expect(FIRST_ENCOUNTER_TIPS.bigbox.trigger).toContain("横から");
   });
 
+  it("呪い装備・深い水・氷の床の解説を含める", () => {
+    expect(FIRST_ENCOUNTER_TIPS.cursed_equipment.text[1]).toContain("泉に浸すと外れて");
+    expect(FIRST_ENCOUNTER_TIPS.cursed_equipment.text[1]).toContain("呪いは解けず");
+    expect(FIRST_ENCOUNTER_TIPS.deep_water.text[0]).toContain("歩いて入れない");
+    expect(getFirstEncounterMessageTipKeys(["水に阻まれた。", "氷が水を凍らせた！"])).toEqual(["deep_water", "ice_floor"]);
+    expect(FIRST_ENCOUNTER_TIPS.ice_floor.text[0]).toContain("床にできる");
+    expect(Object.keys(FIRST_ENCOUNTER_TIPS)).toHaveLength(71);
+  });
+
   it("未識別道具だけを判定する", () => {
     const potion = { type: "potion", effect: "heal" };
     expect(isUnidentifiedEncounterItem(potion, new Set())).toBe(true);
