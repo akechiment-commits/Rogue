@@ -103,7 +103,7 @@ import { TileEditorModal, GameOverModal, GameOverMapView, GameOverInventoryModal
 import { MobileBtn, B, AB, DPad, getMobilePadAppearance } from "./GameButtons.jsx";
 import { bbDisplayName, isBigboxKindIdentified, markBigboxKindIdentified, FLOOR_TITLES, MODAL_INIT, modalReducer } from "./GameHelpers.js";
 import { rollWishChance, grantWish } from "./wish.js";
-import { describeLookCell } from "./lookDescription.js";
+import { describeLookCell, pentacleExamineMessage } from "./lookDescription.js";
 import { applyMessageUpdate } from "./messageLog.js";
 import { canUseInventoryItem, getInventoryUseLabel, sortInventoryItems } from "./inventoryRules.js";
 import { getPotItemActions, stagePotItemToInventory, restorePotReturnItem } from "./potActionRules.js";
@@ -3891,7 +3891,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 }
               }
               acted = true;
-            } else ml.push("ここには何もない。");
+            } else {
+              const _pentHere = pentacleExamineMessage(dg, p.x, p.y, { feet: true });
+              ml.push(_pentHere || "ここには何もない。");
+            }
           }
         }
       }
@@ -4103,6 +4106,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           act("move", fd.dx, fd.dy);
         } else if (_statueFront) {
           setMsgs((prev) => [...prev.slice(-80), "石像がある。"]);
+        } else if (pentacleExamineMessage(dg, nx, ny)) {
+          setMsgs((prev) => [...prev.slice(-80), pentacleExamineMessage(dg, nx, ny)]);
         } else {
           const trap6 = dg.traps?.find((t) => t.x === nx && t.y === ny && t.revealed);
           const items6 = (dg.items || []).filter((i) => i.x === nx && i.y === ny);
