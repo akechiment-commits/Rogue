@@ -410,13 +410,14 @@ describe("arrow trap facing", () => {
   });
 
   it("壊した強矢の罠から強矢が散らばる", () => {
-    const trap = { effect: "strong_arrow", name: "強矢の罠", x: 5, y: 5, id: "sa2" };
+    const trap = { effect: "strong_arrow", name: "強矢の罠", x: 5, y: 5, id: "sa2", ammoStock: 3 };
     const dg = makeEmptyDg({ traps: [trap] });
     const ml = [];
     removeTrap(dg, trap, ml, { message: "壊れた" });
     expect(dg.items).toHaveLength(1);
     expect(dg.items[0].name).toBe("強矢");
     expect(dg.items[0].strong).toBe(true);
+    expect(dg.items[0].count).toBe(3);
   });
 });
 
@@ -686,18 +687,18 @@ describe("new weird traps", () => {
 
 describe("removeTrap break loot", () => {
   it("踏む以外で壊れた矢の罠から矢が散らばる", () => {
-    const trap = { effect: "arrow_trap", name: "矢の罠", x: 5, y: 5, id: "t1" };
+    const trap = { effect: "arrow_trap", name: "矢の罠", x: 5, y: 5, id: "t1", ammoStock: 4 };
     const dg = makeEmptyDg({ traps: [trap] });
     const ml = [];
     removeTrap(dg, trap, ml, { message: "壊れた" });
     expect(dg.traps).toHaveLength(0);
     expect(dg.items).toHaveLength(1);
     expect(dg.items[0].name).toBe("矢");
-    expect(dg.items[0].count).toBeGreaterThanOrEqual(2);
+    expect(dg.items[0].count).toBe(4);
   });
 
-  it("踏んだ後の破壊ではアイテムを出さない", () => {
-    const trap = { effect: "poison_arrow", name: "毒矢の罠", x: 3, y: 3, id: "t2" };
+  it("在庫切れ後の破壊では残弾を出さない", () => {
+    const trap = { effect: "poison_arrow", name: "毒矢の罠", x: 3, y: 3, id: "t2", ammoStock: 0 };
     const dg = makeEmptyDg({ traps: [trap] });
     const ml = [];
     removeTrap(dg, trap, ml, { fromStep: true });

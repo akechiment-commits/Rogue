@@ -3390,29 +3390,63 @@ export function wallBreakDrop(dg, x, y) {
   dg.items.push(drop);
 }
 
-/** 効果で壊れた矢/毒矢/強矢/落石罠から対応アイテムをばらまく */
+const TRAP_AMMO_FACTORIES = Object.freeze({
+  arrow_trap: makeArrow,
+  poison_arrow: makePoisonArrow,
+  strong_arrow: makeStrongArrow,
+  rockfall: makeStone,
+});
+
+function isAmmoTrap(trap) {
+  return !!trap && Object.prototype.hasOwnProperty.call(TRAP_AMMO_FACTORIES, trap.effect);
+}
+
+export function ensureTrapAmmoStock(trap) {
+  if (!isAmmoTrap(trap) || trap.permanent) return null;
+  const current = trap.ammoStock;
+  if (!Number.isInteger(current) || current < 0 || current > 6) trap.ammoStock = rng(1, 6);
+  return trap.ammoStock;
+}
+
+export function createTrapInstance(template, overrides = {}) {
+  if (!template) return null;
+  const trap = { ...template, ...overrides };
+  ensureTrapAmmoStock(trap);
+  return trap;
+}
+
+function consumeTrapAmmoStock(trap) {
+  const remaining = ensureTrapAmmoStock(trap);
+  if (remaining == null) return false;
+  trap.ammoStock = Math.max(0, remaining - 1);
+  return trap.ammoStock === 0;
+}
+
+/** 破壊時、弾薬罠は残っている在庫をその場にまとめて落とす */
 export function dropTrapBreakLoot(dg, trap, ml, ft = new Set(), p = null) {
   if (!trap || !dg) return;
-  let item = null;
-  if (trap.effect === "arrow_trap") item = makeArrow(rng(2, 4));
-  else if (trap.effect === "poison_arrow") item = makePoisonArrow(rng(2, 4));
-  else if (trap.effect === "strong_arrow") item = makeStrongArrow(rng(2, 4));
-  else if (trap.effect === "rockfall") item = makeStone(rng(2, 4));
-  if (!item) return;
+  const remaining = ensureTrapAmmoStock(trap);
+  if (remaining == null || remaining <= 0) return;
+  const item = TRAP_AMMO_FACTORIES[trap.effect](remaining);
   placeItemAt(dg, trap.x, trap.y, item, ml, new Set(ft), 0, p, trap.x, trap.y);
 }
 
-/** 罠を除去。踏んだ／起動した結果の破壊では矢などを落とさず、効果破壊時だけ戦利品を残す */
+/** 罠を除去。弾薬罠は在庫が残っていれば、破壊原因を問わず残弾を落とす。 */
 export function removeTrap(dg, trap, ml, opts = {}) {
   const { fromStep = false, activated = false, skipLoot = false, message, ft, p } = opts;
+  const remainingAmmo = isAmmoTrap(trap) ? ensureTrapAmmoStock(trap) : null;
   dg.traps = (dg.traps || []).filter(t => t !== trap);
   if (message) ml.push(message);
-  if (!fromStep && !activated && !skipLoot) dropTrapBreakLoot(dg, trap, ml, ft, p);
+  const shouldDropAmmo = remainingAmmo != null && remainingAmmo > 0;
+  if (!skipLoot && (shouldDropAmmo || (remainingAmmo == null && !fromStep && !activated))) {
+    dropTrapBreakLoot(dg, trap, ml, ft, p);
+  }
   if (trap?.pyrobolosGroupId) checkPyrobolosBossReward(dg, ml, p, trap);
 }
 
-/** 踏んだ後に罠が壊れる確率（罠の罠・道具魔物化は必ず、盗み・召喚・増殖は50%、それ以外25%） */
+/** 発動後の通常破壊率。弾薬罠は在庫制なので確率破壊しない。 */
 export function trapStepBreakChance(trap) {
+  if (isAmmoTrap(trap)) return 0;
   if (trap?.effect === "trap_trap" || trap?.effect === "item_monster_trap") return 1;
   return (trap?.effect === "steal_trap" || trap?.effect === "summon_trap" || trap?.effect === "multiply_trap") ? 0.5 : 0.25;
 }
@@ -3445,11 +3479,14 @@ export function applyPlayerLevelDown(p, ml) {
   return true;
 }
 
-/** 罠発動後のランダム破壊（fromStep=true で戦利品ドロップなし） */
+/** 罠の発動後破壊を解決。弾薬罠は発動ごとに在庫を1減らし、0で破壊。 */
 export function maybeBreakTrapAfterStep(trap, dg, ml, opts = {}) {
   if (!trap || trap.permanent) return false;
   if (!(dg.traps || []).some(t => t === trap || (trap.id != null && t.id === trap.id))) return false;
-  if (Math.random() < trapStepBreakChance(trap)) {
+  const shouldBreak = isAmmoTrap(trap)
+    ? consumeTrapAmmoStock(trap)
+    : Math.random() < trapStepBreakChance(trap);
+  if (shouldBreak) {
     removeTrap(dg, trap, ml, { fromStep: true, message: `${trap.name}は壊れた。`, ...opts });
     return true;
   }
@@ -3499,8 +3536,13 @@ export function removeTraps(dg, traps, ml, opts = {}) {
   const ids = new Set(gone.map(t => t.id).filter(Boolean));
   dg.traps = (dg.traps || []).filter(t => !gone.includes(t));
   if (opts.message) ml.push(opts.message);
-  if (!opts.fromStep) {
-    for (const t of gone) dropTrapBreakLoot(dg, t, ml, ids, opts.p);
+  if (!opts.skipLoot) {
+    for (const t of gone) {
+      const remainingAmmo = isAmmoTrap(t) ? ensureTrapAmmoStock(t) : null;
+      if (remainingAmmo > 0 || (remainingAmmo == null && !opts.fromStep)) {
+        dropTrapBreakLoot(dg, t, ml, ids, opts.p);
+      }
+    }
   }
   const pyroBones = gone.filter(trap => trap.pyrobolosGroupId);
   for (const bone of pyroBones) checkPyrobolosBossReward(dg, ml, opts.p, bone);
@@ -3664,7 +3706,7 @@ export function scatterNewTrapsOnFloor(dg, p, ml, originTrap = null) {
     const tmpl = pickTrap(pool);
     if (!tmpl || tmpl.effect === "trap_trap") continue;
     dg.traps = dg.traps || [];
-    dg.traps.push({ ...tmpl, id: uid(), x, y, revealed: false });
+    dg.traps.push(createTrapInstance(tmpl, { id: uid(), x, y, revealed: false }));
     placed++;
   }
   if (placed > 0) ml.push(`フロアに罠が大量に出現した！(${placed}個)`);
@@ -4031,9 +4073,8 @@ export function triggerThrownItemLandingTrap(dg, x, y, item, p, ml, { nameFn = n
   trap.revealed = true;
   ft.add(trap.id);
   const result = fireTrapItem(trap, item, dg, x, y, ml, ft, p, nameFn, luFn, null, bbFn);
-  if (result !== "already_activated" && result !== "time_stopped" && trap.effect !== "explode" &&
-      !trap.permanent && Math.random() < trapStepBreakChance(trap)) {
-    removeTrap(dg, trap, ml, { activated: true, message: `${trap.name}は壊れた。`, ft, p });
+  if (result !== "already_activated" && result !== "time_stopped" && trap.effect !== "explode") {
+    maybeBreakTrapAfterStep(trap, dg, ml, { activated: true, ft, p });
   }
   return result === "destroyed" || result === "pitfall_player";
 }
@@ -7469,8 +7510,8 @@ export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = n
       ft.add(trap.id);
       trap.revealed = true;
       const r = fireTrapItem(trap, item, dg, cx, cy, ml, ft, p, null, null, null, null);
-      if (r !== "already_activated" && r !== "time_stopped" && trap.effect !== "explode" && !trap.permanent && Math.random() < trapStepBreakChance(trap)) {
-        removeTrap(dg, trap, ml, { activated: true, message: `${trap.name}は壊れた。`, ft, p });
+      if (r !== "already_activated" && r !== "time_stopped" && trap.effect !== "explode") {
+        maybeBreakTrapAfterStep(trap, dg, ml, { activated: true, ft, p });
       }
       if (r === "destroyed") return false;
       if (r === "pitfall_player") return "pitfall_player";
@@ -9408,9 +9449,7 @@ function triggerSpecialProjectileTrap(sp, dg, p, x, y, ml, luFn, bbFn = null) {
   const _ft = new Set(_trap.id != null ? [_trap.id] : []);
   const _result = fireTrapItem(_trap, _trigger, dg, x, y, ml, _ft, p, null, luFn, null, bbFn);
   if (_result === "already_activated" || _result === "time_stopped") return { action: "continue" };
-  if (_trap.effect !== "explode" && !_trap.permanent && Math.random() < trapStepBreakChance(_trap)) {
-    removeTrap(dg, _trap, ml, { activated: true, message: `${_trap.name}は壊れた。`, ft: _ft, p });
-  }
+  if (_trap.effect !== "explode") maybeBreakTrapAfterStep(_trap, dg, ml, { activated: true, ft: _ft, p });
   /* spin 等が内部トリガーを床へ置こうとしても、特殊弾は残さない。 */
   if (Array.isArray(dg.items)) dg.items = dg.items.filter(it => it !== _trigger);
   if (Array.isArray(dg.waterItems)) dg.waterItems = dg.waterItems.filter(wi => wi.item !== _trigger);

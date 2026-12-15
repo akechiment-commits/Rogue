@@ -31,7 +31,7 @@ import {
   triggerMushroomCounterSpore,
 } from "./monsters.js";
 import {
-  weakenOrClearParalysis, ITEMS, WATER_BOTTLE, SPELLBOOKS, WANDS, POTS, RINGS, TRAPS, ARROW_T, MAGIC_MARKER, pickTrap,
+  weakenOrClearParalysis, ITEMS, WATER_BOTTLE, SPELLBOOKS, WANDS, POTS, RINGS, TRAPS, ARROW_T, MAGIC_MARKER, pickTrap, createTrapInstance,
   CAT_CLAW_T, EXCALIBUR_T, TRIELEM_SWORD_T, TRIELEM_ARMOR_T, MITHRIL_ARMOR_T, STOMACH_ARMOR_T, ALLBANE_SWORD_T, IRONMASS_T, SNIPER_T, GODBANE_SWORD_T, MAGIC_BANE_T, FLAMBERGE_T, ICESWORD_T, CHIDORI_T, ULTIMA_SWORD_T, DIVINE_SHIELD_T, GODSPARKWAND_T, GOBLIN_BAT_T, ONI_CLUB_T,
   genFood, setFavoriteFoodBase, makeArrow, makePoisonArrow, makePiercingArrow, makeStone, makeMagicStone, makeBombArrow, makeWanderingAdventurerGift, addArrowsInv, addStonesInv, addIceChunksInv, advanceSpecialProjectiles, detonateCrawlingBomb, detonateTorpedo,
   soakItemIntoSpring, consumeSpringCapacity, crumbleYabaiFood,
@@ -2597,7 +2597,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         if (st.dungeon.pentacles?.length > 0 && p.hp > 0) {
           const _dg2 = st.dungeon;
           /* 罠生成の魔方陣が作る罠も、そのダンジョン・階層で許可されたものだけにする */
-          const _pickTrapForPentacle = () => pickTrap(trapPoolForDungeon(_dg2.dungeonType ?? null, p?.depth ?? ((_dg2.depth ?? 0) + 1)));
+          const _pickTrapForPentacle = () => createTrapInstance(pickTrap(trapPoolForDungeon(_dg2.dungeonType ?? null, p?.depth ?? ((_dg2.depth ?? 0) + 1))));
           for (const _pc of _dg2.pentacles) {
             resolveTeleportAndTrapPentacleEffect(_pc, _dg2, p, ml, {
               findRoom, inMagicSealRoom, random: Math.random, randomTeleportDest,

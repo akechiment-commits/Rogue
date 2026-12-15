@@ -3,7 +3,7 @@ import { settleLargeMonsterSpawns, canSpawnLargeMonsterAt } from './largeMonster
 import { rng, pick, uid, clamp, MW, MH, T, TI, getShops, isNarrowPassage, shuffle } from './utils.js';
 import { MONS, MON_LEVELS, BOSSES, INTERMEDIATE_BOSSES, KING_BEHINMOS, BATTERING_RAM, CHIRANIKUTSUNNOKU, TAISAIJIN, OHPLENTY, MIREU, KORGON_BOSS, GWEN_BOSS, GWEN_VETERAN_BOSS, FLOCK_BOSS, FLOCK_REVENGE_BOSS, PYROBOLOS_BOSS, KRAKEN_BIO_BOSS, OMEGA_BOSS, SHINRYU_BOSS, ABSOLUTE_VIRTUE_BOSS, makeMonster, makeMonsterFromBase, pickMonsterDef, pickFloodedWaterMonsterDef, pickWaterOnlyMonsterDef, monLevelUp } from './monsters.js';
 import {
-  ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility,
+  ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility, createTrapInstance,
   SPELLBOOKS, MAGIC_MARKER, ARROW_T, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
   GEM_TYPES, RAW_FOODS, COOKED_FOODS, penInitialCharges, rollGeneratedWandCharges, markItemIdentifiedForDungeon, applyGeneratedRingPlus,
   maybeApplyInitialNegativeEquipmentPlus,
@@ -84,7 +84,7 @@ export function applyGeneratedBlessCurse(item, blessedThreshold, cursedThreshold
 }
 
 function pickTrapFor(depth, dungeonType) {
-  return pickTrap(trapPoolForDungeon(dungeonType, depth + 1));
+  return createTrapInstance(pickTrap(trapPoolForDungeon(dungeonType, depth + 1)));
 }
 
 function lootOrFood(pool, extra = {}) {
@@ -4467,7 +4467,7 @@ export function genDebugDungeon() {
   }
   for (const tmpl of TRAPS) {
     const p = nextItemPos();
-    traps.push({ ...tmpl, id: uid(), x: p.x, y: p.y, revealed: true });
+    traps.push(createTrapInstance(tmpl, { id: uid(), x: p.x, y: p.y, revealed: true }));
   }
   /* 食料（生×4, 調理済み×4） */
   for (let i = 0; i < 8; i++) {

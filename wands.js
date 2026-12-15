@@ -6,7 +6,7 @@ import {
   resolveItemName, getIdentKey, markItemIdentifiedForDungeon, breakBigboxContents, breakGachaMachine, breakAltar, checkGachaShopTheft, declareShopTheft, applyFallImpactDamage,
   killMonster, bossInstantDeathDamage, drownMonsterIfNeeded, pushEntity, throwItemAlongLine, placeItemAt, scatterPotContents, monsterDrop, calmShopkeeperIfFullyHealed, markShopkeeperHostileToPlayer,
   soakItemIntoSpring, splashPotion, applyPotionEffect, inMagicSealRoom,
-  getFarcastMode, ITEMS, WANDS, BB_TYPES, TRAPS, pickTrap, isStatusImmune, withParalysisHit,
+  getFarcastMode, ITEMS, WANDS, BB_TYPES, TRAPS, pickTrap, createTrapInstance, isStatusImmune, withParalysisHit,
   chargeShopItem, claimShopItemIfOutside, burnFoodItem, crumbleFloorYabaiFood, applyLightningToInventory, wallBreakDrop, fireTrapItem,
   hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, cookFoodMeta, genFood, removeTrap,
   hasFireResist, hasLightningResist, hasIceResist, rollIceStatusProtection, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, applyMonsterSeal, applyPlayerSeal,
@@ -1049,7 +1049,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           ? pickTrap(TRAPS, Math.random, 0.36, (trap) => trap.rarity === "D" || trap.rarity === "E")
           : pickTrap(TRAPS, Math.random, blMult < 1 ? 0.36 : 0);
         ml.push(`${target.name}は${nt.name}に変化した！`);
-        Object.assign(target, { ...nt, id:target.id, x:target.x, y:target.y, revealed:true });
+        const _newTrap = createTrapInstance(nt, { id: target.id, x: target.x, y: target.y, revealed: true });
+        delete target.ammoStock;
+        Object.assign(target, _newTrap);
         break;
       }
       break;

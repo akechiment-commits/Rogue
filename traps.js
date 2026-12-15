@@ -1,5 +1,5 @@
 import { rng, T, MW, MH, uid, clamp, monsterAt, removeMonster, hasAbility, rollAntiSteal, hasGravityPentacle, randomPlayerTeleportDest, getDodgePentacleMode, consumeBarrier, clampDmgFixed } from "./utils.js";
-import { resolveItemName, ARROW_T, makeArrow, makePoisonArrow, placeItemAt, doExplosion, hasCursedExplosionPentacle, hasCursedTeleportPentacle, hasRingEffect, isPlayerFloating, applyFallImpactDamage, doTimeBombExplosion, applyRotTrapToInventory, genFood, applyRockfallEffect, removeTrap, mineExplosionPending, fireTrapArrowFromFacing, multiplyRoomMonsters, unidentPlayerItems, applyWaterGunToInventory, applySoakedStatus, hasWaterProof, getFixtureItemDeps, applyPlayerTrip, applyPlayerLevelDown, blockPlayerStatus, maybeKatanaToSoboro, pickRandomFloorInRooms, consumeItemDegradeProtection, trapStepBreakChance, scatterNewTrapsOnFloor, convertRoomFloorItemsToMonsters, applyHasteTrap, applyUnequipTrapToPlayer, monsterDrop, killMonsterByTrap, markShopkeeperHostileToPlayer, canStealInventoryItem } from "./items.js";
+import { resolveItemName, ARROW_T, makeArrow, makePoisonArrow, placeItemAt, doExplosion, hasCursedExplosionPentacle, hasCursedTeleportPentacle, hasRingEffect, isPlayerFloating, applyFallImpactDamage, doTimeBombExplosion, applyRotTrapToInventory, genFood, applyRockfallEffect, mineExplosionPending, fireTrapArrowFromFacing, multiplyRoomMonsters, unidentPlayerItems, applyWaterGunToInventory, applySoakedStatus, hasWaterProof, getFixtureItemDeps, applyPlayerTrip, applyPlayerLevelDown, blockPlayerStatus, maybeKatanaToSoboro, pickRandomFloorInRooms, consumeItemDegradeProtection, maybeBreakTrapAfterStep, scatterNewTrapsOnFloor, convertRoomFloorItemsToMonsters, applyHasteTrap, applyUnequipTrapToPlayer, monsterDrop, killMonsterByTrap, markShopkeeperHostileToPlayer, canStealInventoryItem } from "./items.js";
 import { MONS, spawnMonsters } from "./monsters.js";
 import { materializeFakeStair, hitStatueWithAction } from "./fixtures.js";
 import { statueAt } from "./fixtureQueries.js";
@@ -32,7 +32,7 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
   trackTrap(trap);
   trap.revealed = true;
   let r = null;
-  let noBreak = false; /* trueのとき作動後の30%破壊チェックをスキップ */
+  let noBreak = false; /* trueのとき作動後の破壊処理をスキップ */
   const identSet = ctx?.ident || null;
 
   if (trapHitsOccupantDirectly(trap.effect) && consumeBarrier(p, ml)) {
@@ -412,10 +412,7 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
     }
   }
 
-  const _breakChance = trapStepBreakChance(trap);
-  if (!noBreak && !trap.permanent && Math.random() < _breakChance) {
-    removeTrap(dg, trap, ml, { fromStep: true, message: `${trap.name}は壊れた。` });
-  }
+  if (!noBreak) maybeBreakTrapAfterStep(trap, dg, ml);
   return r;
 }
 

@@ -8,7 +8,7 @@ import { statueAt, hitStatueWithAction, throwItemBreaksStatue, wandEffectStatueL
 import { findRoom, spawnMonsters, _resolveBolt, scaleMonFireDmg, monFireDmgLabel, revealItemMimicAt, wakeIfDormant, triggerMushroomCounterSpore } from "./monsters.js";
 import { applyMonsterScroll, prepareLastFloor } from "./dungeon.js";
 import {
-  gatherFloorItems, EMPTY_BOTTLE, ITEMS, SPELLS, SPELLBOOKS, applyGedoBook, TRAPS, pickTrap, makeRandomPotion, addFoodHunger, applyFallImpactDamage, applyPoisonArrowDamageReduction,
+  gatherFloorItems, EMPTY_BOTTLE, ITEMS, SPELLS, SPELLBOOKS, applyGedoBook, TRAPS, pickTrap, createTrapInstance, makeRandomPotion, addFoodHunger, applyFallImpactDamage, applyPoisonArrowDamageReduction,
   applyLightningToInventory, applyPotEffect, applyPotionEffect, applyPotionToItem, applyIceCreamEffect, applyFoodEffectsOnHit, applyInnateFoodEffectOnHit, foodEffectMultiplier, foodHungerAmount, hasFireResist, reduceFireDamage, fireResistDamageLabel,
   applyFoodAttackHalfToMonster, applyRottenFoodPoisonToMonster, foodEffectTier, applyYogurtFoodEffect,
   applyWaterSplash, applySoakedStatusToMonster, burnFoodItem, crumbleYabaiFood,
@@ -2438,7 +2438,7 @@ export function useItemActions({
             const _ty = rng(_tr.y, _tr.y + _tr.h - 1);
             if (isFloorOccupancyBlocked(dg, _tx, _ty, { p })) continue;
             const _td = pickTrap();
-            dg.traps.push({ ..._td, id: uid(), x: _tx, y: _ty, revealed: false });
+            dg.traps.push(createTrapInstance(_td, { id: uid(), x: _tx, y: _ty, revealed: false }));
             _placed++;
           }
           ml.push(it.blessed
