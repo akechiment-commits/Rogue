@@ -78,6 +78,10 @@ export function describeLookCell({
     return tile === T.BWALL ? "壊せる壁" : "壁";
   }
 
+  // 「見渡す」でも、マップに描画される地形を表示する。
+  const floorLabels = [];
+  if (tile === T.WATER) floorLabels.push("深い水");
+  if (dungeon.oilyTiles?.some((entry) => entry.x === x && entry.y === y)) floorLabels.push("油床");
   /* 幻惑中は、画面上のオブジェクトが別のものに見えるのと同様に
      「見渡す」の識別情報も信頼できないようにする。壁・風穴・石像は
      グラフィックが変わらないため、通常どおり表示する。 */
@@ -106,6 +110,7 @@ export function describeLookCell({
     if (dungeon.pentacles?.some((entry) => entry.x === x && entry.y === y)) parts.push("床の模様");
     if (dungeon.vents?.some((entry) => entry.x === x && entry.y === y)) parts.push("風穴");
     if (dungeon.statues?.some((entry) => entry.x === x && entry.y === y)) parts.push("石像");
+    parts.push(...floorLabels);
     return parts.length > 0 ? parts.join(" / ") : "何もない";
   }
 
@@ -159,5 +164,6 @@ export function describeLookCell({
   if (dungeon.pentacles?.some((entry) => entry.x === x && entry.y === y)) parts.push(dungeon.pentacles.find((entry) => entry.x === x && entry.y === y).name);
   if (dungeon.vents?.some((entry) => entry.x === x && entry.y === y)) parts.push("風穴");
   if (dungeon.statues?.some((entry) => entry.x === x && entry.y === y)) parts.push("石像");
+  parts.push(...floorLabels);
   return parts.length > 0 ? parts.join(" / ") : "何もない";
 }

@@ -44,6 +44,37 @@ describe("describeLookCell", () => {
     );
   });
 
+  it.each([
+    [T.WATER, false, "深い水"],
+    [T.FLOOR, true, "油床"],
+    [T.WATER, true, "深い水 / 油床"],
+  ])("マップに描画される地形を表示する（%s, 油床=%s）", (tile, oily, expected) => {
+    const dungeon = makeDungeon();
+    dungeon.map[1][1] = tile;
+    dungeon.oilyTiles = oily ? [{ x: 1, y: 1 }] : [];
+    dungeon.visible[1][1] = false;
+    expect(describeCell({ x: 1, y: 1, dungeon })).toBe(expected);
+  });
+
+  it("未探索の地形は隠し、食料マップで見えている地形は表示する", () => {
+    const dungeon = makeDungeon();
+    dungeon.map[1][0] = T.WATER;
+    dungeon.oilyTiles = [{ x: 0, y: 1 }];
+    expect(describeCell({ x: 0, y: 1, dungeon })).toBe("未探索");
+    dungeon.foodMapRevealTurns = 1;
+    expect(describeCell({ x: 0, y: 1, dungeon })).toBe("深い水 / 油床");
+  });
+
+  it("幻惑中も地形は見えるが、アイテムの名前と未発見の罠は表示しない", () => {
+    const dungeon = makeDungeon();
+    dungeon.map[1][1] = T.WATER;
+    dungeon.oilyTiles = [{ x: 1, y: 1 }];
+    dungeon.items.push({ x: 1, y: 1, name: "薬草" });
+    dungeon.traps.push({ x: 1, y: 1, name: "落とし穴", revealed: false });
+    const session = { player: { bewitchedTurns: 1 } };
+    expect(describeCell({ x: 1, y: 1, dungeon, session })).toBe("何かが落ちている / 深い水 / 油床");
+  });
+
   it("壁の中のアイテムは reveal 時だけ表示する", () => {
     const dungeon = makeDungeon();
     dungeon.itemsRevealed = true;
