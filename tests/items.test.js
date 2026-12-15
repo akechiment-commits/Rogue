@@ -266,7 +266,7 @@ describe("追加薬（万能薬・牛乳・ドーピングコンソメスープ�
 
     const food = { name: "おにぎり", type: "food", value: 35 };
     applyPotionToItem("milk", 15, food, makeEmptyDg(), [], false);
-    expect(food).toMatchObject({ name: "ミルク風味のおにぎり", value: 52, potionEffects: ["milk"] });
+    expect(food).toMatchObject({ name: "ミルク風味のおにぎり", value: 45, potionEffects: ["milk"] });
 
     const cursedFood = { name: "パン", type: "food", value: 35 };
     applyPotionToItem("milk", 15, cursedFood, makeEmptyDg(), [], true);

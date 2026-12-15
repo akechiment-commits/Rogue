@@ -6922,7 +6922,7 @@ export function applyPotionToItem(eff, val, item, dg, ml, cursed = false, dnFn =
     ml.push(`${item.name}になった！`);
     return;
   }
-  /* 牛乳だけは食料の大きさを減らさず、通常・祝福なら1.5倍にする。 */
+  /* 牛乳は調味料と同じく通常・祝福で食料の大きさを1.3倍にする。 */
   if (eff === "milk" && !cursed) {
     const key = "milk";
     if (item.potionEffects.includes(key)) {
@@ -6931,8 +6931,8 @@ export function applyPotionToItem(eff, val, item, dg, ml, cursed = false, dnFn =
     }
     item.potionEffects.push(key);
     item.name = POTION_FOOD_PREFIX[key] + item.name;
-    item.value = Math.max(1, Math.floor(item.value * 1.5));
-    ml.push(`${item.name}になった！(大きさ1.5倍)`);
+    item.value = Math.max(1, Math.floor(item.value * 1.3));
+    ml.push(`${item.name}になった！(大きさ1.3倍)`);
     return;
   }
   /* 幸運の薬は通常・祝福とも既存の「幸運の食べ物」効果にする。 */
