@@ -223,7 +223,7 @@ describe("resolveStoneAndHealingPentacleEffect", () => {
   });
 
   it("祝福された石飛ばしはプレイヤーへ2倍ダメージを与える", () => {
-    const pc = { kind: "stone_throw", name: "石飛ばしの魔方陣", blessed: true, stoneAmmo: 15, x: 2, y: 2 };
+    const pc = { kind: "stone_throw", name: "石飛ばしの魔方陣", blessed: true, stoneAmmo: 6, x: 2, y: 2 };
     const player = { x: 2, y: 2, hp: 30, maxHp: 30 };
     const messages = [];
 
@@ -236,13 +236,13 @@ describe("resolveStoneAndHealingPentacleEffect", () => {
     );
 
     expect(player.hp).toBe(16);
-    expect(pc.stoneAmmo).toBe(15);
+    expect(pc.stoneAmmo).toBe(6);
     expect(player.deathCause).toBe("石飛ばしの魔方陣の魔法の石により");
     expect(messages).toContain("石飛ばしの魔方陣の魔法の石がプレイヤーに当たった！14ダメージ！");
   });
 
   it("みかわしの魔方陣は通常の魔法の石を回避して足元へ落とす", () => {
-    const pc = { kind: "stone_throw", name: "石飛ばしの魔方陣", stoneAmmo: 15, x: 2, y: 2 };
+    const pc = { kind: "stone_throw", name: "石飛ばしの魔方陣", stoneAmmo: 1, x: 2, y: 2 };
     const dodge = { kind: "dodge", name: "みかわしの魔方陣", x: 3, y: 2 };
     const player = { x: 2, y: 2, hp: 20, maxHp: 20 };
     const dg = dungeon({ pentacles: [pc, dodge] });
@@ -250,7 +250,8 @@ describe("resolveStoneAndHealingPentacleEffect", () => {
     resolveStoneAndHealingPentacleEffect(pc, dg, player, [], effectDeps({ random: () => 0 }));
 
     expect(player.hp).toBe(20);
-    expect(pc.stoneAmmo).toBe(14);
+    expect(pc.stoneAmmo).toBe(0);
+    expect(dg.pentacles).not.toContain(pc);
     expect(dg.items).toContainEqual({ name: "魔法の石", magicStone: true, x: 2, y: 2 });
   });
 
@@ -291,16 +292,18 @@ describe("resolveStoneAndHealingPentacleEffect", () => {
     const pc = { kind: "stone_throw", name: "石飛ばしの魔方陣", stoneAmmo: 1, x: 2, y: 2 };
     const dodge = { kind: "dodge", name: "みかわしの魔方陣", x: 3, y: 2 };
     const player = { x: 2, y: 2, hp: 20, maxHp: 20 };
+    const dg = dungeon({ pentacles: [pc, dodge] });
 
     resolveStoneAndHealingPentacleEffect(
       pc,
-      dungeon({ pentacles: [pc, dodge] }),
+      dg,
       player,
       [],
       effectDeps({ random: () => 0, placeItemAt: () => false }),
     );
 
     expect(pc.stoneAmmo).toBe(1);
+    expect(dg.pentacles).toContain(pc);
   });
 
   it("石飛ばしの魔方陣は水晶スライム等の固定ダメージ制限を尊重し1ダメージにする", () => {
@@ -326,18 +329,20 @@ describe("resolveStoneAndHealingPentacleEffect", () => {
     const player = { x: 2, y: 2, hp: 20, maxHp: 20 };
     const random = vi.fn(() => 0);
     const messages = [];
+    const dg = dungeon({ pentacles: [pc] });
 
     resolveStoneAndHealingPentacleEffect(
       pc,
-      dungeon({ pentacles: [pc] }),
+      dg,
       player,
       messages,
       effectDeps({ random }),
     );
 
     expect(random).not.toHaveBeenCalled();
-    expect(messages).toEqual([]);
+    expect(messages).toContain("石飛ばしの魔方陣の弾薬が尽き、魔方陣が消えた！");
     expect(player.hp).toBe(20);
+    expect(dg.pentacles).not.toContain(pc);
   });
 
   it("呪われた魔法の石は生物を回復するがアンデッドにはダメージを与える", () => {
