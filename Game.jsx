@@ -2597,11 +2597,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           const _dg2 = st.dungeon;
           /* 罠生成の魔方陣が作る罠も、そのダンジョン・階層で許可されたものだけにする */
           const _pickTrapForPentacle = () => createTrapInstance(pickTrap(trapPoolForDungeon(_dg2.dungeonType ?? null, p?.depth ?? ((_dg2.depth ?? 0) + 1))));
-          for (const _pc of _dg2.pentacles) {
+          for (const _pc of [..._dg2.pentacles]) {
+            if (!_dg2.pentacles.includes(_pc)) continue;
             resolveTeleportAndTrapPentacleEffect(_pc, _dg2, p, ml, {
               findRoom, inMagicSealRoom, random: Math.random, randomTeleportDest,
               pick, rng, T, pickTrap: _pickTrapForPentacle, uid, removeTrap,
             });
+            if (!_dg2.pentacles.includes(_pc)) continue;
             resolveStoneAndHealingPentacleEffect(_pc, _dg2, p, ml, {
               findRoom,
               inMagicSealRoom,

@@ -121,15 +121,25 @@ export function resolveStoneAndHealingPentacleEffect(pc, dungeon, player, messag
     onMonsterDefeated(monster);
   };
 
+  const removeExhaustedStonePentacle = () => {
+    dungeon.pentacles = (dungeon.pentacles || []).filter((candidate) => candidate !== pc);
+    messages.push(`${pc.name}の弾薬が尽き、魔方陣が消えた！`);
+  };
+
+  /* 石飛ばしは生成時6〜12個。石が回収可能な床アイテムになった時だけ消費する。 */
+  if (pc.kind === "stone_throw") {
+    const _storedAmmo = pc.stoneAmmo == null ? NaN : Number(pc.stoneAmmo);
+    pc.stoneAmmo = Number.isFinite(_storedAmmo) && _storedAmmo <= 12
+      ? Math.max(0, Math.floor(_storedAmmo))
+      : rng(6, 12);
+    if (pc.stoneAmmo <= 0) {
+      removeExhaustedStonePentacle();
+      return;
+    }
+  }
+
   const room = findRoom(dungeon.rooms, pc.x, pc.y);
   if (!room || inMagicSealRoom(pc.x, pc.y, dungeon)) return;
-
-  /* 石飛ばしの魔方陣は15個の弾薬を持ち、命中して消えた石は消費しない。 */
-  if (pc.kind === "stone_throw") {
-    const _ammo = pc.stoneAmmo == null ? 15 : Number(pc.stoneAmmo);
-    pc.stoneAmmo = Number.isFinite(_ammo) ? Math.max(0, Math.floor(_ammo)) : 15;
-    if (pc.stoneAmmo <= 0) return;
-  }
 
   const playerRoom = findRoom(dungeon.rooms, player.x, player.y);
 
@@ -198,7 +208,10 @@ export function resolveStoneAndHealingPentacleEffect(pc, dungeon, player, messag
   const baseAmount = rng(5, 10);
   const dropStoneAt = (x = targetX, y = targetY) => {
     const _placed = placeItemAt(dungeon, x, y, makeMagicStone(1), messages, new Set(), 0, player);
-    if (_placed === true) pc.stoneAmmo--;
+    if (_placed === true) {
+      pc.stoneAmmo--;
+      if (pc.stoneAmmo <= 0) removeExhaustedStonePentacle();
+    }
     return _placed;
   };
   if (hasGravityPentacle(dungeon, pc.x, pc.y)) {
