@@ -43,7 +43,7 @@ describe("foodData", () => {
     expect(COOKED_FOODS_SAVORY.filter((n) => COOKED_FOODS_SWEET.includes(n))).toEqual([]);
   });
 
-  it("1500種すべてに個別説明があり、ゲーム内説明へ壺相性を混ぜない", () => {
+  it("全食料に個別説明があり、ゲーム内説明へ壺相性を混ぜない", () => {
     const allFoods = [...RAW_FOODS, ...COOKED_FOODS];
     expect(Object.keys(FOOD_DESCRIPTIONS).sort()).toEqual([...allFoods].sort());
     expect(new Set(Object.values(FOOD_DESCRIPTIONS)).size).toBe(allFoods.length);

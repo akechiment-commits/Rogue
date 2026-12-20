@@ -13,8 +13,8 @@ import { FOOD_DESCRIPTION_OVERRIDES } from "./foodDescriptionOverrides.js";
 const RAW_GROUPS = [
   { label: "果物", start: "いちご", end: "かぼちゃ", detail: "生で食べる甘酸っぱい実。" },
   { label: "野菜・葉物", start: "かぼちゃ", end: "しいたけ", detail: "煮物や炒め物にも使う野菜。" },
-  { label: "きのこ", start: "しいたけ", end: "くるみ", detail: "香りと食感を生かして料理するきのこ。" },
-  { label: "木の実・豆・種", start: "くるみ", end: "しょうが", detail: "香ばしく食べられる木の実や種。" },
+  { label: "きのこ", start: "しいたけ", end: "白米", detail: "香りと食感を生かして料理するきのこ。" },
+  { label: "穀類・木の実・豆・種", start: "白米", end: "しょうが", detail: "穀物や木の実、豆、種など食材に使う植物の実。" },
   { label: "ハーブ・香辛料", start: "しょうが", end: "昆布", detail: "料理の香りや辛味を加える香草・香辛料。" },
   { label: "海藻・水草", start: "昆布", end: "むかご", detail: "汁物や和え物にも使う海藻。" },
   { label: "芋・その他根菜", start: "むかご", end: "まぐろ", detail: "煮物や蒸し物に使う根菜・でんぷん作物。" },
