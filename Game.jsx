@@ -291,6 +291,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const spellConfirmRef = useRef(null);
   const shopActionsRef = useRef(null);
   const nicknameModeRef = useRef(null);
+  const nicknameActionsRef = useRef(null);
   const [facingMode, setFacingMode] = useState(false);
   const springTargetRef = useRef(null);
   const shopMode      = modal.type === 'shop'         ? modal.data : null;
@@ -6837,7 +6838,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const padAppearance = getMobilePadAppearance({
     debugSpellMode, gamepadQuickOpen, miniTip, showSign, spellListMode, shopMode, putMode,
     bigboxMode, gachaMode, altarMode, priestMode, merchantMode, showInv, invMenuSel,
-    springMode, identifyMode, mapMode, wishMode, msgLogMode, showScores, showSettings,
+    springMode, identifyMode, mapMode, wishMode, msgLogMode, showScores, showSettings, nicknameMode,
     showSound, showTileEditor, dropMode, isAnyModalActive,
   });
   const dispatchModalKeyDown = (key, code) => {
@@ -7382,6 +7383,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                     if (miniTip) { closeMiniTip(); return; }
                     if (showSign) { setShowSign(null); return; }
                     if (spellListMode) { setSpellListMode(false); return; }
+                    if (nicknameMode) { nicknameActionsRef.current?.cancel(); return; }
                     if (shopMode) { shopActionsRef.current?.cancel(); return; }
                     if (putMode) {
                       if (putMode.action === "take" && putMode.selectedIdx != null) {
@@ -7441,6 +7443,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                   sub={padAppearance.confirm.sub}
                   onClick={() => {
                     if (debugSpellMode) { dispatchModalKeyDown("z", "KeyZ"); return; }
+                    if (nicknameMode) { nicknameActionsRef.current?.confirm(); return; }
                     if (mapMode) return;
                     if (altarMode) {
                       const _foods = (sr.current?.player?.inventory || []).map((it, i) => ({ it, i })).filter(({ it }) => it.type === "food");
@@ -7833,7 +7836,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       <PriestModal mode={priestMode} setMode={setPriestMode} gs={gs} priestRef={priestRef} actionsRef={priestActionsRef} menuSel={priestMenuSel} setMenuSel={setPriestMenuSel} onService={doPriestServiceProxy} mobile={mobile} dname={dnameRef} />
       <MerchantModal mode={merchantMode} setMode={setMerchantMode} gs={gs} merchantRef={merchantRef} menuSel={merchantMenuSel} setMenuSel={setMerchantMenuSel} onBuy={doMerchantBuy} onSell={doMerchantSell} mobile={mobile} dname={dnameRef} />
       <IdentifyModal mode={identifyMode} setMode={setIdentifyMode} gs={gs} sr={sr} setGs={setGs} setMsgs={setMsgs} endTurn={endTurn} iLabel={iLabel} mobile={mobile} identifyConfirmRef={identifyConfirmRef} identifyCancelRef={identifyCancelRef} />
-      <NicknameModal mode={nicknameMode} setMode={setNicknameMode} input={nicknameInput} setInput={setNicknameInput} gs={gs} sr={sr} setGs={setGs} />
+      <NicknameModal mode={nicknameMode} setMode={setNicknameMode} input={nicknameInput} setInput={setNicknameInput} gs={gs} sr={sr} setGs={setGs} mobile={mobile} nicknameActionsRef={nicknameActionsRef} />
       <SpringModal mode={springMode} setMode={setSpringMode} gs={gs} menuSel={springMenuSel} setMenuSel={setSpringMenuSel} page={springPage} setPage={setSpringPage} springDrink={springDrink} springDoSoak={springDoSoak} iLabel={iLabel} mobile={mobile} />{" "}
       <WishModal mode={wishMode} setMode={setWishMode} onConfirm={confirmWish} onCancel={cancelWish} mobile={mobile} />{" "}
       <InventoryModal show={showInv} p={p} gs={gs} mobile={mobile} dropMode={dropMode} dropModeRef={dropModeRef} invPage={invPage} selIdx={selIdx} showDesc={showDesc} invMenuSel={invMenuSel} setShowInv={setShowInv} setDropMode={setDropMode} setSelIdx={setSelIdx} setShowDesc={setShowDesc} setInvPage={setInvPage} setInvMenuSel={setInvMenuSel} setNicknameMode={setNicknameMode} setNicknameInput={setNicknameInput} sortInventory={sortInventory} canUse={canUse} useLabel={useLabel} iLabel={iLabel} doUseItem={doUseItem} doReadSpellbook={doReadSpellbook} doShoot={doShoot} doWaveWand={doWaveWand} doBreakWand={doBreakWand} doUseMarker={doUseMarker} doOpenTakePot={doOpenTakePot} doBreakPot={doBreakPot} doDropItem={doDropItem} doSwapItem={doSwapItem} doThrow={doThrow} containerRef={ref} doFloorPickup={_doFloorPickup} doFloorTrap={_doFloorTrap} doFloorStair={_doFloorStair} doFloorBigbox={_doFloorBigbox} doFloorSpring={_doFloorSpring} doFloorGacha={_doFloorGacha} doFloorAltar={_doFloorAltar} doFloorItemAction={_doFloorItemAction} doFloorOpenPutMode={_doFloorOpenPutMode} doFloorItemOpenPutMode={_doFloorItemOpenPutMode} doFloorPen={_doFloorPen} doFloorWaveWand={_doFloorWaveWand} />{" "}

@@ -81,6 +81,7 @@ export function getMobilePadAppearance(st = {}) {
     const active = (label, sub) => ({ label, sub, color: "#f88" });
     if (st.debugSpellMode) return st.debugSpellMode.category ? active("戻", "戻る") : active("閉", "閉じる");
     if (st.gamepadQuickOpen || st.miniTip || st.showSign || st.spellListMode) return active("閉", "閉じる");
+    if (st.nicknameMode) return active("戻", "キャンセル");
     if (st.shopMode) return active("閉", "閉じる");
     if (st.putMode) return active("戻", st.putMode.action === "take" && st.putMode.selectedIdx != null ? "戻る" : "キャンセル");
     if (st.bigboxMode === "put") return active("戻", "キャンセル");
@@ -94,7 +95,7 @@ export function getMobilePadAppearance(st = {}) {
     if (st.showInv) return active("閉", "閉じる");
     return { label: "袋", sub: "道具", color: st.isAnyModalActive ? dim : "#ff0" };
   })();
-  const confirmActive = !!(st.debugSpellMode || st.shopMode || st.spellListMode || st.showInv ||
+  const confirmActive = !!(st.debugSpellMode || st.shopMode || st.spellListMode || st.showInv || st.nicknameMode ||
     st.bigboxMode === "menu" || st.gachaMode || st.altarMode || st.priestMode || st.merchantMode ||
     st.putMode || st.springMode || st.identifyMode);
   const confirm = confirmActive
