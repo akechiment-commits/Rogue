@@ -148,8 +148,8 @@ describe("foodData", () => {
   });
 
   it("重複整理後の目標数に揃い、新規料理の相性も個別設定される", () => {
-    expect(RAW_FOODS).toHaveLength(421);
-    expect(COOKED_FOODS).toHaveLength(1102);
+    expect(RAW_FOODS).toHaveLength(424);
+    expect(COOKED_FOODS).toHaveLength(1121);
     expect(FOOD_CAT_MAP.get("ドラゴンステーキ")).toBe("fiction");
     expect(FOOD_CAT_MAP.get("ベヒーモステーキ")).toBe("fiction");
     expect(FOOD_CAT_MAP.get("バインセオ")).toBe("southeast_asian");
