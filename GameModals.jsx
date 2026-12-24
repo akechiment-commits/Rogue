@@ -933,7 +933,7 @@ function runNicknameGroups(gs) {
     .filter((category) => category.entries.length > 0);
 }
 
-export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs }) {
+export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, mobile, nicknameActionsRef }) {
   const [_subMode, _setSubMode] = useState(null); /* null=選択中 / "type" / "list" */
   const [_listPage, _setListPage] = useState(0);
   const [_listSel, _setListSel] = useState(0);
@@ -1158,11 +1158,52 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs })
     background: col, border: "1px solid #556", color: "#fff", borderRadius: 4,
     padding: "6px 16px", cursor: "pointer", fontSize: 13,
   });
+  /* モバイルパッドの決定／戻るを、表示中の画面のボタンと同じ意味で登録する。
+   * 店（shopActionsRef）と同じ ref 方式。合成キーだと入力欄に届かないため使わない。 */
+  if (nicknameActionsRef) {
+    if (!mode) {
+      nicknameActionsRef.current = null;
+    } else if (_isCatalog) {
+      nicknameActionsRef.current = {
+        confirm: () => {
+          if (_catalogGroup) {
+            const _entry = _catalogPageEntries[_listSel];
+            if (_entry?.identKey) _selectCatalogEntry(_entry, _catalogPage);
+          } else {
+            const _group = _catalogGroups[_menuSel];
+            if (_group?.key) setMode({ kind: "catalog", category: _group.key, page: 0 });
+          }
+        },
+        cancel: () => { if (_catalogGroup) setMode({ kind: "catalog" }); else setMode(null); },
+      };
+    } else if (_subMode === "type" || mode.fromCatalog) {
+      nicknameActionsRef.current = {
+        confirm: () => _applyNick(input),
+        cancel: _cancelNicknameInput,
+      };
+    } else if (_subMode === "list") {
+      nicknameActionsRef.current = {
+        confirm: () => { const _n = _pageNames[_listSel]; if (_n) _applyNick(_n); },
+        cancel: () => _setSubMode(null),
+      };
+    } else {
+      const _menuItems = [
+        { enabled: true,                   action: () => _setSubMode("type") },
+        { enabled: _knownNames.length > 0, action: () => { _setSubMode("list"); _setListPage(0); _setListSel(0); } },
+        { enabled: true,                   action: _closeNamingMethodMenu },
+      ];
+      nicknameActionsRef.current = {
+        confirm: () => { const _item = _menuItems[_menuSel]; if (_item?.enabled) _item.action(); },
+        cancel: _closeNamingMethodMenu,
+      };
+    }
+  }
   if (!mode) return null;
   return (
-    <div style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.85)",
-                  display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", zIndex:300 }}>
-      <div style={{ background:"#1a2a3a", padding:16, borderRadius:8, maxWidth:400, width:"90%" }}>
+    <div style={{ position:"absolute", top:mobile ? 8 : 28, left:mobile ? 4 : 16, right:mobile ? 4 : 16,
+                  background:"#1a2a3a", border:"1px solid #446", padding:mobile ? 10 : 16,
+                  zIndex:11, borderRadius:8, boxShadow:"0 4px 20px rgba(0,0,0,0.7)",
+                  maxHeight:mobile ? "calc(100% - 16px)" : "calc(100% - 56px)", overflowY:"auto" }}>
         <div style={{ color:"#ff0", marginBottom:8, fontWeight:"bold" }}>
           {_isCatalog ? (_catalogGroup ? `${_catalogGroup.label}の未識別名` : "命名する種類")
             : _isBigbox ? "大箱に名前をつける" : "アイテムに名前をつける"}
@@ -1301,7 +1342,6 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs })
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 }

@@ -46,6 +46,13 @@ describe("モバイルパッド表示（状態ごとのラベル・色）", () =
     }
   });
 
+  it("名前付け中は 戻／決 が明るく表示される", () => {
+    const a = getMobilePadAppearance({ ...modal, nicknameMode: { identKey: "p:0" } });
+    expect(a.close).toEqual({ label: "戻", sub: "キャンセル", color: "#f88" });
+    expect(a.confirm).toEqual({ label: "決", sub: "決定", color: "#fc0" });
+    expect(a.front.color).toBe("#334455");
+  });
+
   it("何もできないモーダルでは探索ラベルのまま暗く表示される", () => {
     const a = getMobilePadAppearance({ ...modal });
     expect(a.close).toEqual({ label: "袋", sub: "道具", color: "#334455" });
