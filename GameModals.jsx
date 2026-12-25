@@ -28,6 +28,7 @@ import { formatPlusSuffix, isEquipmentPlusKnown, isItemChargesKnown } from "./in
 import { pushPlayerTeleportAnim } from "./animEvents.js";
 import { isScrollTargetCandidate } from "./scrollTargetRules.js";
 import { getMarkerInkCost, MARKER_SPELLBOOK_INK_COST } from "./markerRules.js";
+import { armNicknameInputRefocusOnPointerUp, refocusNicknameInput } from "./nicknameKeyboardFocus.js";
 import { isBigboxKindIdentified, markBigboxKindIdentified, clearBigboxKindIdentified } from "./GameHelpers.js";
 import { GACHA_COST, GACHA_BOX_TOTAL, getGachaBoxRemaining, createGachaBox } from "./gachaRules.js";
 import { isDebugItemGetEffect, prepareDebugItem } from "./debugSpellRules.js";
@@ -947,6 +948,22 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, m
   const _catalogPageEntries = _catalogEntries.slice(_catalogPage * 10, (_catalogPage + 1) * 10);
   /* 名付けを Z/Enter で開いた直後、同じキーで「自分でつける」が即確定するのを防ぐ */
   const _blockConfirmUntilUp = useRef(true);
+  const _nicknameInputRef = useRef(null);
+  const _disarmKeyboardFocusRef = useRef(null);
+  /* パッド決定（pointerdown）で直接入力へ進むと autoFocus だけでは
+   * ソフトウェアキーボードが開かないことがあるため、指を離す
+   * pointerup で入力欄へ再フォーカスする（nicknameKeyboardFocus.js）。 */
+  const _enterTypeModeFromPad = () => {
+    if (mobile && typeof window !== "undefined") {
+      _disarmKeyboardFocusRef.current?.();
+      _disarmKeyboardFocusRef.current = armNicknameInputRefocusOnPointerUp({
+        eventTarget: window,
+        getInput: () => _nicknameInputRef.current,
+      });
+    }
+    _setSubMode("type");
+  };
+  useEffect(() => () => { _disarmKeyboardFocusRef.current?.(); }, []);
   const _isBigbox = mode?.identKey?.startsWith("bk:");
   const _typePrefix = _isBigbox ? null : mode?.identKey?.[0];
   const _typeMap = { p: 'potion', s: 'scroll', w: 'wand', n: 'pen', o: 'pot', b: 'spellbook', r: 'ring' };
@@ -997,6 +1014,7 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, m
       _updatePentacles(sr.current.dungeon);
       for (const _fd of Object.values(sr.current.floors || {})) _updatePentacles(_fd);
     }
+    _nicknameInputRef.current?.blur();
     setMode(null);
     sr.current = { ...sr.current }; setGs({ ...sr.current });
   };
@@ -1018,6 +1036,7 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, m
     }
   };
   const _cancelNicknameInput = () => {
+    _nicknameInputRef.current?.blur();
     if (mode?.fromCatalog) {
       setMode({ kind: "catalog", category: mode.catalogCategory, page: mode.catalogPage || 0 });
     } else {
@@ -1188,7 +1207,7 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, m
       };
     } else {
       const _menuItems = [
-        { enabled: true,                   action: () => _setSubMode("type") },
+        { enabled: true,                   action: _enterTypeModeFromPad },
         { enabled: _knownNames.length > 0, action: () => { _setSubMode("list"); _setListPage(0); _setListSel(0); } },
         { enabled: true,                   action: _closeNamingMethodMenu },
       ];
@@ -1292,7 +1311,17 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, m
         {!_isCatalog && (_subMode === "type" || mode.fromCatalog) && (
           <div>
             <input
+              ref={_nicknameInputRef}
               value={input}
+              onClick={e2 => {
+                /* キーボードを閉じたままフォーカスだけ残っていると、
+                 * 入力欄をタップしても開き直らないことがある。
+                 * キーボードが閉じていそうな時だけ再フォーカスする。 */
+                if (!mobile) return;
+                const _vv = window.visualViewport;
+                const _keyboardLikelyOpen = _vv && _vv.height < window.innerHeight * 0.85;
+                if (!_keyboardLikelyOpen) refocusNicknameInput(e2.currentTarget);
+              }}
               onChange={e2 => setInput(e2.target.value)}
               onKeyDown={e2 => {
                 if ((e2.key === 'Enter' || e2.code === 'NumpadEnter') && !e2.nativeEvent?.isComposing) _applyNick(input);
