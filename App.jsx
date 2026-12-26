@@ -7,6 +7,7 @@ import { rollHubShopStock } from "./hubShop.js";
 import { isCarryInRun, isRankableRun, submitRunResult, RANKING_DUNGEON_IDS } from "./rankingClient.js";
 import RoguelikeGame from "./Game.jsx";
 import HubScreen from "./HubScreen.jsx";
+import { isDebugResumeBlocked } from "./dungeonTypes.js";
 
 /* ===== TOP-LEVEL SCREEN ROUTER ===== */
 export default function App() {
@@ -72,6 +73,11 @@ export default function App() {
       if (!saved) {
         setHasResumeSave(false);
         setSaveNotice("中断セーブを読み込めませんでした。");
+        return;
+      }
+      if (isDebugResumeBlocked(import.meta.env.DEV, saved.dungeonType)) {
+        /* 公開ビルドではデバッグダンジョンの中断セーブを再開しない（セーブ自体は消さない）。 */
+        setSaveNotice("デバッグダンジョンの中断セーブは公開版では再開できません。");
         return;
       }
       returnedRef.current = false;
