@@ -662,6 +662,7 @@ B3Fの部屋間廊下には未発見の矢の罠を固定配置し、直前の�
 - ランキングは各ダンジョン・各ボードを「持ち込みなし」と「持ち込みあり」に分離する。開始時の持ち込み金が1G以上、または持ち込みアイテムが1個以上なら持ち込みありと判定する。
 - ランキングAPIが未設定または通信できない場合も、ローカルの冒険・結果表示は継続できる。サーバー側ではプレイヤー単位の送信間隔制限を設ける。
 - Vite開発時は両方のUpstash設定がある場合に `/api/ranking` を `api/ranking.js` へ渡す。設定がない場合は公開ランキングAPIへプロキシし、`RANKING_API_TARGET` で接続先を上書きできる。後者ではローカル冒険の結果もプロキシ先のランキングへ送信される。
+- 配信先ごとの送信先: Vercel同一オリジンとVite開発時（localhost）は相対パス `/api/ranking`、PLiCy・GitHub PagesなどAPIを持たない配信先では公開ランキングAPI `https://rogue-olive.vercel.app/api/ranking` の絶対URLへ直接送信する（API側はCORS `*` 許可）。判定は `rankingClient.js` の `rankingApiUrl()` がホスト名で行う。
 
 ### 足元オブジェクトとフロア一覧
 

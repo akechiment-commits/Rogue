@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { fetchRanking, isCarryInRun, isRankableRun, submitRunResult, validateSubmitPayload, RANKING_DUNGEON_IDS } from "../rankingClient.js";
+import { fetchRanking, isCarryInRun, isRankableRun, submitRunResult, validateSubmitPayload, RANKING_DUNGEON_IDS, rankingApiUrl, RANKING_API_ABSOLUTE_URL } from "../rankingClient.js";
 
 function makeStorage() {
   return {
@@ -122,5 +122,15 @@ describe("validateSubmitPayload", () => {
     expect(noCarry.entries[0].score).toBe(100);
     expect(withCarry.entries).toHaveLength(1);
     expect(withCarry.entries[0].score).toBe(200);
+  });
+
+  it("配信先ホスト名でランキングAPI送信先を切り替える", () => {
+    expect(rankingApiUrl("rogue-olive.vercel.app")).toBe("/api/ranking");
+    expect(rankingApiUrl("localhost")).toBe("/api/ranking");
+    expect(rankingApiUrl("127.0.0.1")).toBe("/api/ranking");
+    expect(rankingApiUrl("html5.plicy.net")).toBe(RANKING_API_ABSOLUTE_URL);
+    expect(rankingApiUrl("akechiment-commits.github.io")).toBe(RANKING_API_ABSOLUTE_URL);
+    expect(rankingApiUrl("")).toBe(RANKING_API_ABSOLUTE_URL);
+    expect(rankingApiUrl(undefined)).toBe(RANKING_API_ABSOLUTE_URL);
   });
 });
