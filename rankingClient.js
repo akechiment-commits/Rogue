@@ -9,6 +9,21 @@ export const RANKING_DUNGEONS = [
 
 export const RANKING_DUNGEON_IDS = RANKING_DUNGEONS.map((d) => d.id);
 
+/** 公開ランキングAPI（PLiCy・GitHub Pages等、APIを持たない配信先から使う） */
+export const RANKING_API_ABSOLUTE_URL = "https://rogue-olive.vercel.app/api/ranking";
+
+/**
+ * ランキングAPIの送信先。
+ * Vercel同一オリジンとVite開発時（localhost、/api/rankingをプロキシ）は相対パス、
+ * それ以外（PLiCy・GitHub Pages等）は公開APIの絶対URLを使う。
+ */
+export function rankingApiUrl(hostname = globalThis.location?.hostname) {
+  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname?.endsWith(".vercel.app")) {
+    return "/api/ranking";
+  }
+  return RANKING_API_ABSOLUTE_URL;
+}
+
 const LOCAL_RANKING_KEY = "roguelike_ranking_local_v1";
 const LOCAL_RANKING_LIMIT = 1000;
 
@@ -205,7 +220,7 @@ export async function fetchRanking(opts = {}) {
     params.set("playerId", opts.playerId);
   }
   try {
-    const res = await fetch(`/api/ranking?${params}`, { method: "GET" });
+    const res = await fetch(`${rankingApiUrl()}?${params}`, { method: "GET" });
       const data = await parseJson(res);
     if (!res.ok || !data) {
       return localOfflineResult(opts, board, dungeon, data?.error || "fetch failed");
@@ -233,7 +248,7 @@ export async function fetchRankingStats(opts = {}) {
     const params = new URLSearchParams({ stats: "1" });
     if (RANKING_DUNGEON_IDS.includes(opts.dungeon)) params.set("dungeon", opts.dungeon);
     if (opts.carryIn !== undefined) params.set("carry", opts.carryIn ? "1" : "0");
-    const res = await fetch(`/api/ranking?${params}`, { method: "GET" });
+    const res = await fetch(`${rankingApiUrl()}?${params}`, { method: "GET" });
     const data = await parseJson(res);
     if (!res.ok || !data) {
       return { ok: false, offline: true, totalRuns: 0, clears: {} };
@@ -258,7 +273,7 @@ export async function submitRunResult(raw) {
   if (!v.ok) return { ok: false, error: v.error };
   const local = storeLocalRun(v.body);
   try {
-    const res = await fetch("/api/ranking", {
+    const res = await fetch(rankingApiUrl(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(v.body),
