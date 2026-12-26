@@ -29,6 +29,7 @@ import {
   NO_ENCYCLOPEDIA_INFO,
 } from "./encyclopediaData.js";
 import { getMonsterDescription, getMonsterNumber } from "./monsterEncyclopedia.js";
+import { getDungeonTypes } from "./dungeonTypes.js";
 
 /* ===== 共通スタイル ===== */
 const BG   = "#09090f";
@@ -1111,14 +1112,7 @@ function DungeonEntrancePanel({ onClose, onStart, saveData, hasResumeSave }) {
   };
   useEffect(() => () => clearTimeout(noticeTimerRef.current), []);
 
-  const DUNGEON_TYPES = [
-    { id:"tutorial",     label:"チュートリアル",     desc:"全3階。道具を使って危機を越え、生きて帰る短い入門ダンジョン", color:"#8f8", maxFloors:3   },
-    { id:"beginner",     label:"初心者ダンジョン",   desc:"全10階",                                    color:"#8cf", maxFloors:10  },
-    { id:"intermediate", label:"中級者ダンジョン",   desc:"全20階",                                    color:"#fc8", maxFloors:20  },
-    { id:"advanced",     label:"上級者ダンジョン",   desc:"全30階",                                    color:"#f88", maxFloors:30  },
-    { id:"legend",       label:"超上級者ダンジョン", desc:"全50階・超難度。深淵の禁書を持ち帰れ",      color:"#c84fff", maxFloors:50 },
-    { id:"debug",        label:"デバッグダンジョン", desc:"全アイテム・全モンスター配置（テスト用）", color:"#fa0", maxFloors:null },
-  ];
+  const DUNGEON_TYPES = getDungeonTypes(import.meta.env.DEV);
   const [dtype, setDtype] = useState("beginner");
   const currentType = DUNGEON_TYPES.find(dt => dt.id === dtype);
   const isDebug    = dtype === "debug";
