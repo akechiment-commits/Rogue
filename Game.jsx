@@ -72,8 +72,10 @@ import { isWanderingNpc, nextWanderingAdventurerDialogue } from "./wanderingAdve
 /* 風穴の方向別画像はスタイル3（mon1）だけで使う。 */
 const VENT_TILE_IDS = new Set([194, 195, 196, 197, 198, 199, 200, 201]);
 const SHARED_TILE_OVERRIDE_IDS = new Set([37, 59, 207, 208, TI.STONE_PROJECTILE, TI.ICE_CHUNK, 234, 235, 236, 237]);
+/* Lv2/Lv3に専用タイル番号（239/240・242/243・245/246）を持つ種は色違い画像を持たない。 */
+const DEDICATED_LEVEL_TILE_IDS = new Set([238, 241, 244]);
 /* 画像を差し替えた際に、ブラウザが以前の小さなPNGを使い続けないよう世代をURLへ付ける。 */
-const SHARED_FIXTURE_ASSET_VERSION = "20261017-v22";
+const SHARED_FIXTURE_ASSET_VERSION = "20261227-v23";
 /* DawnLike等に番号が無い新規罠。public/tiles の絵を後から載せる。 */
 const PUBLIC_TRAP_TILE_IDS = [210, 211, 212, 213, 216];
 const PUBLIC_SPECIAL_PROJECTILE_TILE_IDS = [218, 219, 220];
@@ -546,16 +548,17 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       /* mon1のtile 42はpenSpriteMapで別途上書きするのでスキップ */
       if (name === 'mon1' && id === 42) { res(); return; }
       /* 店主・警備員・祭壇・宝物庫・石／氷系飛び道具は共通画像を優先する。 */
-      const paths = SHARED_TILE_OVERRIDE_IDS.has(id) && TILE_NAMES[id]
-        ? [`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`, `${TILES_URL}sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`]
-        : [`${TILES_URL}sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`];
-      if (name === 'mon1' && VENT_TILE_IDS.has(id) && TILE_NAMES[id]) {
-        paths.push(`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
-      } else if (name === 'dawnlike' && TILE_NAMES[id] && !VENT_TILE_IDS.has(id)) {
-        paths.push(`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
-      } else if (id === 118 && TILE_NAMES[id]) {
-        /* ガチャマシーンはプリセット側に画像がないため共通画像を使う */
-        paths.push(`${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`);
+      const commonPath = TILE_NAMES[id] ? `${TILES_URL}${TILE_NAMES[id]}.png?v=${SHARED_FIXTURE_ASSET_VERSION}` : null;
+      /* 風穴（mon1）とガチャマシーンはプリセット側に画像がないため共通画像だけを読む。
+         DawnLikeの風穴は従来どおりキャンバス矢印表示なので読み込まない。 */
+      if (name === 'dawnlike' && VENT_TILE_IDS.has(id)) { res(); return; }
+      const paths = SHARED_TILE_OVERRIDE_IDS.has(id) && commonPath
+        ? [commonPath, `${TILES_URL}sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`]
+        : (((name === 'mon1' && VENT_TILE_IDS.has(id)) || id === 118) && commonPath)
+          ? [commonPath]
+          : [`${TILES_URL}sprites/${name}/tile_${id}.png?v=${SHARED_FIXTURE_ASSET_VERSION}`];
+      if (name === 'dawnlike' && commonPath && id !== 118) {
+        paths.push(commonPath);
       }
       const tryPath = (pathIndex) => {
         if (pathIndex >= paths.length) { res(); return; }
@@ -580,6 +583,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         const monTiles = [...new Set(MONS.map(m => m.tile).filter(Boolean))];
         const lvLoaders = [];
         for (const tid of monTiles) {
+          if (DEDICATED_LEVEL_TILE_IDS.has(tid)) continue;
           for (const lv of [2, 3]) {
             lvLoaders.push(new Promise((res) => {
               const key = `${tid}_lv${lv}`;
