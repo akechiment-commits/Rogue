@@ -873,7 +873,7 @@ function drawItemArc(ctx, o, sx, sy, sz, t) {
 export function rendererUiHeight(mobile, landscape, showPad = true) {
   if (!mobile) return 235;
   if (!landscape) return showPad ? 340 : 190;
-  return showPad ? 350 : 200;
+  return showPad ? 350 : 185;
 }
 
 export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSelectMode, lookMode, facingMode, desktopVW, diagonalLockMode = false, showPad = true) {
