@@ -760,6 +760,22 @@ export const BOMB_ARROW_T   = { name:"爆弾矢",   type:"arrow", atk:6, bombArr
 export const TORPEDO_T      = { name:"魚雷",     type:"arrow", atk:70, specialProjectile:"torpedo",      rarity:"C", weight:4, sellPrice:150, desc:"水上を1マスずつ進み、水中では近くの敵を追尾する。敵に当たると、通常命中と同等の無属性ダメージを着弾点と周囲1マスに1回だけ与え、爆発範囲内の地雷・時限爆弾も誘爆する。地上の爆発は自分にも自分の防御力で計算したダメージを与え、水中の爆発はプレイヤーに当たらない。敵に当たらず水の外に出ると、その場にアイテムとして残る。99個まで束にできる。", count:1, tile:23 };
 export const CRAWLING_BOMB_T= { name:"這いずり爆弾", type:"arrow", atk:6, specialProjectile:"crawling_bomb", rarity:"B", weight:2, sellPrice:250, desc:"床を1マスずつ這い、敵・壁・罠に触れると強力な爆発を起こす爆弾。爆発範囲内の地雷・時限爆弾も誘爆する。地雷を起動すると地雷の爆発後に自身も誘爆する。水に入るとその場に沈んで残り、泉では泉に入る。投げる（束）では束数に応じて爆発範囲が広がり、2個以上なら自分のHPが1になる。99個まで束にできる。", count:1, tile:23 };
 export const HOMING_SHOT_T  = { name:"誘導弾",   type:"arrow", atk:7, specialProjectile:"homing",        rarity:"B", weight:2, sellPrice:220, desc:"近くの敵を追尾し、1ターンに1マスずつ進んで重なる弾。99個まで束にできる。", count:1, tile:23 };
+/* 束ねられる矢・弾の生成個数範囲（種別×経路）。shop=店・行商人、loot=変化・ガチャ・祭壇返礼、floor=床ITEMS抽選。
+   通常の矢は従来範囲。石・右・魔法の石・氷塊は対象外（現行維持）。 */
+export const ARROW_BUNDLE_RANGES = {
+  "這いずり爆弾": { shop: [1, 3],  loot: [1, 2], floor: [1, 2] },
+  "誘導弾":       { shop: [2, 6],  loot: [2, 4], floor: [2, 3] },
+  "魚雷":         { shop: [2, 5],  loot: [1, 3], floor: [1, 3] },
+  "爆弾矢":       { shop: [2, 6],  loot: [2, 4], floor: [2, 3] },
+  "強矢":         { shop: [3, 8],  loot: [2, 6], floor: [2, 4] },
+  "貫きの矢":     { shop: [3, 10], loot: [3, 8], floor: [2, 5] },
+  "毒矢":         { shop: [3, 10], loot: [2, 6], floor: [2, 4] },
+  "矢":           { shop: [5, 20], loot: [3, 15], floor: [3, 15] },
+};
+export function rollArrowBundleCount(name, context) {
+  const range = ARROW_BUNDLE_RANGES[name]?.[context];
+  return range ? rng(range[0], range[1]) : null;
+}
 export const EMPTY_BOTTLE = { name:"空き瓶",      type:"bottle",                         rarity:"E", weight:12, sellPrice:5,    desc:"泉に浸すと水になる。敵にぶつけて倒すと薬になる。", tile:16 };
 export const WATER_BOTTLE = { name:"水", type:"potion", effect:"water", value:10,        rarity:"E", weight:12, sellPrice:5,    desc:"泉の水。飲むと何も起こらない。\n祝福：所持品1つを祝福。\n投げても食料の腐敗・焦げ・ヤバイ状態は変わらない。敵には効かないが、火ダルマにはダメージ。\n呪い：所持品1つを呪う。投げると敵にダメージ。", tile:16 };
 export const BLANK_SCROLL  = { name:"白紙の巻物",    type:"scroll", effect:"blank",      rarity:"C", weight:4,  sellPrice:400,  desc:"何も書かれていない。魔法の筆で書き込める。", tile:18 };
@@ -1858,7 +1874,7 @@ export function makeChangeBoxItem(context = "change", options = {}) {
   if (rt === "arrow") {
     const arrowPool = dungeonLootPool(kindPool("arrow"), options);
     const at = pickLootFromPool(arrowPool, context) || pick(arrowPool);
-    return { ...at, id: uid(), count: rng(3, 15) };
+    return { ...at, id: uid(), count: rollArrowBundleCount(at.name, "loot") ?? rng(3, 15) };
   }
   const pool = dungeonLootPool(kindPool(rt), options);
   const tmpl = pickLootFromPool(pool, context) || pick(pool);
@@ -1882,7 +1898,7 @@ export function makeGachaPrize(rarity = null, floor = 1) {
   if (tmpl.type === "food") return { ...genFood(), id: uid() };
   if (tmpl.type === "pot") return { ...tmpl, id: uid(), contents: [], confinedMonsters: [], capacity: randPotCapacity(tmpl.potEffect) };
   if (tmpl.type === "ring") return applyGeneratedRingPlus({ ...tmpl, id: uid() });
-  if (tmpl.type === "arrow") return { ...tmpl, id: uid(), count: rng(3, 15) };
+  if (tmpl.type === "arrow") return { ...tmpl, id: uid(), count: rollArrowBundleCount(tmpl.name, "loot") ?? rng(3, 15) };
   if (tmpl.type === "wand") return { ...tmpl, id: uid(), charges: rollGeneratedWandCharges(tmpl) };
   if (tmpl.type === "pen" || tmpl.type === "marker") return { ...tmpl, id: uid(), charges: penInitialCharges(tmpl) };
   return maybeApplyInitialNegativeEquipmentPlus({ ...tmpl, id: uid() });

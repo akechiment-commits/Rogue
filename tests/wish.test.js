@@ -249,13 +249,22 @@ describe("wish core", () => {
   it("getDiscoveredWishCatalog が図鑑のみをカテゴリ分けする", () => {
     const groups = getDiscoveredWishCatalog(
       { items: { heal: { name: "回復薬", type: "potion", tile: 1 } } },
-      { items: { fire: { name: "炎の杖", type: "wand", tile: 24 } } },
+      { items: { fire_wand: { name: "炎の杖", type: "wand", tile: 24 } } },
+      { ident: new Set(["w:fire_wand"]) },
     );
     const pot = groups.find((g) => g.key === "potion");
     const wand = groups.find((g) => g.key === "wand");
     expect(pot?.items.some((t) => t.name === "回復薬")).toBe(true);
     expect(wand?.items.some((t) => t.name === "炎の杖")).toBe(true);
     expect(groups.some((g) => g.items.some((t) => t.name === "全能キラー"))).toBe(false);
+  });
+
+  it("未識別のラン発見は願いカタログに出ず、識別後に出現する", () => {
+    const run = { items: { heal: { name: "回復薬", type: "potion", tile: 16 } } };
+    const before = getDiscoveredWishCatalog({}, run, { ident: new Set() });
+    expect(before.some((g) => g.items.some((t) => t.name === "回復薬"))).toBe(false);
+    const after = getDiscoveredWishCatalog({}, run, { ident: new Set(["p:heal"]) });
+    expect(after.some((g) => g.items.some((t) => t.name === "回復薬"))).toBe(true);
   });
 
   it("templateFromDiscovery がブラックリストを弾く", () => {

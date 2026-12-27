@@ -209,6 +209,29 @@ export function restoreDiscoveries(data) {
   _pendingBigboxEntities = new WeakSet();
 }
 
+/* ラン中の発見記録のうち、未識別のものは名付け候補・願いカタログ等の表示に出さない。
+   内部記録と死亡/帰還時の永続図鑑反映は従来通り（持っていなくても載る）。
+   resolveIdentKey(entry) は識別対象なら identKey、対象外なら null を返す。 */
+export function filterIdentifiedRunDiscoveries(runDisc, identState, resolveIdentKey) {
+  const ident = identState?.ident instanceof Set ? identState.ident : new Set(identState?.ident || []);
+  const allKnown = !!identState?.allBcKnown;
+  const items = {};
+  for (const [key, entry] of Object.entries(runDisc?.items || {})) {
+    const identKey = resolveIdentKey ? resolveIdentKey(entry) : null;
+    if (identKey && !allKnown && !ident.has(identKey)) continue;
+    items[key] = entry;
+  }
+  const knownBb = identState?.identifiedBigboxes;
+  const bigboxes = {};
+  for (const [kind, entry] of Object.entries(runDisc?.bigboxes || {})) {
+    const bbKind = entry?.kind || kind;
+    const known = allKnown || (knownBb instanceof Set ? knownBb.has(bbKind) : Array.isArray(knownBb) ? knownBb.includes(bbKind) : false);
+    if (!known) continue;
+    bigboxes[kind] = entry;
+  }
+  return { ...(runDisc || {}), items, bigboxes };
+}
+
 export function getDiscoveries() {
   return {
     items:    { ..._disc.items },

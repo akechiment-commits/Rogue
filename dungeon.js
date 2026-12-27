@@ -6,7 +6,7 @@ import {
   ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility, createTrapInstance,
   SPELLBOOKS, MAGIC_MARKER, ARROW_T, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
   GEM_TYPES, RAW_FOODS, COOKED_FOODS, penInitialCharges, rollGeneratedWandCharges, markItemIdentifiedForDungeon, applyGeneratedRingPlus,
-  maybeApplyInitialNegativeEquipmentPlus,
+  maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount,
 } from './items.js';
 import { scatterFloorGimmicks, makeAltar, makeStatue, placeAltarPriest, ensureAltarPriests } from './fixtures.js';
 import { trapPoolForDungeon, bbPoolForDungeon, lootPoolForDungeon, lootAllowedInDungeon } from "./dungeonContent.js";
@@ -1138,7 +1138,7 @@ function setupShopRoom(room, map, depth, items, mons, dungeonType = null) {
     const sit = { ...base, id: uid(), x, y };
     applyGeneratedRingPlus(sit);
     maybeApplyInitialNegativeEquipmentPlus(sit);
-    if (sit.type === 'arrow') sit.count = rng(5, 20);
+    if (sit.type === 'arrow') sit.count = rollArrowBundleCount(sit.name, 'shop') ?? rng(5, 20);
     if (sit.type === 'pot') sit.capacity = randPotCapacity(sit.potEffect);
     if (sit.type === 'pen') sit.charges = penInitialCharges(sit);
     sit.shopPrice = itemPrice(sit);
@@ -1548,7 +1548,7 @@ export function genCorridorFloor(depth, dungeonType = null) {
   /* 罠・泉・大箱・階段は小部屋内にのみ配置 */
   const rndRoom = ()=>{ for(let a=0;a<120;a++){const[x,y]=pick(roomTileList);if(!occ(x,y)&&notSt(x,y))return[x,y];}return null;};
   for(let i=0;i<rng(6,10)+depth;i++){const p=rndCor();if(p)mons.push(mkMon(depth,p[0],p[1],0.12,null,null,dungeonType,{ existingMonsters: mons }));}
-  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){const it=applyInitialItemCharges({...pickLootFromPool(lootPool),id:uid(),x:p[0],y:p[1]});if(it.type==='gold'){const range=ordinaryFloorGoldRange(depth+1);it.value=rng(range.min,range.max);}items.push(it);}}
+  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){const it=applyInitialItemCharges({...pickLootFromPool(lootPool),id:uid(),x:p[0],y:p[1]});if(it.type==='gold'){const range=ordinaryFloorGoldRange(depth+1);it.value=rng(range.min,range.max);}if(it.type==='arrow'){const c=rollArrowBundleCount(it.name,'floor');if(c!=null)it.count=c;}items.push(it);}}
   for(let i=0;i<rng(4,8)+depth;i++){const p=rndRoom();if(p)traps.push({...pickTrapFor(depth, dungeonType),id:uid(),x:p[0],y:p[1],revealed:false});}
   for(let i=0;i<rng(1,3);i++){const p=rndRoom();if(p)springs.push(createSpring(p[0],p[1]));}
   for(let i=0;i<rng(1,2);i++){const p=rndRoom();if(p){const bbt=pickBB([], dungeonType, depth);bigboxes.push({id:uid(),x:p[0],y:p[1],tile:TI.BIGBOX,kind:bbt.kind,name:bbt.name,capacity:bbt.cap(),contents:[]});}}
@@ -1697,7 +1697,7 @@ function genRingCorridorFloor(depth, dungeonType = null) {
   };
 
   for(let i=0;i<rng(5,9)+depth;i++){const p=rndCor();if(p)mons.push(mkMon(depth,p[0],p[1],0.12,null,null,dungeonType,{ existingMonsters: mons }));}
-  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){const it=applyInitialItemCharges({...pickLootFromPool(lootPool),id:uid(),x:p[0],y:p[1]});if(it.type==='gold'){const range=ordinaryFloorGoldRange(depth+1);it.value=rng(range.min,range.max);}items.push(it);}}
+  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){const it=applyInitialItemCharges({...pickLootFromPool(lootPool),id:uid(),x:p[0],y:p[1]});if(it.type==='gold'){const range=ordinaryFloorGoldRange(depth+1);it.value=rng(range.min,range.max);}if(it.type==='arrow'){const c=rollArrowBundleCount(it.name,'floor');if(c!=null)it.count=c;}items.push(it);}}
   for(let i=0;i<rng(4,8)+depth;i++){const p=rndPocket();if(p)traps.push({...pickTrapFor(depth, dungeonType),id:uid(),x:p[0],y:p[1],revealed:false});}
   for(let i=0;i<rng(1,2);i++){const p=rndCor();if(p)springs.push(createSpring(p[0],p[1]));}
   const { visible, explored } = mkVis();
@@ -3313,7 +3313,7 @@ function makeMerchantStock(depth, dungeonType = null) {
         : Math.max(1, (item.charges ?? 5) + rng(-1, 1));
     }
     if (item.type === "pen") item.charges = penInitialCharges(item);
-    if (item.type === "arrow") item.count = rng(5, 20);
+    if (item.type === "arrow") item.count = rollArrowBundleCount(item.name, "shop") ?? rng(5, 20);
     if (item.type === "ring") applyGeneratedRingPlus(item);
     applyGeneratedBlessCurse(item, 0.10, 0.25);
     stock.push(item);
