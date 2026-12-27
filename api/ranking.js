@@ -87,23 +87,33 @@ async function pruneBoard(redis, key, reverse) {
   }
 }
 
+export function runsStatsKey(dungeon, carryIn = false) {
+  return `stats:runs:${dungeon}:${carryIn ? "1" : "0"}`;
+}
+
 async function handleStats(redis, res, url = null) {
   if (!redis) {
-    return json(res, 200, { offline: true, totalRuns: 0, clears: {} });
+    return json(res, 200, { offline: true, totalRuns: 0, clears: {}, runs: {} });
   }
   const totalRuns = Number(await redis.get("stats:totalRuns")) || 0;
   const clears = {};
+  const runs = {};
   const requestedDungeon = url?.searchParams.get("dungeon");
   const carryIn = url?.searchParams.get("carry") === "1";
   if (ALLOWED_DUNGEONS.includes(requestedDungeon)) {
     clears[requestedDungeon] = Number(await redis.get(`stats:clears:${requestedDungeon}:${carryIn ? "1" : "0"}`)) || 0;
-    return json(res, 200, { offline: false, totalRuns, clears });
+    /* 挑戦回数はダンジョン合計（持ち込み区分の合算） */
+    runs[requestedDungeon] = (Number(await redis.get(runsStatsKey(requestedDungeon, false))) || 0) +
+      (Number(await redis.get(runsStatsKey(requestedDungeon, true))) || 0);
+    return json(res, 200, { offline: false, totalRuns, clears, runs });
   }
   for (const d of ALLOWED_DUNGEONS) {
     clears[d] = (Number(await redis.get(`stats:clears:${d}:0`)) || 0) +
       (Number(await redis.get(`stats:clears:${d}:1`)) || 0);
+    runs[d] = (Number(await redis.get(runsStatsKey(d, false))) || 0) +
+      (Number(await redis.get(runsStatsKey(d, true))) || 0);
   }
-  return json(res, 200, { offline: false, totalRuns, clears });
+  return json(res, 200, { offline: false, totalRuns, clears, runs });
 }
 
 async function loadEntries(redis, board, dungeon, carryIn, limit, mine, playerId) {
@@ -301,6 +311,7 @@ async function handlePost(req, res, redis) {
     await redis.lpush(playerRunsKey(d.playerId), runId);
     await redis.ltrim(playerRunsKey(d.playerId), 0, MAX_MINE - 1);
     await redis.incr("stats:totalRuns");
+    await redis.incr(runsStatsKey(d.dungeonType, d.carryIn));
 
     const sr = await redis.zrevrank(scoreKey(d.dungeonType, d.carryIn), runId);
     const scoreRank = sr == null ? null : sr + 1;

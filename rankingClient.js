@@ -251,16 +251,17 @@ export async function fetchRankingStats(opts = {}) {
     const res = await fetch(`${rankingApiUrl()}?${params}`, { method: "GET" });
     const data = await parseJson(res);
     if (!res.ok || !data) {
-      return { ok: false, offline: true, totalRuns: 0, clears: {} };
+      return { ok: false, offline: true, totalRuns: 0, clears: {}, runs: {} };
     }
     return {
       ok: true,
       offline: !!data.offline,
       totalRuns: Number(data.totalRuns) || 0,
       clears: data.clears || {},
+      runs: data.runs || {},
     };
   } catch {
-    return { ok: false, offline: true, totalRuns: 0, clears: {} };
+    return { ok: false, offline: true, totalRuns: 0, clears: {}, runs: {} };
   }
 }
 
