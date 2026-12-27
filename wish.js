@@ -15,7 +15,7 @@ import {
   getIdentKey, placeItemAt, killMonster, applyGeneratedRingPlus, revealAllFloorTraps,
   rollGeneratedWandCharges, penInitialCharges,
 } from "./items.js";
-import { trackBigbox, trackItem, trackTrap } from "./DiscoveryTracker.js";
+import { trackBigbox, trackItem, trackTrap, filterIdentifiedRunDiscoveries } from "./DiscoveryTracker.js";
 import { uid, MW, MH, T, TI, DRO, rng, advanceNextExp } from "./utils.js";
 import { clearStatusEffectsOnHpZero } from "./statusDuration.js";
 import { monsterOccupiesCell } from "./monsterGeometry.js";
@@ -210,12 +210,14 @@ export function templateFromDiscovery(entry) {
 }
 
 /**
- * 図鑑（セーブ＋今回の探索）に載っている願える道具をカテゴリ別に返す
+ * 図鑑（セーブ＋今回の探索）に載っている願える道具をカテゴリ別に返す。
+ * 今回の探索分は識別済みのものだけ含める（未識別拾得直後の答え漏れ防止）。
  * @param {{ items?: object, bigboxes?: object }} globalDisc
  * @param {{ items?: object, bigboxes?: object }} runDisc
+ * @param {{ ident?: Set|string[], identifiedBigboxes?: Set|string[], allBcKnown?: boolean }} [identState]
  * @returns {{ key: string, label: string, items: object[] }[]}
  */
-export function getDiscoveredWishCatalog(globalDisc, runDisc) {
+export function getDiscoveredWishCatalog(globalDisc, runDisc, identState = null) {
   const byName = new Map();
   const addEntries = (bucket) => {
     if (!bucket) return;
@@ -225,10 +227,12 @@ export function getDiscoveredWishCatalog(globalDisc, runDisc) {
       if (tmpl) byName.set(e.name, tmpl);
     }
   };
+  const visibleRun = filterIdentifiedRunDiscoveries(runDisc, identState,
+    (entry) => { const t = templateFromDiscovery(entry); return t ? getIdentKey(t) : null; });
   addEntries(globalDisc?.items);
-  addEntries(runDisc?.items);
+  addEntries(visibleRun.items);
   addEntries(globalDisc?.bigboxes);
-  addEntries(runDisc?.bigboxes);
+  addEntries(visibleRun.bigboxes);
 
   const typed = new Set();
   for (const cat of WISH_ITEM_CATEGORIES) {

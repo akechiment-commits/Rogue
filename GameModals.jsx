@@ -17,7 +17,7 @@ import { T, TI, uid, rng, refreshFOV, getShops, playerFloorTeleportDest, resolve
 import { TILE_NAMES, TILE_RENDER, customTileImages, itemDisplayName } from "./render.js";
 import { prepareLastFloor, createDimensionalVaultAt, DEBUG_SPECIAL_FLOORS, generateDebugSpecialFloor, GOAL_ITEMS } from "./dungeon.js";
 import { makeVent, makeStatue, makeAltar, placeAltarPriest } from "./fixtures.js";
-import { getDiscoveries, trackItem, trackBigbox } from "./DiscoveryTracker.js";
+import { getDiscoveries, trackItem, trackBigbox, filterIdentifiedRunDiscoveries } from "./DiscoveryTracker.js";
 import { loadSave } from "./SaveData.js";
 import { pickDeathPortrait, isDrownDeath, CHAR_PATH } from "./portraits.js";
 import { WISH_PRESETS, resolveWishText, getDiscoveredWishCatalog } from "./wish.js";
@@ -972,7 +972,10 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, m
   const _knownNames = useMemo(() => {
     if (!mode || _isCatalog) return [];
     const _globalDisc = loadSave().discovered;
-    const _runDisc = getDiscoveries();
+    /* ラン分は識別済みだけ候補に出す（未識別を拾った直後に答えが漏れないように）。 */
+    const _templatesByName = new Map([...ITEMS, ...WANDS, ...POTS, ...SPELLBOOKS, ...RINGS].map((t) => [t.name, t]));
+    const _runDisc = filterIdentifiedRunDiscoveries(getDiscoveries(), gs || sr.current,
+      (entry) => { const t = _templatesByName.get(entry?.name); return t ? getIdentKey(t) : null; });
     if (_isBigbox) {
       const _names = new Set();
       for (const [kind, entry] of Object.entries(_globalDisc.bigboxes || {})) {
@@ -990,7 +993,7 @@ export function NicknameModal({ mode, setMode, input, setInput, gs, sr, setGs, m
       ...Object.values(_runDisc.items || {}).filter(e => e.type === _targetType).map(e => e.name),
     ]);
     return [..._names].filter(Boolean).sort((a, b) => a.localeCompare(b, "ja"));
-  }, [mode, _isCatalog, _isBigbox, _targetType]);
+  }, [mode, _isCatalog, _isBigbox, _targetType, gs]);
   const _totalPages = Math.max(1, Math.ceil(_knownNames.length / 10));
   const _pageNames = _knownNames.slice(_listPage * 10, (_listPage + 1) * 10);
   const _applyNick = (nick) => {
@@ -2337,7 +2340,7 @@ const WISH_MAIN_OPTS = [
   { id: "boons", label: "恩恵", desc: "全回復・識別・見通す・LvUP・敵全滅" },
 ];
 
-export function WishModal({ mode, setMode, onConfirm, onCancel, mobile }) {
+export function WishModal({ mode, setMode, onConfirm, onCancel, mobile, gs }) {
   /* view: main | items_cat | items_list | boons | text_cand */
   const [view, setView] = useState("main");
   const [categoryKey, setCategoryKey] = useState(null);
@@ -2385,11 +2388,11 @@ export function WishModal({ mode, setMode, onConfirm, onCancel, mobile }) {
     try {
       const globalDisc = loadSave()?.discovered || {};
       const runDisc = getDiscoveries();
-      return getDiscoveredWishCatalog(globalDisc, runDisc);
+      return getDiscoveredWishCatalog(globalDisc, runDisc, gs);
     } catch {
-      return getDiscoveredWishCatalog({}, getDiscoveries());
+      return getDiscoveredWishCatalog({}, getDiscoveries(), gs);
     }
-  }, [mode, view]);
+  }, [mode, view, gs]);
 
   const catItems = useMemo(() => {
     if (!categoryKey) return [];

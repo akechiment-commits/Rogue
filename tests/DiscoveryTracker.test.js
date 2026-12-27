@@ -9,6 +9,7 @@ import {
   commitPendingBigboxes,
   restoreDiscoveries,
   getDiscoveries,
+  filterIdentifiedRunDiscoveries,
 } from "../DiscoveryTracker.js";
 import { addStonesInv, killMonster, makeArrow, makeArrowUnitFromStack, makeStone } from "../items.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
@@ -147,5 +148,25 @@ describe("DiscoveryTracker", () => {
       },
     });
     expect(getDiscoveries().monsters["モチチモチ？"].count).toBe(2);
+  });
+
+  it("未識別拾得直後は名付け候補用フィルタに出ず、識別後に出現する", () => {
+    trackItem({ id: "p1", name: "回復薬", type: "potion", effect: "heal", tile: 16 });
+    const resolve = (e) => (e.type === "potion" ? "p:heal" : null);
+    const before = filterIdentifiedRunDiscoveries(getDiscoveries(), { ident: new Set() }, resolve);
+    expect(Object.values(before.items).some((e) => e.name === "回復薬")).toBe(false);
+    const after = filterIdentifiedRunDiscoveries(getDiscoveries(), { ident: new Set(["p:heal"]) }, resolve);
+    expect(Object.values(after.items).some((e) => e.name === "回復薬")).toBe(true);
+    /* 内部記録自体は残る（死亡・帰還時に図鑑へ載る） */
+    expect(getDiscoveries().items["heal"]).toBeTruthy();
+  });
+
+  it("大箱は乗っただけでは候補に出ず、種類識別後に出現する", () => {
+    const bb = { id: "bb1", kind: "change", name: "変化の大箱", tile: 38, capacity: 5, contents: [] };
+    trackBigbox(bb);
+    const before = filterIdentifiedRunDiscoveries(getDiscoveries(), { ident: new Set(), identifiedBigboxes: new Set() }, () => null);
+    expect(Object.values(before.bigboxes).some((e) => e.name === "変化の大箱")).toBe(false);
+    const after = filterIdentifiedRunDiscoveries(getDiscoveries(), { ident: new Set(), identifiedBigboxes: new Set(["change"]) }, () => null);
+    expect(Object.values(after.bigboxes).some((e) => e.name === "変化の大箱")).toBe(true);
   });
 });
