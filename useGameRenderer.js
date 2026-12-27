@@ -916,7 +916,7 @@ export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSe
       vh = Math.max(10, Math.min(Math.floor(availH / sz), MH));
     } else {
       /* mobile landscape: PLiCy等の固定枠でも上下UIが収まるよう高さ追従 */
-      const uiH = 335; /* stats+objective ~75px, msg 70px, pad ~170px, padding (実測) */
+      const uiH = 350; /* stats+objective ~75px, msg 70px, pad ~170px, padding (実測) */
       const availH = window.innerHeight - uiH;
       vh = Math.max(8, Math.min(Math.floor(availH / sz), VH_L));
     }
