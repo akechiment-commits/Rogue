@@ -45,6 +45,10 @@ const _FOOD_POT_EFFECTS = new Set(["choco","spicy","honey","curry","miso","smoke
  * タッチパッド（高さ約171px）の上端より上に収まるよう短くし、
  * パッドを隠さない。パッド無し時は枠いっぱいまで使って
  * リスト10件が切れないようにする。 */
+/* 配信サイト側が右上に重ねるオーバーレイボタン（PLiCy等）に
+ * モーダルの✕が隠れないよう、右上✕は隅からこの分だけ左へ逃がす。 */
+export const CLOSE_BUTTON_RIGHT_MARGIN = 76;
+
 export function topModalMaxHeight(mobile, showPad) {
   if (showPad) return "calc(100dvh - 190px)";
   return mobile ? "calc(100dvh - 16px)" : "calc(100dvh - 44px)";
@@ -372,6 +376,8 @@ export function TileEditorModal({ show, setShow, loadCustomTile, clearCustomTile
             </div>
           );
         })}
+        <button onClick={() => setShow(false)}
+          style={{ display: "block", margin: "14px auto 4px", padding: "6px 28px", background: "#222", color: "#ccc", border: "1px solid #555", borderRadius: 4, cursor: "pointer", fontSize: 14 }}>閉じる</button>
       </div>
     </div>
   );
@@ -1805,7 +1811,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
             </>
           )}
           <button onClick={() => { cancelModalConfirmation(mode); identifyCancelRef?.current?.(); setMode(null); setMsgs((prev) => [...prev.slice(-80), "やめた。"]); }}
-            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 10px", cursor: "pointer", fontSize: 13 }}>✕</button>
+            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 10px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
         </div>
       </div>
       <div style={{ color: "#556", fontSize: 10, marginBottom: 4 }}>↑↓:選択　←→:ページ　Z:決定　ESC:キャンセル</div>
@@ -1990,7 +1996,7 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
             border: "1px solid #555",
             borderRadius: 4,
             padding: "2px 8px",
-            fontSize: 13,
+            fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN,
             cursor: "pointer",
           }}
         >
@@ -2737,7 +2743,7 @@ export function WishModal({ mode, setMode, onConfirm, onCancel, mobile, gs }) {
             border: "1px solid #7744aa",
             borderRadius: 4,
             padding: "2px 10px",
-            fontSize: 13,
+            fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN,
             cursor: "pointer",
             touchAction: "manipulation",
           }}
@@ -2905,7 +2911,7 @@ export function SpringModal({ mode, setMode, gs, menuSel, setMenuSel, page, setP
             borderRadius: 4,
             padding: "3px 12px",
             cursor: "pointer",
-            fontSize: 13,
+            fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN,
           }}
         >
           ✕
@@ -3104,7 +3110,7 @@ export function BigboxModal({ mode, setMode, gs, setMsgs, bigboxRef, page, setPa
             borderRadius: 4,
             padding: "3px 12px",
             cursor: "pointer",
-            fontSize: 13,
+            fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN,
           }}
         >
           ✕
@@ -3367,7 +3373,7 @@ export function GachaModal({ mode, setMode, gs, gachaRef, menuSel, setMenuSel, o
       zIndex: 11, borderRadius: 8, boxShadow: "0 4px 20px rgba(90,60,0,0.7)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ color: "#ffd34d", fontSize: 13, fontWeight: "bold" }}>🎰 {machine?.name || "ガチャマシーン"}</span>
-        <button onClick={close} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+        <button onClick={close} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
       </div>
       <div style={{ color: "#d8c080", fontSize: 13, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span>残り: <strong style={{ color: remaining > 0 ? "#ffd34d" : "#ff5555" }}>{remaining} / {GACHA_BOX_TOTAL}個</strong></span>
@@ -3482,7 +3488,7 @@ export function PriestModal({ mode, setMode, gs, priestRef, actionsRef, menuSel,
       zIndex: 11, borderRadius: 8, boxShadow: "0 4px 20px rgba(90,70,20,0.65)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ color: "#f3d67a", fontSize: 13, fontWeight: "bold" }}>✦ 祭壇の司祭</span>
-        <button onClick={cancel} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+        <button onClick={cancel} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
       </div>
       <div style={{ color: "#e1d2a0", fontSize: 13, marginBottom: 8 }}>{heading}</div>
       <div style={{ maxHeight: "55dvh", overflowY: "auto" }}>
@@ -3518,7 +3524,7 @@ export function AltarModal({ mode, setMode, p, menuSel, setMenuSel, onOffer, mob
       zIndex: 11, borderRadius: 8, boxShadow: "0 4px 20px rgba(80,30,100,0.7)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ color: "#e0a8ff", fontSize: 13, fontWeight: "bold" }}>✦ 祭壇</span>
-        <button onClick={close} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+        <button onClick={close} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
       </div>
       <div style={{ color: "#d4b8e8", fontSize: 13, marginBottom: 8 }}>捧げる食料を選んでください。</div>
       {foods.length === 0 && <div style={{ color: "#888", fontSize: 13, marginBottom: 6 }}>捧げられる食料を持っていない。</div>}
@@ -3593,7 +3599,7 @@ export function MerchantModal({ mode, setMode, gs, merchantRef, menuSel, setMenu
       zIndex: 11, borderRadius: 8, boxShadow: "0 4px 20px rgba(90,40,0,0.7)", maxHeight: mobile ? "70dvh" : "80%", overflowY: "auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ color: "#ffc36b", fontSize: 13, fontWeight: "bold" }}>🧳 行商人</span>
-        <button onClick={close} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+        <button onClick={close} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
       </div>
       {mode === "menu" && <div style={{ color: "#edc88d", fontSize: 13, marginBottom: 8 }}>行商人：「何かお探しかい？」（所持金：{p.gold}G）</div>}
       {mode !== "menu" && (
@@ -3737,7 +3743,7 @@ export function PotPutModal({ mode, setMode, p, gs, putPage, putMenuSel, setPutP
       }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <span style={{ color: "#fc6", fontSize: 13, fontWeight: "bold" }}>{iLabel(floorItem)}を入れる壺を選んでください</span>
-          <button onClick={_cancel} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+          <button onClick={_cancel} style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
         </div>
         {pots.length === 0 ? (
           <div style={{ color: "#666", fontSize: 13 }}>入れられる壺がない。</div>
@@ -3819,7 +3825,7 @@ export function PotPutModal({ mode, setMode, p, gs, putPage, putMenuSel, setPutP
               style={{ background: "#1a2838", color: "#8cf", border: "1px solid #3a5a7a", borderRadius: 4, padding: "3px 10px", cursor: "pointer", fontSize: 12 }}>入れる</button>
           )}
           <button onClick={_cancel}
-            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
         </div>
       </div>{" "}
       {!_isTakeMode && pot.contents?.length > 0 && (
@@ -3972,7 +3978,7 @@ export function MarkerModal({ mode, setMode, sr, menuSel, setMenuSel, page = 0, 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ color: "#d080ff", fontSize: 13, fontWeight: "bold" }}>{marker.name} [{marker.charges}回]</span>
         <button onClick={() => setMode(null)}
-          style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+          style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
       </div>
       <div style={{ color: "#c090ee", fontSize: 13, marginBottom: 6 }}>
         {isBlankStep ? "書き込む白紙アイテムを選んでください" : isSpellbookTypeStep ? `変える魔法書の種類を選んでください (インク${MARKER_SPELLBOOK_INK_COST}回消費)` : "書き込む魔法を選んでください（識別済みのもののみ）"}
@@ -4108,7 +4114,7 @@ export function SpellListModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel,
             </span>
           )}
           <button onClick={() => setMode(false)}
-            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
         </div>
       </div>
       {knownSpells.length === 0 ? (
@@ -4145,7 +4151,7 @@ export function SpellListModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel,
 
 /* ===== Message Log Modal ===== */
 const MSG_LOG_PAGE = 20;
-export function MsgLogModal({ show, msgs, scrollTop, setScrollTop, onClose, mobile }) {
+export function MsgLogModal({ show, msgs, scrollTop, setScrollTop, onClose, mobile, showPad }) {
   if (!show) return null;
   const total = msgs.length;
   const start = Math.max(0, Math.min(scrollTop, total - MSG_LOG_PAGE));
@@ -4153,7 +4159,7 @@ export function MsgLogModal({ show, msgs, scrollTop, setScrollTop, onClose, mobi
   return (
     <div style={{
       position: "absolute", top: mobile ? 4 : 16, left: mobile ? 4 : 16, right: mobile ? 4 : 16,
-      bottom: mobile ? 4 : 16,
+      bottom: mobile ? (showPad ? 190 : 4) : 16,
       background: "#0a0e18", border: "1px solid #304060", padding: mobile ? 10 : 14, zIndex: 20,
       borderRadius: 8, boxShadow: "0 4px 24px rgba(0,0,0,0.85)",
       display: "flex", flexDirection: "column",
@@ -4163,7 +4169,7 @@ export function MsgLogModal({ show, msgs, scrollTop, setScrollTop, onClose, mobi
           📜 メッセージログ ({total}件)
         </span>
         <button onClick={onClose}
-          style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+          style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
       </div>
       <div style={{ flex: 1, overflowY: "hidden", display: "flex", flexDirection: "column", gap: 2 }}>
         {(() => {
@@ -4195,14 +4201,18 @@ export function MsgLogModal({ show, msgs, scrollTop, setScrollTop, onClose, mobi
         <span style={{ color: "#5a7898", fontSize: 12 }}>
           {start + 1}〜{Math.min(start + MSG_LOG_PAGE, total)} / {total}　↑↓:スクロール　m/x/Esc:閉じる
         </span>
+        <div style={{ display: "flex", gap: 6 }}>
+            <button onClick={onClose}
+              style={{ background: "#333", color: "#ccc", border: "1px solid #555", borderRadius: 3, padding: "3px 14px", cursor: "pointer", fontSize: 13 }}>閉じる</button>
         {mobile && (
-          <div style={{ display: "flex", gap: 6 }}>
+          <>
             <button onClick={() => setScrollTop((s) => Math.max(0, s - 1))}
               style={{ background: "#1a2030", color: "#80b0ff", border: "1px solid #304060", borderRadius: 3, padding: "3px 10px", cursor: "pointer" }}>▲</button>
             <button onClick={() => setScrollTop((s) => Math.min(Math.max(0, total - MSG_LOG_PAGE), s + 1))}
               style={{ background: "#1a2030", color: "#80b0ff", border: "1px solid #304060", borderRadius: 3, padding: "3px 10px", cursor: "pointer" }}>▼</button>
-          </div>
+          </>
         )}
+        </div>
       </div>
     </div>
   );
@@ -4320,7 +4330,7 @@ export function InventoryModal({
             style={{ background: dropMode ? "#2a1a1a" : "#1a1a2a", color: dropMode ? "#f88" : "#aaa",
               border: `1px solid ${dropMode ? "#8a3030" : "#3a3a5a"}`, borderRadius: 4, padding: "3px 8px", cursor: "pointer", fontSize: 13, touchAction: "manipulation", fontWeight: dropMode ? "bold" : "normal" }}>置く[Y/D]</button>
           <button onClick={() => { setShowInv(false); dropModeRef.current = false; setDropMode(false); setSelIdx(null); setShowDesc(null); setInvPage(0); setInvMenuSel(null); }}
-            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+            style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
         </div>
       </div>
       {dropMode && (
@@ -5326,7 +5336,7 @@ export function DebugSpellModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <span style={{ color: "#80c0ff", fontSize: 13, fontWeight: "bold" }}>{title}</span>
         <button onClick={onCancel || (() => setMode(null))}
-          style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13 }}>✕</button>
+          style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
       </div>
       <div>
         {pageEntries.map((entry, vi) => {

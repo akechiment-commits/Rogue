@@ -101,6 +101,7 @@ import { useGamepad, getGamepadArrow } from './useGamepad.js';
 import { GamepadQuickMenu, GamepadControlsGuide, GamepadLtHint } from './GamepadQuickMenu.jsx';
 import { drainAnims, pushAnim, pushPlayerTeleportAnim, drainItemArcs, signalHungerWarn, drainHungerWarn, signalPinchAlert, drainPinchAlert } from './animEvents.js';
 import { pickClearPortrait, pickDeathPortrait } from "./portraits.js";
+import { hasNearbyMonster, createWaitHoldState, stepContinuousWaitHold } from "./gamepadInput.js";
 import { TileEditorModal, GameOverModal, GameOverMapView, GameOverInventoryModal, ScoresModal, NicknameModal, IdentifyModal, ShopModal, SpringModal, WishModal, BigboxModal, GachaModal, AltarModal, PriestModal, MerchantModal, TpSelectModal, PotPutModal, MarkerModal, SpellListModal, MsgLogModal, InventoryModal, SidebarPanel, FloorSelectModal, DebugSpellModal, EndingModal, SignModal, MiniTipModal, SettingsModal, ExitHubConfirmModal } from "./GameModals.jsx";
 import { MobileBtn, B, AB, DPad, getMobilePadAppearance, shouldShowTouchPad } from "./GameButtons.jsx";
 import { bbDisplayName, isBigboxKindIdentified, markBigboxKindIdentified, FLOOR_TITLES, MODAL_INIT, modalReducer } from "./GameHelpers.js";
@@ -428,6 +429,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const [mobile, setMobile] = useState(false);
   const [coarsePointer, setCoarsePointer] = useState(false);
   const showPad = shouldShowTouchPad(mobile, coarsePointer);
+  /* 罠探る長押し連続実行の停止判定（足踏み waitHold と同じ規則） */
+  const trapHoldRef = useRef(createWaitHoldState());
   const [ctLoaded, setCtLoaded] = useState(0);
   const [showTileEditor, setShowTileEditor] = useState(false);
   const showTileEditorRef = useRef(false);
@@ -7714,10 +7717,22 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 <AB
                   label="罠"
                   sub="探る"
+                  repeat
                   onClick={() => {
                     if (isAnyModalActive) return;
+                    const _cur = sr.current;
+                    const _step = stepContinuousWaitHold(trapHoldRef.current, {
+                      active: true, blocked: false,
+                      player: _cur?.player, dungeon: _cur?.dungeon, repeatReady: true,
+                    });
+                    if (!_step.shouldAct) return;
                     act("search_traps");
+                    const _after = sr.current;
+                    if (hasNearbyMonster(_after?.player, _after?.dungeon)) {
+                      trapHoldRef.current.stopped = true;
+                    }
                   }}
+                  onRelease={() => stepContinuousWaitHold(trapHoldRef.current, { active: false })}
                   color={isAnyModalActive ? "#334455" : "#fa0"}
                 />
               </div>{" "}
@@ -7843,7 +7858,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       <DebugSpellModal mode={debugSpellMode} setMode={setDebugSpellMode} gs={gs} sr={sr} setGs={setGs} setMsgs={setMsgs} menuSel={debugSpellMenuSel} setMenuSel={setDebugSpellMenuSel} endTurn={endTurn} mobile={mobile} onCancel={() => dispatchModalKeyDown("x", "KeyX")} />
       <SignModal sign={showSign} onClose={() => setShowSign(null)} mobile={mobile} />
       <MiniTipModal tip={miniTip} onClose={closeMiniTip} mobile={mobile} />
-      <MsgLogModal show={msgLogMode || (dead && gameOverView === "log") || (showEnding && endingView === "log")} msgs={msgs} scrollTop={msgLogScrollTop} setScrollTop={setMsgLogScrollTop} onClose={() => { if (dead && gameOverView === "log") setGameOverView(null); else if (showEnding && endingView === "log") setEndingView(null); else setMsgLogMode(false); }} mobile={mobile} />
+      <MsgLogModal show={msgLogMode || (dead && gameOverView === "log") || (showEnding && endingView === "log")} msgs={msgs} scrollTop={msgLogScrollTop} setScrollTop={setMsgLogScrollTop} onClose={() => { if (dead && gameOverView === "log") setGameOverView(null); else if (showEnding && endingView === "log") setEndingView(null); else setMsgLogMode(false); }} mobile={mobile} showPad={showPad} />
       <ShopModal mode={shopMode} setMode={setShopMode} gs={gs} sr={sr} setGs={setGs} setMsgs={setMsgs} menuSel={shopMenuSel} setMenuSel={setShopMenuSel} mobile={mobile} shopActionsRef={shopActionsRef} showPad={showPad} />
       <BigboxModal mode={bigboxMode} setMode={setBigboxMode} gs={gs} setMsgs={setMsgs} bigboxRef={bigboxRef} page={bigboxPage} setPage={setBigboxPage} menuSel={bigboxMenuSel} setMenuSel={setBigboxMenuSel} bigboxPutItem={bigboxPutItem} iLabel={iLabel} mobile={mobile} setNicknameMode={setNicknameMode} setNicknameInput={setNicknameInput} showPad={showPad} />
       <GachaModal mode={gachaMode} setMode={setGachaMode} gs={gs} gachaRef={gachaRef} menuSel={gachaMenuSel} setMenuSel={setGachaMenuSel} onDraw={doGachaDraw} mobile={mobile} />
