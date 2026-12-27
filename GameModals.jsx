@@ -41,6 +41,15 @@ import { ALTAR_PRIEST_SERVICES, altarPriestServicePrice, altarPriestServiceTarge
 /* 壺・大箱に入れたとき効果があるアイテムか判定 */
 const _PLUS_RING_EFFECTS = ["power_ring","defense_ring","life_ring","niebelung_ring"];
 const _FOOD_POT_EFFECTS = new Set(["choco","spicy","honey","curry","miso","smoke","olive","sesame","butter","yogurt","coconut","soy","garlic","lemon"]);
+/* 上部モーダル（大箱・泉・店）の高さ上限。パッド表示時は下端が
+ * タッチパッド（高さ約171px）の上端より上に収まるよう短くし、
+ * パッドを隠さない。パッド無し時は枠いっぱいまで使って
+ * リスト10件が切れないようにする。 */
+export function topModalMaxHeight(mobile, showPad) {
+  if (showPad) return "calc(100dvh - 190px)";
+  return mobile ? "calc(100dvh - 16px)" : "calc(100dvh - 44px)";
+}
+
 const ITEM_DESC_TEXT_STYLE = {
   whiteSpace: "pre-wrap",
   wordBreak: "break-word",
@@ -1822,7 +1831,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
 }
 
 /* ===== Shop Modal ===== */
-export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setMenuSel, mobile, shopActionsRef }) {
+export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setMenuSel, mobile, shopActionsRef, showPad }) {
   if (shopActionsRef) shopActionsRef.current = null;
   const itemRefs = useRef([]);
   useEffect(() => {
@@ -1951,6 +1960,9 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
         top: mobile ? 8 : 28,
         left: mobile ? 4 : 16,
         right: mobile ? 4 : 16,
+        maxHeight: topModalMaxHeight(mobile, showPad),
+        overflowY: "auto",
+        boxSizing: "border-box",
         background: "#1a0e00",
         border: "1px solid #8a5a0a",
         padding: mobile ? 10 : 14,
@@ -2096,7 +2108,7 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
               店主：「所持品の未払い商品をお選びください。」（所持金: {(gs.player.gold || 0).toLocaleString()}G）
             </div>
             {_unpaidItems.length === 0 && _otherUnpaid <= 0 && <div style={{ color: "#888", fontSize: 13 }}>所持品に未払いの商品はありません。</div>}
-            <div style={{ maxHeight: "50dvh", overflowY: "auto" }}>
+            <div>
               {shopOptions(options).map((option, mi) => (
                 <button key={`${option.label}-${mi}`} ref={(el) => { itemRefs.current[mi] = el; }} onClick={() => confirmShopOption(mi)} disabled={option.disabled} style={{
                   display: "block", width: "100%", padding: "6px 10px", marginBottom: 2,
@@ -2131,7 +2143,7 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
               店主：「識別する品をお選びください。料金は品物の値段の半額です。」（所持金: {(gs.player.gold || 0).toLocaleString()}G）
             </div>
             {_identifyTargets.length === 0 && <div style={{ color: "#888", fontSize: 13 }}>識別できる品を持っていない。</div>}
-            <div style={{ maxHeight: "50dvh", overflowY: "auto" }}>
+            <div>
               {shopOptions(options).map((item, mi) => (
                 <button key={`${item.label}-${mi}`} ref={(el) => { itemRefs.current[mi] = el; }} onClick={() => confirmShopOption(mi)} disabled={item.disabled} style={{
                   display: "block", width: "100%", padding: "6px 10px", marginBottom: 2,
@@ -2298,7 +2310,7 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
                 店主：「買い取りましょうか？」
               </div>
               {fis.length === 0 && <div style={{ color: "#888", fontSize: 13 }}>店内に置かれた売却品はありません。</div>}
-              <div style={{ maxHeight: "50dvh", overflowY: "auto" }}>
+              <div>
                 {shopOptions(allOpts).map((item, mi) => (
                   <button
                     key={mi}
@@ -2849,7 +2861,7 @@ export function WishModal({ mode, setMode, onConfirm, onCancel, mobile, gs }) {
 }
 
 /* ===== Spring Modal ===== */
-export function SpringModal({ mode, setMode, gs, menuSel, setMenuSel, page, setPage, springDrink, springDoSoak, iLabel, mobile }) {
+export function SpringModal({ mode, setMode, gs, menuSel, setMenuSel, page, setPage, springDrink, springDoSoak, iLabel, mobile, showPad }) {
   if (!mode) return null;
   const p = gs?.player;
   return (
@@ -2859,6 +2871,9 @@ export function SpringModal({ mode, setMode, gs, menuSel, setMenuSel, page, setP
         top: mobile ? 8 : 28,
         left: mobile ? 4 : 16,
         right: mobile ? 4 : 16,
+        maxHeight: topModalMaxHeight(mobile, showPad),
+        overflowY: "auto",
+        boxSizing: "border-box",
         background: "#0c1a2a",
         border: "1px solid #3a5a7a",
         padding: mobile ? 10 : 14,
@@ -2962,7 +2977,7 @@ export function SpringModal({ mode, setMode, gs, menuSel, setMenuSel, page, setP
         const _spSelectionCount = _spPageItems.length + 1;
         const _spBackSelected = menuSel === _spPageItems.length;
         return (
-          <div style={{ maxHeight: mobile ? "50dvh" : "60%", overflowY: "auto" }}>
+          <div>
             <div style={{ color: "#8ac", fontSize: 13, marginBottom: 4 }}>
               泉に浸すアイテムを選んでください
             </div>
@@ -3040,7 +3055,7 @@ export function SpringModal({ mode, setMode, gs, menuSel, setMenuSel, page, setP
 }
 
 /* ===== Bigbox Modal ===== */
-export function BigboxModal({ mode, setMode, gs, setMsgs, bigboxRef, page, setPage, menuSel, setMenuSel, bigboxPutItem, iLabel, mobile, setNicknameMode, setNicknameInput }) {
+export function BigboxModal({ mode, setMode, gs, setMsgs, bigboxRef, page, setPage, menuSel, setMenuSel, bigboxPutItem, iLabel, mobile, setNicknameMode, setNicknameInput, showPad }) {
   if (!mode) return null;
   const _bb = bigboxRef.current;
   const _bbNickKey = _bb ? "bk:" + _bb.kind : null;
@@ -3055,6 +3070,9 @@ export function BigboxModal({ mode, setMode, gs, setMsgs, bigboxRef, page, setPa
         top: mobile ? 8 : 28,
         left: mobile ? 4 : 16,
         right: mobile ? 4 : 16,
+        maxHeight: topModalMaxHeight(mobile, showPad),
+        overflowY: "auto",
+        boxSizing: "border-box",
         background: "#1a0c0a",
         border: "1px solid #7a4a2a",
         padding: mobile ? 10 : 14,
@@ -3217,10 +3235,7 @@ export function BigboxModal({ mode, setMode, gs, setMsgs, bigboxRef, page, setPa
           const _pi = _inv.slice(page * _ps, (page + 1) * _ps);
           return (
             <div
-              style={{
-                maxHeight: mobile ? "50dvh" : "60%",
-                overflowY: "auto",
-              }}
+              style={{}}
             >
               <div style={{ color: "#a86", fontSize: 13, marginBottom: 6 }}>
                 入れるアイテムを選んでください
