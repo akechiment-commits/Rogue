@@ -75,6 +75,13 @@ export function AB({ label, sub, onClick, color = "#8f8", small }) {
  * 押した時の実際の動き（Game.jsx の onClick 分岐順）と一致させるための単一の情報源。
  * 状態ごとにラベルが切り替わらないと、店の会話中に「袋」と表示されたまま
  * 実際はキャンセルになる、といった食い違いが起きる。 */
+/* タッチパッドはモバイルレイアウトかつ粗いポインタ（タッチ）の時だけ表示する。
+ * PLiCy等の固定枠ではPCでも短辺700px未満でモバイル判定になるため、
+ * 画面サイズだけで出すとPCでパッドがメイン画面を圧迫する。 */
+export function shouldShowTouchPad(mobile, coarsePointer) {
+  return !!mobile && !!coarsePointer;
+}
+
 export function getMobilePadAppearance(st = {}) {
   const dim = "#334455";
   const close = (() => {

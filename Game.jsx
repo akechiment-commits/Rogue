@@ -102,7 +102,7 @@ import { GamepadQuickMenu, GamepadControlsGuide, GamepadLtHint } from './Gamepad
 import { drainAnims, pushAnim, pushPlayerTeleportAnim, drainItemArcs, signalHungerWarn, drainHungerWarn, signalPinchAlert, drainPinchAlert } from './animEvents.js';
 import { pickClearPortrait, pickDeathPortrait } from "./portraits.js";
 import { TileEditorModal, GameOverModal, GameOverMapView, GameOverInventoryModal, ScoresModal, NicknameModal, IdentifyModal, ShopModal, SpringModal, WishModal, BigboxModal, GachaModal, AltarModal, PriestModal, MerchantModal, TpSelectModal, PotPutModal, MarkerModal, SpellListModal, MsgLogModal, InventoryModal, SidebarPanel, FloorSelectModal, DebugSpellModal, EndingModal, SignModal, MiniTipModal, SettingsModal, ExitHubConfirmModal } from "./GameModals.jsx";
-import { MobileBtn, B, AB, DPad, getMobilePadAppearance } from "./GameButtons.jsx";
+import { MobileBtn, B, AB, DPad, getMobilePadAppearance, shouldShowTouchPad } from "./GameButtons.jsx";
 import { bbDisplayName, isBigboxKindIdentified, markBigboxKindIdentified, FLOOR_TITLES, MODAL_INIT, modalReducer } from "./GameHelpers.js";
 import { rollWishChance, grantWish } from "./wish.js";
 import { describeLookCell, pentacleExamineMessage, terrainExamineMessage } from "./lookDescription.js";
@@ -426,6 +426,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const [showSign, setShowSign] = useState(null);
   const [miniTip, setMiniTip] = useState(null);
   const [mobile, setMobile] = useState(false);
+  const [coarsePointer, setCoarsePointer] = useState(false);
+  const showPad = shouldShowTouchPad(mobile, coarsePointer);
   const [ctLoaded, setCtLoaded] = useState(0);
   const [showTileEditor, setShowTileEditor] = useState(false);
   const showTileEditorRef = useRef(false);
@@ -726,13 +728,21 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     }
   }, [gs, showFirstEncounterTip]);
   useEffect(() => {
+    const mq = window.matchMedia("(pointer: coarse)");
     const c = () => {
       setMobile(Math.min(window.innerWidth, window.innerHeight) < 700);
       setLandscape(window.innerWidth > window.innerHeight);
+      setCoarsePointer(mq.matches);
     };
     c();
     window.addEventListener("resize", c);
-    return () => window.removeEventListener("resize", c);
+    if (mq.addEventListener) mq.addEventListener("change", c);
+    else if (mq.addListener) mq.addListener(c);
+    return () => {
+      window.removeEventListener("resize", c);
+      if (mq.removeEventListener) mq.removeEventListener("change", c);
+      else if (mq.removeListener) mq.removeListener(c);
+    };
   }, []);
   /* Generate procedural pixel art as default tiles, then override with saved tileset or custom PNGs */
   useEffect(() => {
@@ -1099,7 +1109,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   }, []);
 
   /* Canvas render */
-  const { renderFrame, renderFrameRef, overlaysRef, moveOffsetsRef, flyingItemsRef, gsOverrideRef } = useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSelectMode, lookMode, facingMode, desktopVW, gamepadRbHeld);
+  const { renderFrame, renderFrameRef, overlaysRef, moveOffsetsRef, flyingItemsRef, gsOverrideRef } = useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSelectMode, lookMode, facingMode, desktopVW, gamepadRbHeld, showPad);
   /* gamepad RB: keep diagonal arrows painted */
   useEffect(() => {
     if (!gamepadRbHeld) return;
@@ -7295,7 +7305,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           </div>
         )}
       </div>{" "}
-      {mobile && (
+      {showPad && (
         <div
           style={{
             borderTop: `1px solid ${throwMode ? "#5a3a3a" : "#252530"}`,
@@ -7788,7 +7798,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           )}{" "}
         </div>
       )}{" "}
-      {!mobile && !throwMode && !springMode && !putMode && !markerMode && !spellListMode && (
+      {!showPad && !throwMode && !springMode && !putMode && !markerMode && !spellListMode && (
         <div
           style={{
             fontSize: 13,
@@ -7801,7 +7811,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           {"<>"}:階段　q:矢を射る　z:アクション　f:足元(拾う/罠/階段/大箱/泉/ガチャ)　t:向き変更
         </div>
       )}{" "}
-      {!mobile && throwMode && (
+      {!showPad && throwMode && (
         <div
           style={{
             fontSize: 14,
