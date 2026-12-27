@@ -868,7 +868,15 @@ function drawItemArc(ctx, o, sx, sy, sz, t) {
  * Core renderer hook.
  * Returns { renderFrame, overlaysRef } so animation loop can trigger redraws.
  */
-export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSelectMode, lookMode, facingMode, desktopVW, diagonalLockMode = false) {
+/* 画面高さから引く固定UIの高さ。パッド無し（PCの小さい枠）では
+ * パッド分を引かず、メイン画面を広く取る。 */
+export function rendererUiHeight(mobile, landscape, showPad = true) {
+  if (!mobile) return 235;
+  if (!landscape) return showPad ? 340 : 190;
+  return showPad ? 350 : 200;
+}
+
+export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSelectMode, lookMode, facingMode, desktopVW, diagonalLockMode = false, showPad = true) {
   const overlaysRef = useRef([]);
   /* moveOffsets: Map<entityKey, {fromX, fromY, toX, toY, progress}> for smooth movement */
   const moveOffsetsRef = useRef(new Map());
@@ -906,17 +914,17 @@ export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSe
     const sz = Math.max(12, Math.floor(contW / vw));
     let vh;
     if (mobile && !landscape) {
-      const uiH = 340;
+      const uiH = rendererUiHeight(mobile, landscape, showPad);
       const availH = window.innerHeight - uiH;
       vh = Math.max(VH_M, Math.min(Math.floor(availH / sz), MH));
     } else if (!mobile) {
       /* PC: ウィンドウ高さからUI固定要素（statsバー+メッセージ欄+padding+border）を引いて計算 */
-      const uiH = 235; /* stats+objective+msg+help text+padding/border (実測で下端が切れない値) */
+      const uiH = rendererUiHeight(mobile, landscape, showPad); /* stats+objective+msg+help text+padding/border (実測で下端が切れない値) */
       const availH = window.innerHeight - uiH;
       vh = Math.max(10, Math.min(Math.floor(availH / sz), MH));
     } else {
       /* mobile landscape: PLiCy等の固定枠でも上下UIが収まるよう高さ追従 */
-      const uiH = 350; /* stats+objective ~75px, msg 70px, pad ~170px, padding (実測) */
+      const uiH = rendererUiHeight(mobile, landscape, showPad); /* stats+objective ~75px, msg 70px, pad ~170px（パッド無し時は引かない）, padding (実測) */
       const availH = window.innerHeight - uiH;
       vh = Math.max(8, Math.min(Math.floor(availH / sz), VH_L));
     }
@@ -1576,7 +1584,7 @@ export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSe
     /* ===== Animation overlays (effects drawn on top) ===== */
     drawOverlays(ctx, overlaysRef.current, sx, sy, sz);
 
-  }, [gs, mobile, landscape, ctLoaded, tpSelectMode, lookMode, facingMode, desktopVW, diagonalLockMode]);
+  }, [gs, mobile, landscape, ctLoaded, tpSelectMode, lookMode, facingMode, desktopVW, diagonalLockMode, showPad]);
 
   /* Auto-render on state change */
   useEffect(() => {
