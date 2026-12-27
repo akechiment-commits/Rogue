@@ -2297,7 +2297,7 @@ export default function HubScreen({ saveData, updateSave, onStartDungeon, onResu
     <div style={{
       background:BG, minHeight:"100dvh", display:"flex", flexDirection:"column",
       alignItems:"center", justifyContent:"center",
-      fontFamily:"monospace", color:TXT, padding:16,
+      fontFamily:"monospace", color:TXT, padding:16, boxSizing:"border-box",
     }}>
 
       {warehouseOver && (
