@@ -18,7 +18,7 @@ import {
 import { fetchRanking, fetchRankingStats, RANKING_DUNGEONS } from "./rankingClient.js";
 import { formatElapsed } from "./runScore.js";
 import { isEquipmentPlusKnown } from "./inventoryLabel.js";
-import { scoresForDungeon, scoreHeadline } from "./adventureScores.js";
+import { scoresForDungeon, scoreHeadline, formatDeathCause } from "./adventureScores.js";
 import { FIRST_ENCOUNTER_TIPS, getSeenFirstEncounterTips } from "./firstEncounterTips.js";
 import {
   getItemCatalogEntry,
@@ -1318,7 +1318,7 @@ function RankingPanel({ saveData, onClose }) {
   const [carryMode, setCarryMode] = useState("none"); /* none | carry */
   const [entries, setEntries] = useState([]);
   const [total, setTotal] = useState(0);
-  const [stats, setStats] = useState({ totalRuns: 0, clears: {} });
+  const [stats, setStats] = useState({ totalRuns: 0, clears: {}, runs: {} });
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState("");
@@ -1326,6 +1326,7 @@ function RankingPanel({ saveData, onClose }) {
   /* focusArea: 0=scope 1=board 2=dungeon 3=carry 4=list */
   const [focusArea, setFocusArea] = useState(0);
   const [listFocus, setListFocus] = useState(0);
+  const [detailIndex, setDetailIndex] = useState(null);
   const kbRef = useRef(null);
   const listRowRefs = useRef([]);
 
@@ -1353,10 +1354,11 @@ function RankingPanel({ saveData, onClose }) {
       setOffline(!!(list.offline || st.offline));
       setEntries(list.entries || []);
       setTotal(list.total || 0);
-      setStats({ totalRuns: st.totalRuns || 0, clears: st.clears || {} });
+      setStats({ totalRuns: st.totalRuns || 0, clears: st.clears || {}, runs: st.runs || {} });
       if (!list.ok && list.error && list.error !== "network") setError(list.error);
       setLoading(false);
       setListFocus(0);
+      setDetailIndex(null);
     })();
     return () => { cancelled = true; };
   }, [scope, board, dungeon, carryMode, playerId, refreshToken]);
@@ -1370,7 +1372,7 @@ function RankingPanel({ saveData, onClose }) {
     onClose, focusArea, setFocusArea, listFocus, setListFocus,
     scope, setScope, board, setBoard, dungeon, setDungeon, carryMode, setCarryMode,
     carryModes: ["none", "carry"],
-    entries, SCOPES, BOARDS, dungeons: RANKING_DUNGEONS,
+    entries, SCOPES, BOARDS, dungeons: RANKING_DUNGEONS, detailIndex, setDetailIndex,
   };
 
   useEffect(() => {
@@ -1379,7 +1381,13 @@ function RankingPanel({ saveData, onClose }) {
       const k = (e.key || "").toLowerCase();
       if (k === "x" || k === "escape") {
         e.preventDefault();
-        r.onClose();
+        if (r.detailIndex != null) r.setDetailIndex(null);
+        else r.onClose();
+        return;
+      }
+      if ((k === "enter" || k === "z") && r.focusArea === 4 && r.entries.length > 0) {
+        e.preventDefault();
+        r.setDetailIndex(r.detailIndex === r.listFocus ? null : r.listFocus);
         return;
       }
       if (isKeyUp(e)) {
@@ -1466,7 +1474,7 @@ function RankingPanel({ saveData, onClose }) {
   return (
     <Panel title="ランキング" onClose={onClose} wide>
       <div style={{ color:"#8a9ab0", fontSize:11, marginBottom:10 }}>
-        ↑↓/テンキー8・2:項目移動　←→/テンキー4・6:選択変更　X:閉じる
+        ↑↓/テンキー8・2:項目移動　←→/テンキー4・6:選択変更　行クリック/Enter:詳細　X:閉じる
       </div>
       <div style={{
         display:"flex", flexWrap:"wrap", gap:8, marginBottom:10,
@@ -1551,7 +1559,7 @@ function RankingPanel({ saveData, onClose }) {
         display:"flex", gap:16, flexWrap:"wrap", marginBottom:12,
         padding:"8px 10px", background:"#0a0a12", borderRadius:5, fontSize:12, color:"#aaa",
       }}>
-        <span>全世界挑戦: <b style={{ color:"#fff" }}>{stats.totalRuns}</b> 回</span>
+        <span>{stats.runs?.[dungeon] != null ? "このダンジョン挑戦" : "全世界挑戦"}: <b style={{ color:"#fff" }}>{stats.runs?.[dungeon] ?? stats.totalRuns}</b> 回</span>
         <span>このダンジョンクリア: <b style={{ color:"#8f8" }}>{stats.clears?.[dungeon] || 0}</b> 回</span>
         {offline && <span style={{ color:"#f80" }}>
           {scope === "mine" ? "オフライン（自分のローカル記録を表示）" : "オフライン（サーバー未接続）"}
@@ -1612,11 +1620,14 @@ function RankingPanel({ saveData, onClose }) {
                 const result = e.cleared ? "クリア" : e.survived ? "生還" : "死亡";
                 const resultColor = e.cleared ? "#8f8" : e.survived ? "#8cf" : "#f88";
                 const rowFocus = focusArea === 4 && listFocus === i;
+                const detailOpen = detailIndex === i;
+                const detailDate = e.ts ? new Date(e.ts).toLocaleString("ja-JP") : "-";
                 return (
+                  <>
                   <tr
                     key={e.runId || i}
                     ref={(el) => { listRowRefs.current[i] = el; }}
-                    onClick={() => { setFocusArea(3); setListFocus(i); }}
+                    onClick={() => { setFocusArea(4); setListFocus(i); setDetailIndex(detailOpen ? null : i); }}
                     style={{
                       borderBottom:`1px solid #1a1a28`,
                       background: rowFocus ? "#1a2840" : "transparent",
@@ -1631,6 +1642,20 @@ function RankingPanel({ saveData, onClose }) {
                     <td style={{ padding:"7px 4px", color:"#888" }}>B{e.depth ?? 0}</td>
                     <td style={{ padding:"7px 4px", color:resultColor }}>{result}</td>
                   </tr>
+                  {detailOpen && (
+                    <tr key={`${e.runId || i}-detail`} style={{ background:"#0d1220" }}>
+                      <td colSpan={6} style={{ padding:"8px 10px", color:"#aab", lineHeight:1.7 }}>
+                        <div>{e.cleared ? "クリア" : e.survived ? "生還" : formatDeathCause(e.cause)}</div>
+                        <div>
+                          到達 B{e.depth ?? 0}F／レベル {e.level ?? "-"}／
+                          スコア {(e.score ?? 0).toLocaleString()}G（所持金 {(e.gold ?? 0).toLocaleString()}G＋所持品価値 {(e.itemsValue ?? 0).toLocaleString()}G）／
+                          {e.turns ?? "-"}ターン／実時間 {formatElapsed(e.elapsedMs)}／
+                          {e.carryIn ? "持ち込みあり" : "持ち込みなし"}／{detailDate}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  </>
                 );
               })}
             </tbody>

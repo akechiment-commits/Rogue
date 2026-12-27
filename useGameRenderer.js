@@ -915,7 +915,10 @@ export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSe
       const availH = window.innerHeight - uiH;
       vh = Math.max(10, Math.min(Math.floor(availH / sz), MH));
     } else {
-      vh = VH_L; /* mobile landscape */
+      /* mobile landscape: PLiCy等の固定枠でも上下UIが収まるよう高さ追従 */
+      const uiH = 280; /* stats ~40px, msg 70px, pad ~160px, padding ~10px */
+      const availH = window.innerHeight - uiH;
+      vh = Math.max(8, Math.min(Math.floor(availH / sz), VH_L));
     }
     const cw = vw * sz,
       ch = vh * sz;

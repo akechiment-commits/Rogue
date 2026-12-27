@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { fetchRanking, isCarryInRun, isRankableRun, submitRunResult, validateSubmitPayload, RANKING_DUNGEON_IDS, rankingApiUrl, RANKING_API_ABSOLUTE_URL } from "../rankingClient.js";
+import { fetchRanking, fetchRankingStats, isCarryInRun, isRankableRun, submitRunResult, validateSubmitPayload, RANKING_DUNGEON_IDS, rankingApiUrl, RANKING_API_ABSOLUTE_URL } from "../rankingClient.js";
 
 function makeStorage() {
   return {
@@ -132,5 +132,22 @@ describe("validateSubmitPayload", () => {
     expect(rankingApiUrl("akechiment-commits.github.io")).toBe(RANKING_API_ABSOLUTE_URL);
     expect(rankingApiUrl("")).toBe(RANKING_API_ABSOLUTE_URL);
     expect(rankingApiUrl(undefined)).toBe(RANKING_API_ABSOLUTE_URL);
+  });
+
+  it("ダンジョン別挑戦回数を受け取り、旧API応答でも壊れない", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ offline: false, totalRuns: 6, clears: {}, runs: { beginner: 2 } }),
+    }));
+    const st = await fetchRankingStats({ dungeon: "beginner", carryIn: false });
+    expect(st.runs).toEqual({ beginner: 2 });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ offline: false, totalRuns: 6, clears: {} }),
+    }));
+    const old = await fetchRankingStats({ dungeon: "beginner", carryIn: false });
+    expect(old.runs).toEqual({});
+    expect(old.totalRuns).toBe(6);
   });
 });
