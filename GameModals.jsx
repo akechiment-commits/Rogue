@@ -4675,7 +4675,7 @@ export function SidebarPanel({ mobile, landscape, portraitSrc, showPortrait = tr
     <div
       style={{
         position: "absolute", right: 0, top: 0, bottom: 0,
-        width: mobile ? 140 : 300, background: "#000",
+        width: mobile ? 200 : 300, background: "#000",
         borderLeft: "1px solid #333",
         display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between",
         padding: "8px 4px", boxSizing: "border-box", zIndex: 10,

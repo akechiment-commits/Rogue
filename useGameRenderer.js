@@ -906,17 +906,17 @@ export function useGameRenderer(canvasRef, gs, mobile, landscape, ctLoaded, tpSe
     const sz = Math.max(12, Math.floor(contW / vw));
     let vh;
     if (mobile && !landscape) {
-      const uiH = 270;
+      const uiH = 340;
       const availH = window.innerHeight - uiH;
       vh = Math.max(VH_M, Math.min(Math.floor(availH / sz), MH));
     } else if (!mobile) {
       /* PC: ウィンドウ高さからUI固定要素（statsバー+メッセージ欄+padding+border）を引いて計算 */
-      const uiH = 180; /* stats ~50px, msg 70px, padding/border ~60px */
+      const uiH = 235; /* stats+objective+msg+help text+padding/border (実測で下端が切れない値) */
       const availH = window.innerHeight - uiH;
       vh = Math.max(10, Math.min(Math.floor(availH / sz), MH));
     } else {
       /* mobile landscape: PLiCy等の固定枠でも上下UIが収まるよう高さ追従 */
-      const uiH = 280; /* stats ~40px, msg 70px, pad ~160px, padding ~10px */
+      const uiH = 335; /* stats+objective ~75px, msg 70px, pad ~170px, padding (実測) */
       const availH = window.innerHeight - uiH;
       vh = Math.max(8, Math.min(Math.floor(availH / sz), VH_L));
     }
