@@ -5,13 +5,15 @@ import { useRef, useEffect, useCallback } from "react";
  * ※コンポーネント外で定義することで、ゲーム状態更新時のアンマウントを防ぎタイマーを維持する */
 const REPEAT_DELAY = 350;
 const REPEAT_INTERVAL = 110;
-export function MobileBtn({ label, sub, onClick, w, h, fs, color, repeat = false, pressGuardMs = 0, style: s = {} }) {
+export function MobileBtn({ label, sub, onClick, onRelease, w, h, fs, color, repeat = false, pressGuardMs = 0, style: s = {} }) {
   const timers = useRef({ delay: null, interval: null });
   const activePointer = useRef(null);
   const lastPress = useRef({ type: null, endedAt: 0 });
   const lastAcceptedAt = useRef(Number.NEGATIVE_INFINITY);
   const cbRef  = useRef(onClick);
   cbRef.current = onClick;
+  const onReleaseRef = useRef(onRelease);
+  onReleaseRef.current = onRelease;
   const stop = useCallback((e) => {
     if (e && e.pointerId !== activePointer.current) return;
     if (activePointer.current !== null) lastPress.current.endedAt = performance.now();
@@ -19,6 +21,7 @@ export function MobileBtn({ label, sub, onClick, w, h, fs, color, repeat = false
     clearInterval(timers.current.interval);
     timers.current.delay = timers.current.interval = null;
     activePointer.current = null;
+    onReleaseRef.current?.();
   }, []);
   /* アンマウント時にタイマーをクリア（画面遷移でリピートが残る問題の防止） */
   useEffect(() => stop, [stop]);
@@ -66,8 +69,8 @@ export function MobileBtn({ label, sub, onClick, w, h, fs, color, repeat = false
 export function B({ label, onClick, w = 52, h = 52, fs = 18, repeat = true, pressGuardMs = 0, style: s = {} }) {
   return <MobileBtn label={label} onClick={onClick} w={w} h={h} fs={fs} repeat={repeat} pressGuardMs={pressGuardMs} style={s} />;
 }
-export function AB({ label, sub, onClick, color = "#8f8", small }) {
-  return <MobileBtn label={label} sub={sub} onClick={onClick} color={color} repeat={false}
+export function AB({ label, sub, onClick, onRelease, color = "#8f8", small, repeat = false }) {
+  return <MobileBtn label={label} sub={sub} onClick={onClick} onRelease={onRelease} color={color} repeat={repeat}
     style={{ flex: 1, minWidth: small ? 36 : 44, height: small ? 40 : 48, fontSize: small ? 13 : 15 }} />;
 }
 

@@ -42,7 +42,7 @@ export function FloorMapOverlay({ dg, p, mobile, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            style={{ background: "#20283a", color: "#d8e8ff", border: "1px solid #526987", borderRadius: 4, minWidth: 34, height: 28, cursor: "pointer" }}
+            style={{ background: "#20283a", color: "#d8e8ff", border: "1px solid #526987", borderRadius: 4, minWidth: 34, height: 28, cursor: "pointer", marginRight: 76 }}
           >
             ×
           </button>

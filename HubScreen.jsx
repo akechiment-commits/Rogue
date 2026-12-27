@@ -74,8 +74,10 @@ function Panel({ title, onClose, children, wide, sticky }) {
       }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
           padding:"10px 14px", borderBottom:`1px solid ${BDR}`, flexShrink:0 }}>
-          <span style={{ color:"#fff", fontWeight:"bold", fontSize:15 }}>{title}</span>
-          <button onClick={onClose} style={{ ...BTN, padding:"2px 10px", color:"#888", fontSize:13 }}>✕</button>
+          <span style={{ display:"flex", alignItems:"center", gap:10 }}>
+            <button onClick={onClose} style={{ ...BTN, padding:"2px 10px", color:"#888", fontSize:13 }}>✕</button>
+            <span style={{ color:"#fff", fontWeight:"bold", fontSize:15 }}>{title}</span>
+          </span>
         </div>
         {sticky && (
           <div style={{ padding:"12px 14px 8px", borderBottom:`1px solid #1a1a28`, flexShrink:0 }}>
