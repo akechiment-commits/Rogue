@@ -35,6 +35,7 @@ import { isDebugItemGetEffect, prepareDebugItem } from "./debugSpellRules.js";
 import { foodPotionEffectLabel } from "./foodData.js";
 import { createSpring } from "./springRules.js";
 import { getPotItemActions } from "./potActionRules.js";
+import { isRegisterableItem, matchesRegistration } from "./registeredItem.js";
 import { deleteImage } from "./imageStorage.js";
 import { ALTAR_PRIEST_SERVICES, altarPriestServicePrice, altarPriestServiceTargets } from "./priestServiceRules.js";
 
@@ -4221,6 +4222,7 @@ export function MsgLogModal({ show, msgs, scrollTop, setScrollTop, onClose, mobi
 /* ===== Inventory Modal ===== */
 export function InventoryModal({
   show, p, gs, mobile, dropMode, dropModeRef, invPage, selIdx, showDesc, invMenuSel,
+  registerMode = false, doRegisterItem,
   setShowInv, setDropMode, setSelIdx, setShowDesc, setInvPage, setInvMenuSel,
   setNicknameMode, setNicknameInput,
   sortInventory, canUse, useLabel, iLabel,
@@ -4240,7 +4242,7 @@ export function InventoryModal({
   const _flItems = _fl.items;
   const _flTraps = _fl.traps;
   const _flAll = _fl.all;
-  const _hasFl = _flAll.length > 0;
+  const _hasFl = !registerMode && _flAll.length > 0;
   const _invTotalPg = Math.ceil(p.inventory.length / 10) || 1;
   const _totalPg = _invTotalPg + (_hasFl ? 1 : 0);
   const _isFloorPg = _hasFl && invPage === _invTotalPg;
@@ -4322,17 +4324,27 @@ export function InventoryModal({
         </div>
       )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-        <span style={{ color: "#ff0", fontSize: 13, fontWeight: "bold" }}>所持品 ({p.inventory.length}/{p.maxInventory || 30})</span>
+        <span style={{ color: "#ff0", fontSize: 13, fontWeight: "bold" }}>{registerMode ? "アイテム登録（Startで使う）" : `所持品 (${p.inventory.length}/${p.maxInventory || 30})`}</span>
         <div style={{ display: "flex", gap: 6 }}>
+          {!registerMode && (<>
           <button onClick={sortInventory}
             style={{ background: "#1a2a1a", color: "#6c6", border: "1px solid #3a5a3a", borderRadius: 4, padding: "3px 8px", cursor: "pointer", fontSize: 13, touchAction: "manipulation" }}>整頓[X/S]</button>
           <button onClick={() => { const newMode = !dropModeRef.current; dropModeRef.current = newMode; setDropMode(newMode); }}
             style={{ background: dropMode ? "#2a1a1a" : "#1a1a2a", color: dropMode ? "#f88" : "#aaa",
               border: `1px solid ${dropMode ? "#8a3030" : "#3a3a5a"}`, borderRadius: 4, padding: "3px 8px", cursor: "pointer", fontSize: 13, touchAction: "manipulation", fontWeight: dropMode ? "bold" : "normal" }}>置く[Y/D]</button>
+          </>)}
           <button onClick={() => { setShowInv(false); dropModeRef.current = false; setDropMode(false); setSelIdx(null); setShowDesc(null); setInvPage(0); setInvMenuSel(null); }}
             style={{ background: "#333", color: "#aaa", border: "1px solid #555", borderRadius: 4, padding: "3px 12px", cursor: "pointer", fontSize: 13, marginRight: CLOSE_BUTTON_RIGHT_MARGIN }}>✕</button>
         </div>
       </div>
+      {registerMode && (
+        <div role="status" style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", alignItems: "center",
+          color: "#eaffea", background: "#1d4d2a", border: "2px solid #4caf6d", borderRadius: 5,
+          padding: "7px 10px", marginBottom: 8, fontSize: 14, fontWeight: "bold" }}>
+          <span>★ 登録モード中</span>
+          <span>選ぶと登録して閉じます（★登録中のものを再選択で解除）</span>
+        </div>
+      )}
       {dropMode && (
         <div role="status" style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", alignItems: "center",
           color: "#fff0e8", background: "#5b2020", border: "2px solid #ff6868", borderRadius: 5,
@@ -4499,23 +4511,29 @@ export function InventoryModal({
             if (isBcInstanceType(it)) return !it.fullIdent && !it.bcKnown;
             const _kk = getIdentKey(it); return !!(_kk && gs?.ident?.has(_kk) && !it.fullIdent && !it.bcKnown);
           })();
+          const _registerable = isRegisterableItem(it);
+          const _isRegistered = registerMode && matchesRegistration(p.registeredItem, it, { allBcKnown: !!gs?.allBcKnown });
           return (
             <div key={i}
               style={{ borderBottom: "1px solid #222", borderRadius: 4, marginBottom: 1 }}>
               <div onClick={() => {
+                if (registerMode) { if (_registerable) doRegisterItem?.(i); setTimeout(() => containerRef.current?.focus(), 0); return; }
                 if (dropModeRef.current) { doDropItem(i); setTimeout(() => containerRef.current?.focus(), 0); return; }
                 setSelIdx(selIdx === j ? null : j); setInvMenuSel(null); setShowDesc(null);
                 setTimeout(() => containerRef.current?.focus(), 0);
               }} style={{
-                padding: "7px 8px", cursor: "pointer", fontSize: mobile ? 13 : 12,
+                padding: "7px 8px", cursor: registerMode && !_registerable ? "default" : "pointer", fontSize: mobile ? 13 : 12,
                 background: selIdx === j ? (it.shopPrice ? "#2a1800" : "#252540") : (it.shopPrice ? "#1a0e00" : "transparent"),
                 borderRadius: 4,
                 display: "flex", alignItems: "center", justifyContent: "space-between",
-                color: it.shopPrice ? "#ff8844" : _isUnidentInv ? "#ff8" : _isIdentBCUnknown ? "#6d6" : (it.blessed && it.bcKnown) ? "#ffd060" : (it.cursed && it.bcKnown) ? "#cc88ff" : "#ccc",
+                opacity: registerMode && !_registerable ? 0.45 : 1,
+                color: registerMode && !_registerable ? "#888" : it.shopPrice ? "#ff8844" : _isUnidentInv ? "#ff8" : _isIdentBCUnknown ? "#6d6" : (it.blessed && it.bcKnown) ? "#ffd060" : (it.cursed && it.bcKnown) ? "#cc88ff" : "#ccc",
               }}>
                 <span style={{ display: "flex", alignItems: "center" }}>
                   <TileIcon item={it} size={16} />
                   {iLabel(it)}
+                  {_isRegistered && <span style={{ color: "#7fe07f", fontSize: 12, marginLeft: 6, fontWeight: "bold" }}>★登録中</span>}
+                  {registerMode && !_registerable && <span style={{ color: "#777", fontSize: 12, marginLeft: 6 }}>（登録不可）</span>}
                   {it.shopPrice
                     ? <span style={{ color: "#ff6622", fontSize: 12, marginLeft: 4 }}>〔未払:{getShopItemCharge(it)}G〕</span>
                     : (_inShopRoom2 && it.type !== "gold"
@@ -4523,9 +4541,9 @@ export function InventoryModal({
                         : null)
                   }
                 </span>
-                <span style={{ color: "#555", fontSize: 12 }}>{selIdx === j ? (invMenuSel !== null ? "▶" : "▲") : "▼"}</span>
+                <span style={{ color: "#555", fontSize: 12 }}>{registerMode ? (_isRegistered ? "★" : "") : selIdx === j ? (invMenuSel !== null ? "▶" : "▲") : "▼"}</span>
               </div>
-              {selIdx === j && (
+              {selIdx === j && !registerMode && (
                 <div style={{ padding: "4px 8px 8px" }}>
                   <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                     {acts.map((a, ai) => (

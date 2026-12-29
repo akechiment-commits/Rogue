@@ -175,6 +175,7 @@ export function stepContinuousWaitHold(
 
 export const QUICK_MENU_ITEMS = [
   { id: "item", label: "アイテム" },
+  { id: "register", label: "アイテム登録" },
   { id: "map", label: "マップ" },
   { id: "arrow", label: "矢を射る" },
   { id: "look", label: "見渡す" },

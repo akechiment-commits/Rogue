@@ -20,6 +20,7 @@ import {
   readLookDir,
 } from "./gamepadInput.js";
 import { cycleFaceAdjacentEnemy } from "./faceAdjacent.js";
+import { findRegisteredUse, registeredUseAction } from "./registeredItem.js";
 
 const QUICK_MENU_COLS = 2;
 const WAIT_REPEAT_MS = 130;
@@ -166,6 +167,8 @@ export function useGamepad({
   setRbHeldUi,
   getLookDesc,
   setMsgs,
+  onOpenRegisterMode,
+  registerModeRef,
 }) {
   /* 呼び出し側所有の参照は、未指定の呼び出しでも落ちないよう補う
      （モード系の値は下で内部参照へ写すが、参照そのものは Game.jsx 側も読み書きする） */
@@ -296,6 +299,9 @@ export function useGamepad({
         case "item":
           act?.("inventory");
           break;
+        case "register":
+          onOpenRegisterMode?.();
+          break;
         case "map":
           setMapMode?.(true);
           break;
@@ -345,6 +351,7 @@ export function useGamepad({
     },
     [
       act,
+      onOpenRegisterMode,
       setMapMode,
       setNicknameMode,
       setNicknameInput,
@@ -360,15 +367,22 @@ export function useGamepad({
     ],
   );
 
+  /* Start: 登録アイテムを使う。対象が無くても登録は消さず、名前で知らせる（ターン消費なし）。 */
   const tryRegisteredItem = useCallback(() => {
-    const p = sr?.current?.player;
+    const st = sr?.current;
+    const p = st?.player;
     if (!p) return;
-    const idx = p.registeredIdx;
-    if (typeof idx === "number" && idx >= 0 && idx < (p.inventory?.length || 0)) {
-      invActRef?.current?.use?.(idx);
+    delete p.registeredIdx; /* 旧形式は廃止 */
+    const found = findRegisteredUse(p.inventory || [], p.registeredItem, {
+      allBcKnown: !!st.allBcKnown,
+      identSet: st.ident || null,
+    });
+    if (found.status === "ok") {
+      invActRef?.current?.[registeredUseAction(found.item)]?.(found.idx);
       return;
     }
-    setMsgs?.((prev) => [...prev.slice(-80), "登録アイテムがありません"]);
+    const message = found.status === "missing" ? found.message : "登録アイテムがありません";
+    setMsgs?.((prev) => [...prev.slice(-80), message]);
   }, [sr, invActRef, setMsgs]);
 
   const applyMove = useCallback(
@@ -705,8 +719,8 @@ export function useGamepad({
         return;
       }
 
-      /* インベントリ中はXで整頓、Yで「置く」モードを切り替える。 */
-      if (showInvRef.current) {
+      /* インベントリ中はXで整頓、Yで「置く」モードを切り替える（登録モード中は無効）。 */
+      if (showInvRef.current && !registerModeRef?.current) {
         if (edgeDown(prev, next, BTN.X)) {
           cbRef.current.sortInventory?.();
           prevBtnRef.current = next;

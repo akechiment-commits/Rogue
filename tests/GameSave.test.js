@@ -166,6 +166,22 @@ describe("GameSave", () => {
     expect(readLocalSave().version).toBe(2);
   });
 
+  it("登録アイテム（種類キー＋祝呪判明状態）を保存して復元し、旧 registeredIdx は捨てる", async () => {
+    const session = makeSession();
+    session.player.registeredItem = {
+      kindKey: "potion:heal", type: "potion", bc: "blessed",
+      displayName: "赤い液体", realName: "回復薬", identKey: "p:heal",
+    };
+    session.player.registeredIdx = 1;
+    expect(await saveGameState(session, [], null, null)).toBe(true);
+    const saved = readLocalSave();
+    expect(saved.player.registeredItem).toEqual(session.player.registeredItem);
+    expect(saved.player.registeredIdx).toBeUndefined();
+    const loaded = await loadGameState();
+    expect(loaded.player.registeredItem).toEqual(session.player.registeredItem);
+    expect(loaded.player.registeredIdx).toBeUndefined();
+  });
+
   it("旧価格で店に並んでいる買い戻し用の宝石は、再開した階と訪問済みの階で新価格になる", async () => {
     const session = makeSession();
     session.player.depth = 12;

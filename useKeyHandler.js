@@ -154,6 +154,7 @@ export function useKeyHandler({
     showDesc = legacyArgs.showDesc,
     throwMode = legacyArgs.throwMode,
     dropMode = legacyArgs.dropMode,
+    registerMode = legacyArgs.registerMode,
     setShowInv = legacyArgs.setShowInv,
     setSelIdx = legacyArgs.setSelIdx,
     setInvPage = legacyArgs.setInvPage,
@@ -161,6 +162,7 @@ export function useKeyHandler({
     setShowDesc = legacyArgs.setShowDesc,
     setThrowMode = legacyArgs.setThrowMode,
     setDropMode = legacyArgs.setDropMode,
+    setRegisterMode = legacyArgs.setRegisterMode,
   } = invState;
   const {
     modal, dispatchModal,
@@ -1618,8 +1620,9 @@ export function useKeyHandler({
         const _flAll2 = _fl2.all;
         const _hasFl2 = _flAll2.length > 0;
         const _invTotalPg2 = Math.ceil(inv.length / 10) || 1;
-        const totalPages = _invTotalPg2 + (_hasFl2 ? 1 : 0);
-        const _isFloorPg2 = _hasFl2 && invPage === _invTotalPg2;
+        /* 登録モードでは足元ページを出さず、所持品だけを選ばせる */
+        const totalPages = _invTotalPg2 + (!registerMode && _hasFl2 ? 1 : 0);
+        const _isFloorPg2 = !registerMode && _hasFl2 && invPage === _invTotalPg2;
         const pageItems = _isFloorPg2 ? [] : inv.slice(invPage * 10, (invPage + 1) * 10);
         const _flPageItems2 = _isFloorPg2 ? _flAll2 : [];
         const len = _isFloorPg2 ? _flPageItems2.length : pageItems.length;
@@ -1800,6 +1803,7 @@ export function useKeyHandler({
         if (k === "escape" || k === "x" || k === "i") {
           e.preventDefault();
           setShowInv(false);
+          setRegisterMode?.(false);
           dropModeRef.current = false;
           setDropMode(false);
           setInvPage(0);
@@ -1828,7 +1832,9 @@ export function useKeyHandler({
         }
         if ((k === "enter" || k === "z") && selIdx !== null) {
           e.preventDefault();
-          if (_isFloorPg2 && _flPageItems2[selIdx]) {
+          if (registerMode && pageItems[selIdx]) {
+            invActRef.current?.register?.(invPage * 10 + selIdx);
+          } else if (_isFloorPg2 && _flPageItems2[selIdx]) {
             setInvMenuSel(0);
           } else if (!_isFloorPg2 && pageItems[selIdx]) {
             if (dropModeRef.current) {
@@ -1839,12 +1845,12 @@ export function useKeyHandler({
           }
           return;
         }
-        if (k === "s" && !_isFloorPg2) {
+        if (k === "s" && !_isFloorPg2 && !registerMode) {
           e.preventDefault();
           sortInventory();
           return;
         }
-        if (k === "d" && !_isFloorPg2) {
+        if (k === "d" && !_isFloorPg2 && !registerMode) {
           e.preventDefault();
           const newMode = !dropModeRef.current;
           dropModeRef.current = newMode;

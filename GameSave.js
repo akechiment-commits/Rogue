@@ -8,6 +8,7 @@ import { unequipPlayerItem } from "./equipmentEffects.js";
 import { installMonsterHpHook } from "./statusDuration.js";
 import { ensureFakeNames, shopResaleListPrice } from "./items.js";
 import { readStoredGameSave, writeStoredGameSave, discardStoredGameSave } from "./dungeonSaveStorage.js";
+import { normalizeRegisteredItem } from "./registeredItem.js";
 
 const GAME_SAVE_VERSION = 2;
 
@@ -60,6 +61,11 @@ function serializePlayer(p) {
   out._arrowIdx  = out.arrow  ? inventory.indexOf(out.arrow)  : -1;
   out._ringIdxs  = (out.rings || []).map(r => inventory.indexOf(r));
   /* シリアライズ用に参照を消す（JSONで循環しないように） */
+  /* 登録アイテムは種類キー＋祝呪判明状態で保存する。旧 registeredIdx は廃止。 */
+  delete out.registeredIdx;
+  const _registered = normalizeRegisteredItem(out.registeredItem);
+  if (_registered) out.registeredItem = _registered;
+  else delete out.registeredItem;
   delete out.weapon;
   delete out.armor;
   delete out.arrow;
@@ -78,6 +84,10 @@ function deserializePlayer(data) {
   delete p._armorIdx;
   delete p._arrowIdx;
   delete p._ringIdxs;
+  delete p.registeredIdx; /* 旧形式は廃止 */
+  const _registered = normalizeRegisteredItem(p.registeredItem);
+  if (_registered) p.registeredItem = _registered;
+  else delete p.registeredItem;
   delete p._hpReverseHook; /* フックは再インストール */
   installPlayerHpReverseHook(p);
   return p;
