@@ -109,6 +109,7 @@ import { rollWishChance, grantWish } from "./wish.js";
 import { describeLookCell, pentacleExamineMessage, terrainExamineMessage } from "./lookDescription.js";
 import { applyMessageUpdate } from "./messageLog.js";
 import { canUseInventoryItem, getInventoryUseLabel, sortInventoryItems } from "./inventoryRules.js";
+import { toggleRegistration } from "./registeredItem.js";
 import { getPotItemActions, stagePotItemToInventory, restorePotReturnItem } from "./potActionRules.js";
 import { isScrollTargetCandidate } from "./scrollTargetRules.js";
 import { formatInventoryItem, formatRefillMessage, isEquipmentPlusKnown, formatEquipmentPlusChange, formatItemChargeChange } from "./inventoryLabel.js";
@@ -219,12 +220,21 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       return next;
     });
   }, []);
+  /* アイテム登録モード（クイックメニュー「アイテム登録」から所持品リストを開く） */
+  const [registerMode, setRegisterModeState] = useState(false);
+  const registerModeRef = useRef(false);
+  const setRegisterMode = (v) => {
+    const next = typeof v === "function" ? v(registerModeRef.current) : v;
+    registerModeRef.current = !!next;
+    setRegisterModeState(!!next);
+  };
   const [showInv, setShowInvState] = useState(false);
   const showInvRef = useRef(false);
   const setShowInv = (v) => {
     const next = typeof v === "function" ? v(showInvRef.current) : v;
     showInvRef.current = !!next;
     setShowInvState(!!next);
+    if (!next) setRegisterMode(false);
   };
   const [dropMode, setDropMode] = useState(false);
   const dropModeRef = useRef(false);
@@ -3152,6 +3162,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       if ((p.hypnosisPending || 0) > 0) return;
       if (p.sleepTurns > 0 || (p.sleepInterruptedTurns || 0) > 0 || p.paralyzeTurns > 0 || (p.frozenTurns || 0) > 0 || (p.petrifiedTurns || 0) > 0 || p.slowSkip || (p.potConfinedTurns || 0) > 0 || (p.vomitStunTurns || 0) > 0) return;
       if (type === "inventory") {
+        setRegisterMode(false);
         setSpellListMode(false);
         setShowInv((v) => {
           if (v) { dropModeRef.current = false; setDropMode(false); }
@@ -5903,6 +5914,39 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     sr.current = { ...sr.current };
     setGs({ ...sr.current });
   }, []);
+  /* クイックメニュー「アイテム登録」: 所持品リストを登録モードで開く */
+  const openRegisterMode = useCallback(() => {
+    if (!sr.current) return;
+    dropModeRef.current = false;
+    setDropMode(false);
+    setRegisterMode(true);
+    setSelIdx(0);
+    setInvPage(0);
+    setInvMenuSel(null);
+    setShowDesc(null);
+    setShowInv(true);
+    setMsgs((prev) => [...prev.slice(-80), "Startで使うアイテムを選んでください（登録中のものを再選択で解除）"]);
+    setTimeout(() => ref.current?.focus(), 0);
+  }, []);
+  /* 登録モードで選んだアイテムを登録（再選択で解除）して閉じる。登録不可は閉じない。 */
+  const doRegisterItem = useCallback((idx) => {
+    if (!sr.current) return;
+    const p = sr.current.player;
+    const it = p.inventory[idx];
+    if (!it) return;
+    const name = itemDisplayName(it, sr.current.fakeNames, sr.current.ident, sr.current.nicknames);
+    const result = toggleRegistration(p, it, name, { allBcKnown: !!sr.current.allBcKnown });
+    setMsgs((prev) => [...prev.slice(-80), result.message]);
+    if (result.action !== "rejected") {
+      setShowInv(false);
+      setSelIdx(null);
+      setShowDesc(null);
+      setInvMenuSel(null);
+      setInvPage(0);
+    }
+    sr.current = { ...sr.current };
+    setGs({ ...sr.current });
+  }, []);
   const shiftRef = useRef(false);
   const keyboardShiftRef = useRef(false);
   const gamepadShiftRef = useRef(false);
@@ -6025,8 +6069,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     setDebugSpellMode, setDebugSpellMenuSel,
   };
   const invState = {
-    showInv, selIdx, invPage, invMenuSel, showDesc, throwMode, dropMode,
-    setShowInv, setSelIdx, setInvPage, setInvMenuSel, setShowDesc, setThrowMode, setDropMode,
+    showInv, selIdx, invPage, invMenuSel, showDesc, throwMode, dropMode, registerMode,
+    setShowInv, setSelIdx, setInvPage, setInvMenuSel, setShowDesc, setThrowMode, setDropMode, setRegisterMode,
   };
   useKeyHandler({
     // refs
@@ -6116,6 +6160,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     setRbHeldUi: setGamepadRbHeld,
     getLookDesc,
     setMsgs,
+    onOpenRegisterMode: openRegisterMode,
+    registerModeRef,
   });
   const useLabel = (item) => getInventoryUseLabel(item, gs?.player);
   const canUse = canUseInventoryItem;
@@ -6841,7 +6887,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       setShowDesc(null);
     }
   };
-  invActRef.current = { use: doUseItem, drop: doDropItem, swap: doSwapItem, throw: doThrow, shoot: doShoot, wave: doWaveWand, breakWand: doBreakWand, breakPot: doBreakPot, put: doPutItem, openTakePot: doOpenTakePot, takeFromPot: doTakeFromPot, execPotAction: execPotItemAction, useMarker: doUseMarker, readSpellbook: doReadSpellbook, floorPickup: _doFloorPickup, floorTrap: _doFloorTrap, floorStair: _doFloorStair, floorBigbox: _doFloorBigbox, floorSpring: _doFloorSpring, floorGacha: _doFloorGacha, floorAltar: _doFloorAltar, floorItemAction: _doFloorItemAction, floorOpenPutMode: _doFloorOpenPutMode, floorOpenTakeMode: _doFloorOpenTakeMode, floorItemOpenPutMode: _doFloorItemOpenPutMode, floorPutItem: _doPutFloorItem, floorPen: _doFloorPen, floorWaveWand: _doFloorWaveWand, cancelPut: cancelPutMode };
+  invActRef.current = { use: doUseItem, register: doRegisterItem, drop: doDropItem, swap: doSwapItem, throw: doThrow, shoot: doShoot, wave: doWaveWand, breakWand: doBreakWand, breakPot: doBreakPot, put: doPutItem, openTakePot: doOpenTakePot, takeFromPot: doTakeFromPot, execPotAction: execPotItemAction, useMarker: doUseMarker, readSpellbook: doReadSpellbook, floorPickup: _doFloorPickup, floorTrap: _doFloorTrap, floorStair: _doFloorStair, floorBigbox: _doFloorBigbox, floorSpring: _doFloorSpring, floorGacha: _doFloorGacha, floorAltar: _doFloorAltar, floorItemAction: _doFloorItemAction, floorOpenPutMode: _doFloorOpenPutMode, floorOpenTakeMode: _doFloorOpenTakeMode, floorItemOpenPutMode: _doFloorItemOpenPutMode, floorPutItem: _doPutFloorItem, floorPen: _doFloorPen, floorWaveWand: _doFloorWaveWand, cancelPut: cancelPutMode };
   /* fixtures.js 等（render 循環回避）から未識別名でメッセージを出す用 */
   globalThis.__rogueItemNameFn = (it) =>
     itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
@@ -7697,7 +7743,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                     if (altarMode) { setAltarMode(null); altarRef.current = null; return; }
                     if (priestMode) { priestActionsRef.current?.cancel(); return; }
                     if (merchantMode) { setMerchantMode(null); merchantRef.current = null; return; }
-                    if (showInv) { const _nd = !dropModeRef.current; dropModeRef.current = _nd; setDropMode(_nd); return; }
+                    if (showInv) { if (registerModeRef.current) return; const _nd = !dropModeRef.current; dropModeRef.current = _nd; setDropMode(_nd); return; }
                     if (isAnyModalActive) return;
                     doExamineFront();
                   }}
@@ -7708,7 +7754,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                   sub={showInv ? "整理" : mapMode ? "閉じる" : "マップ"}
                   onClick={() => {
                     if (mapMode) { setMapMode(null); return; }
-                    if (showInv) { sortInventory(); return; }
+                    if (showInv) { if (!registerModeRef.current) sortInventory(); return; }
                     if (isAnyModalActive) return;
                     setMapMode(true);
                   }}
@@ -7869,7 +7915,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       <NicknameModal mode={nicknameMode} setMode={setNicknameMode} input={nicknameInput} setInput={setNicknameInput} gs={gs} sr={sr} setGs={setGs} mobile={mobile} nicknameActionsRef={nicknameActionsRef} />
       <SpringModal mode={springMode} setMode={setSpringMode} gs={gs} menuSel={springMenuSel} setMenuSel={setSpringMenuSel} page={springPage} setPage={setSpringPage} springDrink={springDrink} springDoSoak={springDoSoak} iLabel={iLabel} mobile={mobile} showPad={showPad} />{" "}
       <WishModal mode={wishMode} setMode={setWishMode} onConfirm={confirmWish} onCancel={cancelWish} mobile={mobile} gs={gs} />{" "}
-      <InventoryModal show={showInv} p={p} gs={gs} mobile={mobile} dropMode={dropMode} dropModeRef={dropModeRef} invPage={invPage} selIdx={selIdx} showDesc={showDesc} invMenuSel={invMenuSel} setShowInv={setShowInv} setDropMode={setDropMode} setSelIdx={setSelIdx} setShowDesc={setShowDesc} setInvPage={setInvPage} setInvMenuSel={setInvMenuSel} setNicknameMode={setNicknameMode} setNicknameInput={setNicknameInput} sortInventory={sortInventory} canUse={canUse} useLabel={useLabel} iLabel={iLabel} doUseItem={doUseItem} doReadSpellbook={doReadSpellbook} doShoot={doShoot} doWaveWand={doWaveWand} doBreakWand={doBreakWand} doUseMarker={doUseMarker} doOpenTakePot={doOpenTakePot} doBreakPot={doBreakPot} doDropItem={doDropItem} doSwapItem={doSwapItem} doThrow={doThrow} containerRef={ref} doFloorPickup={_doFloorPickup} doFloorTrap={_doFloorTrap} doFloorStair={_doFloorStair} doFloorBigbox={_doFloorBigbox} doFloorSpring={_doFloorSpring} doFloorGacha={_doFloorGacha} doFloorAltar={_doFloorAltar} doFloorItemAction={_doFloorItemAction} doFloorOpenPutMode={_doFloorOpenPutMode} doFloorItemOpenPutMode={_doFloorItemOpenPutMode} doFloorPen={_doFloorPen} doFloorWaveWand={_doFloorWaveWand} />{" "}
+      <InventoryModal show={showInv} p={p} gs={gs} mobile={mobile} registerMode={registerMode} doRegisterItem={doRegisterItem} dropMode={dropMode} dropModeRef={dropModeRef} invPage={invPage} selIdx={selIdx} showDesc={showDesc} invMenuSel={invMenuSel} setShowInv={setShowInv} setDropMode={setDropMode} setSelIdx={setSelIdx} setShowDesc={setShowDesc} setInvPage={setInvPage} setInvMenuSel={setInvMenuSel} setNicknameMode={setNicknameMode} setNicknameInput={setNicknameInput} sortInventory={sortInventory} canUse={canUse} useLabel={useLabel} iLabel={iLabel} doUseItem={doUseItem} doReadSpellbook={doReadSpellbook} doShoot={doShoot} doWaveWand={doWaveWand} doBreakWand={doBreakWand} doUseMarker={doUseMarker} doOpenTakePot={doOpenTakePot} doBreakPot={doBreakPot} doDropItem={doDropItem} doSwapItem={doSwapItem} doThrow={doThrow} containerRef={ref} doFloorPickup={_doFloorPickup} doFloorTrap={_doFloorTrap} doFloorStair={_doFloorStair} doFloorBigbox={_doFloorBigbox} doFloorSpring={_doFloorSpring} doFloorGacha={_doFloorGacha} doFloorAltar={_doFloorAltar} doFloorItemAction={_doFloorItemAction} doFloorOpenPutMode={_doFloorOpenPutMode} doFloorItemOpenPutMode={_doFloorItemOpenPutMode} doFloorPen={_doFloorPen} doFloorWaveWand={_doFloorWaveWand} />{" "}
       <GameOverModal
         dead={dead && !gameOverView}
         p={p}
