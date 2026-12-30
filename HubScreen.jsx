@@ -16,7 +16,7 @@ import {
   favoriteFoodLabel,
 } from "./favoriteFood.js";
 import { fetchRanking, fetchRankingStats, RANKING_DUNGEONS } from "./rankingClient.js";
-import { formatElapsed } from "./runScore.js";
+import { formatElapsed, formatScoreBreakdown } from "./runScore.js";
 import { isEquipmentPlusKnown } from "./inventoryLabel.js";
 import { scoresForDungeon, scoreHeadline, formatDeathCause } from "./adventureScores.js";
 import { FIRST_ENCOUNTER_TIPS, getSeenFirstEncounterTips } from "./firstEncounterTips.js";
@@ -1649,8 +1649,8 @@ function RankingPanel({ saveData, onClose }) {
                       <td colSpan={6} style={{ padding:"8px 10px", color:"#aab", lineHeight:1.7 }}>
                         <div>{e.cleared ? "クリア" : e.survived ? "生還" : formatDeathCause(e.cause)}</div>
                         <div>
-                          到達 B{e.depth ?? 0}F／レベル {e.level ?? "-"}／
-                          スコア {(e.score ?? 0).toLocaleString()}G（所持金 {(e.gold ?? 0).toLocaleString()}G＋所持品価値 {(e.itemsValue ?? 0).toLocaleString()}G）／
+                          到達 B{e.maxReachedFloor ?? e.depth ?? 0}F／レベル {e.level ?? "-"}／
+                          {formatScoreBreakdown(e)}／
                           {e.turns ?? "-"}ターン／実時間 {formatElapsed(e.elapsedMs)}／
                           {e.carryIn ? "持ち込みあり" : "持ち込みなし"}／{detailDate}
                         </div>
@@ -1668,7 +1668,7 @@ function RankingPanel({ saveData, onClose }) {
         </div>
       )}
       <div style={{ color:"#444", fontSize:10, marginTop:12, lineHeight:1.5 }}>
-        スコア＝所持金＋所持品価値。クリアタイムは実時間（タブ非表示中は停止）。
+        スコア＝所持金＋所持品価値＋到達階ボーナス＋クリアボーナス（クリア時のみ）。クリアタイムは実時間（タブ非表示中は停止）。
         持ち込み区分ごとに分離表示。クリアまたは死亡時のみ記録され、クリアアイテムなしの帰還とチュートリアルは対象外。
       </div>
     </Panel>

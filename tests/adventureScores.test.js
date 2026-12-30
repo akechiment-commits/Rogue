@@ -29,6 +29,17 @@ describe("adventureScores", () => {
     expect(scoresForDungeon("advanced")[0].result).toBe("clear");
   });
 
+  it("クリアボーナス・到達階ボーナス・最深階を記録する", () => {
+    recordAdventureScore({
+      dungeonType: "beginner", result: "clear", cause: "クリア", level: 5, depth: 1, turns: 100, gold: 100,
+      score: 20100, itemsValue: 0, clearBonus: 10000, depthBonus: 10000, maxReachedFloor: 10,
+    });
+    const entry = scoresForDungeon("beginner")[0];
+    expect(entry.clearBonus).toBe(10000);
+    expect(entry.depthBonus).toBe(10000);
+    expect(entry.maxReachedFloor).toBe(10);
+  });
+
   it("migrates legacy entries without dungeonType to _legacy", () => {
     localStorage.setItem(KEY, JSON.stringify([{ cause: "スライム", level: 2, depth: 1, turns: 5, gold: 0, date: "2026/1/1" }]));
     const all = migrateAdventureScores();

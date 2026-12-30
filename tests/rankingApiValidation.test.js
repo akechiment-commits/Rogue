@@ -19,6 +19,16 @@ describe("ランキングAPIの結果確定チェック", () => {
   ])("確定した結果を受け入れる %#", flags => {
     expect(validateBody({ ...base, ...flags })).toMatchObject({ ok: true, data: flags });
   });
+  it("クリアボーナス・到達階ボーナス・最深階を保持し、負値は0にする", () => {
+    expect(validateBody({
+      ...base, cleared: true, survived: true,
+      clearBonus: 10000, depthBonus: 500, maxReachedFloor: 10,
+    })).toMatchObject({ ok: true, data: { clearBonus: 10000, depthBonus: 500, maxReachedFloor: 10 } });
+    expect(validateBody({
+      ...base, cleared: false, survived: false,
+      clearBonus: -1, depthBonus: -2, maxReachedFloor: -3,
+    })).toMatchObject({ ok: true, data: { clearBonus: 0, depthBonus: 0, maxReachedFloor: 0 } });
+  });
 });
 
 describe("ダンジョン別挑戦回数の集計キー", () => {

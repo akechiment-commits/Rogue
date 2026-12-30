@@ -116,6 +116,9 @@ export default function App() {
         cause: result.cause || "",
         gold: result.gold ?? result.earnedGold ?? 0,
         itemsValue: result.itemsValue ?? 0,
+        clearBonus: result.clearBonus ?? 0,
+        depthBonus: result.depthBonus ?? 0,
+        maxReachedFloor: result.maxReachedFloor ?? result.depth ?? 0,
       }).catch(() => {});
     }
   }, [dungeonConfig, saveData?.playerId, saveData?.playerName]);

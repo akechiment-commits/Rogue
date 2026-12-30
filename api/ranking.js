@@ -66,6 +66,9 @@ function parseRunHash(h) {
     cause: h.cause || "",
     gold: Number(h.gold) || 0,
     itemsValue: Number(h.itemsValue) || 0,
+    clearBonus: Number(h.clearBonus) || 0,
+    depthBonus: Number(h.depthBonus) || 0,
+    maxReachedFloor: Number(h.maxReachedFloor) || 0,
     ts: Number(h.ts) || 0,
   };
 }
@@ -244,6 +247,9 @@ export function validateBody(body) {
       cause: String(body.cause || "").slice(0, 80),
       gold: Math.max(0, Math.floor(Number(body.gold) || 0)),
       itemsValue: Math.max(0, Math.floor(Number(body.itemsValue) || 0)),
+      clearBonus: Math.max(0, Math.floor(Number(body.clearBonus) || 0)),
+      depthBonus: Math.max(0, Math.floor(Number(body.depthBonus) || 0)),
+      maxReachedFloor: Math.max(0, Math.floor(Number(body.maxReachedFloor) || 0)),
     },
   };
 }
@@ -292,6 +298,9 @@ async function handlePost(req, res, redis) {
       cause: d.cause,
       gold: d.gold,
       itemsValue: d.itemsValue,
+      clearBonus: d.clearBonus,
+      depthBonus: d.depthBonus,
+      maxReachedFloor: d.maxReachedFloor,
       ts,
     };
 

@@ -2809,7 +2809,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           ml.push("あなたは死んだ...ゲームオーバー。");
           stopSavingRun();
           runTimerRef.current?.freeze();
-          const _runExtras = buildRunResultExtras(p, runTimerRef.current);
+          const _runExtras = buildRunResultExtras(p, runTimerRef.current, {
+            cleared: false,
+            dungeonType: sr.current?.dungeonType || dungeonConfig?.dungeonType || "beginner",
+            maxReachedFloor: sr.current?.maxReachedFloor ?? p.depth,
+          });
           try {
             recordAdventureScore({
               dungeonType: sr.current?.dungeonType || dungeonConfig?.dungeonType || "beginner",
@@ -2821,6 +2825,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               turns: p.turns,
               score: _runExtras.score,
               itemsValue: _runExtras.itemsValue,
+              clearBonus: _runExtras.clearBonus,
+              depthBonus: _runExtras.depthBonus,
+              maxReachedFloor: _runExtras.maxReachedFloor,
               elapsedMs: _runExtras.elapsedMs,
             });
           } catch (_e) {}
@@ -2984,9 +2991,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     const p = sr.current.player;
     stopSavingRun();
     runTimerRef.current?.freeze();
-    const _runExtras = buildRunResultExtras(p, runTimerRef.current);
-    commitPendingBigboxes();
     const _hasGoal = p.inventory.some((it) => it.type === "goal");
+    const _runExtras = buildRunResultExtras(p, runTimerRef.current, {
+      cleared: _hasGoal,
+      dungeonType: sr.current?.dungeonType || dungeonConfig?.dungeonType || "beginner",
+      maxReachedFloor: sr.current?.maxReachedFloor ?? p.depth,
+    });
+    commitPendingBigboxes();
     const payload = {
       earnedGold: p.gold,
       depth: p.depth,
@@ -3011,6 +3022,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         turns: p.turns,
         score: _runExtras.score,
         itemsValue: _runExtras.itemsValue,
+        clearBonus: _runExtras.clearBonus,
+        depthBonus: _runExtras.depthBonus,
+        maxReachedFloor: _runExtras.maxReachedFloor,
         elapsedMs: _runExtras.elapsedMs,
       });
     } catch (_e) {}
@@ -3050,7 +3064,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     stopSavingRun();
     runTimerRef.current?.freeze();
     const p = sr.current?.player;
-    const extras = p ? buildRunResultExtras(p, runTimerRef.current) : {};
+    const extras = p ? buildRunResultExtras(p, runTimerRef.current, {
+      cleared: !!result.cleared,
+      dungeonType: result.dungeonType || sr.current?.dungeonType || dungeonConfig?.dungeonType || "beginner",
+      maxReachedFloor: sr.current?.maxReachedFloor ?? p.depth,
+    }) : {};
     /* 通常帰還（performExitToHub）と同様に、大箱の図鑑確定とスコア記録も行う */
     commitPendingBigboxes();
     const merged = { ...result, ...extras, discoveries: getDiscoveries() };
@@ -3066,6 +3084,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           turns: p.turns,
           score: extras.score,
           itemsValue: extras.itemsValue,
+          clearBonus: extras.clearBonus,
+          depthBonus: extras.depthBonus,
+          maxReachedFloor: extras.maxReachedFloor,
           elapsedMs: extras.elapsedMs,
         });
       } catch (_e) {}
@@ -3128,6 +3149,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             return;
           }
           stopSavingRun();
+          runTimerRef.current?.freeze();
+          const _tutorialExtras = buildRunResultExtras(p, runTimerRef.current, {
+            cleared: true,
+            dungeonType: "tutorial",
+            maxReachedFloor: sr.current?.maxReachedFloor ?? 3,
+          });
           setEndingSel(0);
           setEndingView(null);
           setShowScores(false);
@@ -3141,9 +3168,15 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               level: p.level,
               depth: p.depth,
               turns: p.turns,
+              score: _tutorialExtras.score,
+              itemsValue: _tutorialExtras.itemsValue,
+              clearBonus: _tutorialExtras.clearBonus,
+              depthBonus: _tutorialExtras.depthBonus,
+              maxReachedFloor: _tutorialExtras.maxReachedFloor,
+              elapsedMs: _tutorialExtras.elapsedMs,
             });
           } catch (_e) {}
-          setEndingResult({ earnedGold: p.gold, depth: 3, discoveries: getDiscoveries(), survived: true, returnItems: [...p.inventory], cleared: true, isTutorial: true, identifiedEffects: [...(sr.current?.ident || [])] });
+          setEndingResult({ earnedGold: p.gold, discoveries: getDiscoveries(), survived: true, returnItems: [...p.inventory], cleared: true, isTutorial: true, dungeonType: "tutorial", cause: "クリア", identifiedEffects: [...(sr.current?.ident || [])], ..._tutorialExtras, depth: 3 });
           setShowEnding(true);
           return;
         }

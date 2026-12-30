@@ -84,7 +84,7 @@ export function scoresForDungeon(dungeonType) {
 
 /**
  * 記録を追加して保存。
- * entry: { dungeonType, result: "death"|"clear"|"escape", cause, level, depth, turns, gold, score?, itemsValue?, elapsedMs?, date? }
+ * entry: { dungeonType, result: "death"|"clear"|"escape", cause, level, depth, turns, gold, score?, itemsValue?, clearBonus?, depthBonus?, maxReachedFloor?, elapsedMs?, date? }
  */
 export function recordAdventureScore(entry) {
   if (typeof localStorage === "undefined") return;
@@ -105,6 +105,9 @@ export function recordAdventureScore(entry) {
     gold: entry.gold ?? 0,
     score: entry.score,
     itemsValue: entry.itemsValue,
+    clearBonus: entry.clearBonus,
+    depthBonus: entry.depthBonus,
+    maxReachedFloor: entry.maxReachedFloor,
     elapsedMs: entry.elapsedMs,
     date: entry.date || new Date().toLocaleDateString("ja-JP"),
   };

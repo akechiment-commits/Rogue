@@ -6405,6 +6405,8 @@ export function monsterAI(m, dg, pl, ml, opts = {}) {
   const _sx = m.x, _sy = m.y;
   const _playerHpBeforeAI = pl?.hp;
   const _deathCauseBeforeAI = pl?.deathCause;
+  /* 行動中にレベルアップ等で改名しても、死因に残った開始前の名前で照合できるようにする。 */
+  const _monsterNameBeforeAI = m.name;
   if (_playerHpBeforeAI > 0) delete pl._lethalDamageCause;
   else rememberLethalPlayerCause(pl);
   const _previousDamageSourceName = pl?._activeDamageSourceName;
@@ -6439,7 +6441,8 @@ export function monsterAI(m, dg, pl, ml, opts = {}) {
     /* 個別の特技処理が死因を書き忘れていても、致死行動をした敵名は残す。 */
     if (_playerHpBeforeAI > 0 && pl?.hp <= 0) {
       const cause = String(pl.deathCause || "");
-      const namesThisMonster = [`${m.name}の`, `${m.name}に`, `${m.name}が`, `${m.name}から`];
+      const namesThisMonster = [...new Set([_monsterNameBeforeAI, m.name].filter(Boolean))]
+        .flatMap((name) => [`${name}の`, `${name}に`, `${name}が`, `${name}から`]);
       if (!namesThisMonster.some((name) => cause.includes(name))) {
         const hasSpecificCause = cause && cause !== _deathCauseBeforeAI && cause !== "不明の原因により";
         pl.deathCause = hasSpecificCause
