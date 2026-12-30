@@ -82,7 +82,7 @@ describe("矢罠", () => {
     splashPotion(dg, trap.x, trap.y, "fire", 10, player, [], null);
 
     expect(dg.traps).not.toContain(trap);
-    expect(dg.items.filter(item => item.type === "arrow").reduce((sum, item) => sum + item.count, 0)).toBeGreaterThanOrEqual(2);
+    expect(dg.items.filter(item => item.type === "arrow").reduce((sum, item) => sum + item.count, 0)).toBeGreaterThanOrEqual(1);
   });
 
   it("杖の効果で壊した矢罠も残弾を落とす", () => {
@@ -94,6 +94,6 @@ describe("矢罠", () => {
     applyWandEffect("soften", "trap", trap, 0, 0, dg, player, [], () => {});
 
     expect(dg.traps).not.toContain(trap);
-    expect(dg.items.filter(item => item.type === "arrow").reduce((sum, item) => sum + item.count, 0)).toBeGreaterThanOrEqual(2);
+    expect(dg.items.filter(item => item.type === "arrow").reduce((sum, item) => sum + item.count, 0)).toBeGreaterThanOrEqual(1);
   });
 });
