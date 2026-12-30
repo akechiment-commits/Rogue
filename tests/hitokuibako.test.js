@@ -3,6 +3,7 @@ import { MONS, pickMonsterDef } from "../monsters.js";
 import {
   BLANK_SCROLL,
   ITEMS,
+  POTS,
   addArrowsInv,
   addStonesInv,
   canDisguiseAsHitokuibako,
@@ -38,12 +39,14 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     }
   });
 
-  it("中級・上級・伝説10F以降の通常アイテムに擬態でき、初心者や白紙・金貨には化けない", () => {
+  it("上級11F以降・伝説6F以降の通常アイテムに4%で擬態でき、初心者・中級や白紙・金貨には化けない", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const potion = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-1" };
-    expect(maybeDisguiseAsHitokuibako(potion, 9, "beginner", 0.1)).toBe(false);
-    expect(maybeDisguiseAsHitokuibako(potion, 8, "intermediate", 0.1)).toBe(false);
-    expect(maybeDisguiseAsHitokuibako(potion, 9, "intermediate", 0.1)).toBe(true);
+    expect(maybeDisguiseAsHitokuibako(potion, 10, "beginner", 0.04)).toBe(false);
+    expect(maybeDisguiseAsHitokuibako(potion, 10, "intermediate", 0.04)).toBe(false);
+    expect(maybeDisguiseAsHitokuibako(potion, 9, "advanced", 0.04)).toBe(false);
+    expect(maybeDisguiseAsHitokuibako(potion, 4, "legend", 0.04)).toBe(false);
+    expect(maybeDisguiseAsHitokuibako(potion, 10, "advanced", 0.04)).toBe(true);
     expect(potion._hitokuibako).toEqual({
       baseKind: "hitokuibako",
       monLevel: 1,
@@ -51,12 +54,16 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
       identified: false,
     });
 
+    const legendLow = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-leg" };
+    expect(maybeDisguiseAsHitokuibako(legendLow, 5, "legend", 0.04)).toBe(true);
+    expect(legendLow._hitokuibako).toMatchObject({ monLevel: 1, name: "ひとくいばこ" });
+
     const lv2 = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-2" };
-    expect(maybeDisguiseAsHitokuibako(lv2, 24, "advanced", 0.1)).toBe(true);
+    expect(maybeDisguiseAsHitokuibako(lv2, 24, "advanced", 0.04)).toBe(true);
     expect(lv2._hitokuibako).toMatchObject({ monLevel: 2, name: "ミミック" });
 
     const lv3 = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-3" };
-    expect(maybeDisguiseAsHitokuibako(lv3, 44, "legend", 0.1)).toBe(true);
+    expect(maybeDisguiseAsHitokuibako(lv3, 44, "legend", 0.04)).toBe(true);
     expect(lv3._hitokuibako).toMatchObject({ monLevel: 3, name: "パンドラボックス" });
 
     const blank = { ...BLANK_SCROLL, id: "s-blank" };
@@ -164,7 +171,7 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
   it("保存の壺に入った状態で壺が割れると中から飛び出す", () => {
     const p = makePlayer({ x: 5, y: 5 });
     const dg = makeEmptyDg();
-    const pot = makePot("preservation", 3);
+    const pot = { ...POTS.find((x) => x.potEffect === "preservation"), id: "pot-1", capacity: 3, contents: [], confinedMonsters: [] };
     const inside = { ...ITEMS.find((i) => i.effect === "heal"), id: "in-pot" };
     inside._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
     pot.contents = [inside];

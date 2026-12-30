@@ -3749,7 +3749,7 @@ function attachFloorGimmicks(dg, depth) {
   settleLargeMonsterSpawns(dg);
   if (Array.isArray(dg.items)) {
     for (const item of dg.items) {
-      maybeDisguiseAsHitokuibako(item, depth, dg.dungeonType, 0.10);
+      maybeDisguiseAsHitokuibako(item, depth, dg.dungeonType, 0.04);
     }
   }
   if (dg.dungeonType === "legend" && depth % 5 !== 4) {

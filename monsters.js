@@ -1528,7 +1528,7 @@ export const MONS = [
       { name: "アイテムモドキ王", hp: 76, atk: 96, def: 24, exp: 650, dungeonFloors: { advanced: { min: 26, max: 30 } } },
     ],
   },
-  { name: "ひとくいばこ", hp: 20, atk: 40, def: 10, exp: 150, speed: 1,   tile: 267, kind: "material", baseKind: "hitokuibako", monLevel: 1, minFloor: 10, maxFloor: 50, subtype: "hitokuibako", disguiseOnly: true, dungeonFloors: { beginner: null, intermediate: { min: 10, max: 20 }, advanced: { min: 10, max: 22 }, legend: { min: 10, max: 25 } },
+  { name: "ひとくいばこ", hp: 20, atk: 40, def: 10, exp: 150, speed: 1,   tile: 267, kind: "material", baseKind: "hitokuibako", monLevel: 1, minFloor: 6, maxFloor: 50, subtype: "hitokuibako", disguiseOnly: true, dungeonFloors: { beginner: null, intermediate: null, advanced: { min: 11, max: 22 }, legend: { min: 6, max: 25 } },
     desc: "アイテムに化けており、拾って持ち歩くことができる。使おうとしたり投げ当てたりすると正体を現して襲いかかる。",
     levels: [
       { name: "ミミック",         hp: 45, atk: 65, def: 22, exp: 420,  dungeonFloors: { advanced: { min: 23, max: 30 }, legend: { min: 26, max: 40 } } },
