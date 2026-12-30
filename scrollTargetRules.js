@@ -30,11 +30,13 @@ export function isScrollTargetCandidate(mode, item, index, ident = new Set()) {
       return item.type === "armor" || (item.type === "ring" && PLUS_RING_EFFECTS.has(item.effect));
     case "identify": {
       if (mode.showAll) return true;
+      if (item._hitokuibako) return !item._hitokuibako.identified;
       if (BC_ONLY_TYPES.has(item.type)) return !item.fullIdent && !item.bcKnown;
       const key = getIdentKey(item);
       return !!key && (!ident.has(key) || (!item.fullIdent && !item.bcKnown));
     }
     case "unidentify": {
+      if (item._hitokuibako) return !!item._hitokuibako.identified;
       if (BC_ONLY_TYPES.has(item.type)) return !!item.fullIdent || !!item.bcKnown;
       const key = getIdentKey(item);
       return !!key && ident.has(key);

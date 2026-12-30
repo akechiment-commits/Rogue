@@ -7,6 +7,7 @@ import { findFixedPortalPair, statueAt } from './fixtureQueries.js';
 import { releaseInvalidCapture } from './captureRules.js';
 import { stageBigbox, trackItem, trackMonster, trackTrap } from './DiscoveryTracker.js';
 import {
+  getMonsterCatalog,
   findMonsterRoom as findRoom,
   pickTransformMonsterDef,
   applyMonsterTransformation,
@@ -2142,6 +2143,10 @@ function applySpiceDarknessSplash(pot, dg, px, py, p, ml, nameFn = null) {
 
 export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, context = {}) {
   const _pn = resolveItemName(pot, nameFn);
+  if (pot?._hitokuibako) {
+    revealHitokuibakoItem(dg, pot, p, ml, { x: px, y: py, beforeName: _pn });
+    return;
+  }
   const occupied = potOccupancyCount(pot);
   /* 強欲な壺：中身＋残り容量分のランダムアイテムを出す */
   if (pot.potEffect === "greed") {
@@ -2149,7 +2154,10 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
     ml.push(`${_pn}が割れた！`);
     if (pot.confinedMonsters?.length) releaseConfinedMonstersFromPot(pot, dg, px, py, p, ml);
     const ft = new Set();
-    for (const item of (pot.contents || [])) { placeItemAt(dg, px, py, item, ml, ft, 0, p); }
+    for (const item of (pot.contents || [])) {
+      if (item?._hitokuibako) revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py });
+      else placeItemAt(dg, px, py, item, ml, ft, 0, p);
+    }
     if (_remaining > 0) {
       ml.push(`${_remaining}個のランダムなアイテムが飛び出した！`);
       const _lootOptions = {
@@ -2265,7 +2273,10 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
     }
     if (pot.contents?.length > 0) {
       const ft = new Set();
-      for (const item of pot.contents) { placeItemAt(dg, px, py, item, ml, ft, 0, p); }
+      for (const item of pot.contents) {
+        if (item?._hitokuibako) revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py });
+        else placeItemAt(dg, px, py, item, ml, ft, 0, p);
+      }
     }
     return;
   }
@@ -2275,7 +2286,10 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
   }
   ml.push(`${_pn}が割れて中身が飛び出した！`);
   const ft = new Set();
-  for (const item of pot.contents) { placeItemAt(dg, px, py, item, ml, ft, 0, p); }
+  for (const item of pot.contents) {
+    if (item?._hitokuibako) revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py });
+    else placeItemAt(dg, px, py, item, ml, ft, 0, p);
+  }
 }
 
 /* 吸い出しの巻物：壺を割らずに中身を吸い出して足元にばらまく
@@ -5312,7 +5326,7 @@ function canAddStackCount(inv, c, matches, maxInv) {
 
 export function addStonesInv(inv, c, isMagic = false, maxInv = 30, sourceItem = null) {
   const rightStone = !isMagic && (sourceItem ? !!sourceItem.rightStone : Math.random() < RIGHT_STONE_CHANCE);
-  const matches = (i) => i.type === "arrow" && !!i.stone === !isMagic && !!i.magicStone === isMagic && !!i.rightStone === rightStone;
+  const matches = (i) => !i._hitokuibako && !sourceItem?._hitokuibako && i.type === "arrow" && !!i.stone === !isMagic && !!i.magicStone === isMagic && !!i.rightStone === rightStone;
   if (!canAddStackCount(inv, c, matches, maxInv)) return false;
   let r = Math.max(0, Number(c) || 0);
   const changedStacks = [];
@@ -5331,6 +5345,7 @@ export function addStonesInv(inv, c, isMagic = false, maxInv = 30, sourceItem = 
   while (r > 0) {
     const n = Math.min(r, 99);
     const added = isMagic ? makeMagicStone(n) : rightStone ? makeRightStone(n) : makeNormalStone(n);
+    if (sourceItem?._hitokuibako) added._hitokuibako = { ...sourceItem._hitokuibako };
     inv.push(added);
     changedStacks.push(added);
     r -= n;
@@ -5340,7 +5355,7 @@ export function addStonesInv(inv, c, isMagic = false, maxInv = 30, sourceItem = 
 }
 
 export function addIceChunksInv(inv, c, maxInv = 30, sourceItem = null) {
-  const matches = (i) => i.type === "arrow" && !!i.iceChunk;
+  const matches = (i) => !i._hitokuibako && !sourceItem?._hitokuibako && i.type === "arrow" && !!i.iceChunk;
   if (!canAddStackCount(inv, c, matches, maxInv)) return false;
   let r = Math.max(0, Number(c) || 0);
   const changedStacks = [];
@@ -5359,6 +5374,7 @@ export function addIceChunksInv(inv, c, maxInv = 30, sourceItem = null) {
   while (r > 0) {
     const n = Math.min(r, 99);
     const added = makeIceChunk(n);
+    if (sourceItem?._hitokuibako) added._hitokuibako = { ...sourceItem._hitokuibako };
     inv.push(added);
     changedStacks.push(added);
     r -= n;
@@ -5369,7 +5385,7 @@ export function addIceChunksInv(inv, c, maxInv = 30, sourceItem = null) {
 
 export function addArrowsInv(inv, c, poison = false, pierce = false, maxInv = 30, bomb = false, strong = false, specialProjectile = null, sourceItem = null) {
   const _special = specialProjectile || null;
-  const matches = (i) => i.type === "arrow" && !i.stone && !i.magicStone && !i.iceChunk && (i.specialProjectile || null) === _special && !!i.poison === poison && !!i.pierce === pierce && !!i.bombArrow === bomb && !!i.strong === strong;
+  const matches = (i) => !i._hitokuibako && !sourceItem?._hitokuibako && i.type === "arrow" && !i.stone && !i.magicStone && !i.iceChunk && (i.specialProjectile || null) === _special && !!i.poison === poison && !!i.pierce === pierce && !!i.bombArrow === bomb && !!i.strong === strong;
   if (!canAddStackCount(inv, c, matches, maxInv)) return false;
   let r = Math.max(0, Number(c) || 0);
   const changedStacks = [];
@@ -5395,6 +5411,7 @@ export function addArrowsInv(inv, c, poison = false, pierce = false, maxInv = 30
       : poison ? makePoisonArrow(n)
       : strong ? makeStrongArrow(n)
       : makeArrow(n);
+    if (sourceItem?._hitokuibako) _new._hitokuibako = { ...sourceItem._hitokuibako };
     inv.push(_new);
     changedStacks.push(_new);
     r -= n;
@@ -8641,6 +8658,10 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
       res.missedPlayer = true; res.x = hitX; res.y = hitY;
       return;
     }
+    if (item?._hitokuibako) {
+      res.consumed = true; res.x = hitX; res.y = hitY; res.hitMonster = mon; res._hitokuibakoHit = true;
+      return;
+    }
     if (absorbProjectileIntoMonster(mon, item, dg, p, mlx, luFn, {
       bbFn,
       killerMon,
@@ -8703,6 +8724,10 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
       hitMonster(mon, mlx, hitX, hitY, hitX, hitY);
     },
     customPlHit: (mlx) => {
+      if (item?._hitokuibako) {
+        res.consumed = true; res.x = p.x; res.y = p.y; res.hitPlayer = true; res._hitokuibakoHit = true;
+        return;
+      }
       if (_isPotion) {
         if (potionPlHitMsg) { const _m = potionPlHitMsg(); if (_m) mlx.push(_m); }
         res.consumed = true; res.splash = true; res.x = p.x; res.y = p.y; res.hitPlayer = true;
@@ -8854,6 +8879,11 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
   /* 薬瓶・壺は外れても着地点で割れる。他の外れた投擲物は破損・爆発せず落とす。
      貫通中に別の対象へ命中した場合は、その着弾処理を優先する。 */
   if (res.swallowed) return res;
+  if (item?._hitokuibako && (res._hitokuibakoHit || res.hitStatue)) {
+    res.consumed = true;
+    revealHitokuibakoItem(dg, item, p, ml, { x: res.x, y: res.y, beforeName: _itemName });
+    return res;
+  }
   if (res.missedPlayer && !res.consumed && !_isPotion && !_isPot) {
     if (missLandFn) missLandFn(res.x, res.y, item, ml);
     else placeItemAt(dg, res.x, res.y, item, ml, new Set(), 0, p);
@@ -9179,6 +9209,162 @@ export function clearShopItemTags(item) {
   delete item._shopCharge;
   delete item._origCharges;
   delete item._origCount;
+}
+
+export function refundShopItemCharge(item, dg) {
+  if (!item || !dg) {
+    clearShopItemTags(item);
+    return 0;
+  }
+  const charge = Number(item._shopCharge) || 0;
+  if (charge > 0) {
+    const shops = getShops(dg);
+    const shop = shops.find(s => s.id === item._shopId) || shops[0];
+    if (shop && shop.unpaidTotal > 0) {
+      shop.unpaidTotal = Math.max(0, shop.unpaidTotal - charge);
+      if (shop.unpaidTotal === 0) {
+        const sk = (dg.monsters || []).find(m => m.id === shop.shopkeeperId && m.state === "blocking");
+        if (sk) sk.state = "friendly";
+      }
+    }
+  }
+  clearShopItemTags(item);
+  return charge;
+}
+
+export function isHitokuibakoItem(item) {
+  return !!item?._hitokuibako;
+}
+
+export function isIdentifiedHitokuibako(item) {
+  return !!item?._hitokuibako?.identified;
+}
+
+export function canDisguiseAsHitokuibako(item) {
+  if (!item) return false;
+  if (item.type === "goal" || item.type === "sign" || item.type === "gold" || item.type === "gold_nugget") return false;
+  if (item.effect === "blank") return false;
+  if (item.wallEmbedded || item.iceCream || item.itemMimicId || item._hitokuibako) return false;
+  return true;
+}
+
+function hitokuibakoLevelForFloor(def, floor, dungeonType = null) {
+  if (!def) return null;
+  const checkRange = (r) => r && floor >= (r.min ?? 1) && floor <= (r.max ?? 999);
+  if (dungeonType && def.dungeonFloors) {
+    const baseRange = def.dungeonFloors[dungeonType];
+    if (baseRange === null) return null;
+    if (baseRange !== undefined && !checkRange(baseRange)) {
+      const hasLvMatch = (def.levels || []).some(lv => checkRange(lv.dungeonFloors?.[dungeonType]));
+      if (!hasLvMatch) return null;
+    }
+  } else {
+    if (floor < (def.minFloor ?? 1) || floor > (def.maxFloor ?? 999)) return null;
+  }
+  let level = 1;
+  if (Array.isArray(def.levels)) {
+    for (let i = def.levels.length - 1; i >= 0; i--) {
+      const lv = def.levels[i];
+      const df = dungeonType ? lv.dungeonFloors?.[dungeonType] : null;
+      if (df ? checkRange(df) : (lv.minFloor != null && floor >= lv.minFloor)) {
+        level = i + 2;
+        break;
+      }
+    }
+  }
+  return level;
+}
+
+export function maybeDisguiseAsHitokuibako(item, depth, dungeonType = null, chance = 0.10) {
+  if (!canDisguiseAsHitokuibako(item)) return false;
+  let catalog;
+  try { catalog = getMonsterCatalog(); } catch { return false; }
+  const def = catalog?.find(m => m.baseKind === "hitokuibako");
+  if (!def) return false;
+  const floor = Math.max(1, (Number(depth) || 0) + 1);
+  const monLevel = hitokuibakoLevelForFloor(def, floor, dungeonType);
+  if (!monLevel) return false;
+  if (Math.random() >= chance) return false;
+  const lvDef = monLevel >= 2 ? def.levels?.[monLevel - 2] : null;
+  item._hitokuibako = {
+    baseKind: "hitokuibako",
+    monLevel,
+    name: lvDef?.name || def.name,
+    identified: false,
+  };
+  return true;
+}
+
+export function identifyHitokuibakoItem(item, beforeName = null) {
+  if (!item?._hitokuibako) return null;
+  item._hitokuibako.identified = true;
+  item.fullIdent = true;
+  item.bcKnown = true;
+  const monName = item._hitokuibako.name || "ひとくいばこ";
+  return { beforeName: beforeName || item.name || "謎の道具", monName };
+}
+
+function findHitokuibakoSpawnCell(dg, startX, startY, p) {
+  const canPlace = (x, y) => {
+    if (x < 0 || x >= MW || y < 0 || y >= MH) return false;
+    const t = dg.map?.[y]?.[x];
+    if (t === T.WALL || t === T.BWALL || t === T.WATER) return false;
+    if (p && p.x === x && p.y === y) return false;
+    if (monsterAt(dg, x, y)) return false;
+    return true;
+  };
+  if (canPlace(startX, startY)) return { x: startX, y: startY };
+  for (let r = 1; r <= 4; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (canPlace(startX + dx, startY + dy)) return { x: startX + dx, y: startY + dy };
+      }
+    }
+  }
+  return null;
+}
+
+export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
+  if (!item?._hitokuibako || !dg) return null;
+  if (p?.inventory) {
+    const idx = p.inventory.indexOf(item);
+    if (idx !== -1) p.inventory.splice(idx, 1);
+  }
+  if (dg.items) {
+    dg.items = dg.items.filter(i => i !== item);
+  }
+  if (opts.pot?.contents) {
+    opts.pot.contents = opts.pot.contents.filter(i => i !== item);
+  }
+  refundShopItemCharge(item, dg);
+  opts.cancelShopCharge?.();
+
+  let def = null;
+  try { def = getMonsterCatalog()?.find(m => m.baseKind === "hitokuibako") || null; } catch { def = null; }
+  const monLevel = item._hitokuibako.monLevel || 1;
+  const fallbackDef = def || {
+    name: item._hitokuibako.name || "ひとくいばこ",
+    hp: 20, atk: 40, def: 10, exp: 150, speed: 1, tile: 267,
+    kind: "material", baseKind: "hitokuibako", subtype: "hitokuibako",
+  };
+  const tx = opts.x ?? p?.x ?? item.x ?? 1;
+  const ty = opts.y ?? p?.y ?? item.y ?? 1;
+  const cell = findHitokuibakoSpawnCell(dg, tx, ty, p);
+  if (!cell) {
+    ml?.push(`${opts.beforeName ? `${opts.beforeName}は` : ""}${fallbackDef.name}だったが出現場所がなかった！`);
+    return null;
+  }
+  const mon = makeMonsterFromBase(fallbackDef, monLevel, cell.x, cell.y, {
+    aware: true,
+    lastPx: p?.x ?? cell.x,
+    lastPy: p?.y ?? cell.y,
+  });
+  dg.monsters = dg.monsters || [];
+  dg.monsters.push(mon);
+  const label = opts.beforeName ? `${opts.beforeName}は${mon.name}だった！` : `${mon.name}が正体を現した！`;
+  ml?.push(label);
+  return mon;
 }
 
 /**

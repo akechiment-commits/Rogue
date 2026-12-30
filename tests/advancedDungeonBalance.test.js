@@ -136,7 +136,7 @@ describe("上級ダンジョンの敵分布", () => {
       for (const kind of kinds) counts.set(kind, (counts.get(kind) || 0) + 1);
     }
     const advancedKinds = MONS
-      .filter((monster) => !monster.penaltyOnly && !(monster.dungeons && !monster.dungeons.includes("advanced")))
+      .filter((monster) => !monster.penaltyOnly && !monster.disguiseOnly && !(monster.dungeons && !monster.dungeons.includes("advanced")))
       .map((monster) => monster.baseKind);
     expect(new Set(advancedKinds).size).toBe(82);
     expect(advancedKinds).toContain("badFish");

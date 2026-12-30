@@ -43,6 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
+  identifyHitokuibakoItem, revealHitokuibakoItem,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -5688,17 +5689,24 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     } else if (r < 0.68) {
       // ランダムな未識別アイテムが識別される
       const _unident = p.inventory.filter(i => {
+        if (i._hitokuibako) return !i._hitokuibako.identified;
         if (i.type === "gold_nugget") return !i.fullIdent && !i.bcKnown;
         const _k = getIdentKey(i);
         return _k && !sr.current.ident.has(_k);
       });
       if (_unident.length > 0) {
         const _ui = _unident[Math.floor(Math.random() * _unident.length)];
-        const _k = getIdentKey(_ui);
-        if (_k) sr.current.ident.add(_k);
-        _ui.fullIdent = true;
-        _ui.bcKnown = true;
-        ml.push(`水に映った${dnameRef(_ui)}の正体が分かった！`);
+        if (_ui._hitokuibako) {
+          const _before = dnameRef(_ui);
+          const _res = identifyHitokuibakoItem(_ui, _before);
+          ml.push(`水に映った${_before}の正体は${_res.monName}だと分かった！`);
+        } else {
+          const _k = getIdentKey(_ui);
+          if (_k) sr.current.ident.add(_k);
+          _ui.fullIdent = true;
+          _ui.bcKnown = true;
+          ml.push(`水に映った${dnameRef(_ui)}の正体が分かった！`);
+        }
       } else {
         ml.push("澄んだ水に自分の姿が映った。");
       }
@@ -6690,6 +6698,15 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const _doFloorOpenTakeMode = (pot) => doOpenTakePot({ floorPot: pot });
   const _doFloorOpenPutMode = (pot) => {
     if (!sr.current || sr.current.player.hp <= 0 || hasForcedTurn(sr.current.player)) return;
+    if (pot?._hitokuibako) {
+      const { player: _p, dungeon: _dg } = sr.current;
+      const _ml = installPlayerHpMessageHook([], _p);
+      revealHitokuibakoItem(_dg, pot, _p, _ml, { beforeName: dnameRef(pot) });
+      endTurn(sr.current, _p, _ml);
+      setMsgs(prev => [...prev.slice(-80), ..._ml]);
+      sr.current = { ...sr.current }; setGs({ ...sr.current });
+      return;
+    }
     if (potOccupancyCount(pot) >= pot.capacity) {
       setMsgs(prev => [...prev.slice(-80), `${itemDisplayName(pot, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)}はいっぱいだ。`]);
       return;

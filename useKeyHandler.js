@@ -15,7 +15,7 @@ import {
   itemPrice, formatSoldItemMessage, bigboxSellBaseValue, placeItemAt, applySpellEffect, inMagicSealRoom,
   getIdentKey, isBcInstanceType, randPotCapacity, gemSellPrice,
   extractPotContents, scatterPotContents, reducePotCapacity, isPotStorableItem, getPotInputTargets, canShowPotTakeAction,
-  declareFloorExitTheft, releaseConfinedMonstersFromPot,
+  declareFloorExitTheft, releaseConfinedMonstersFromPot, identifyHitokuibakoItem,
 } from "./items.js";
 import { prepareLastFloor } from "./dungeon.js";
 import { getDiscoveries, trackBigbox, trackItem } from "./DiscoveryTracker.js";
@@ -550,14 +550,26 @@ export function useKeyHandler({
             const _selKey = _isBcOnly ? null : getIdentKey(_selIt);
             if (identifyMode.mode === 'identify') {
               if (identifyMode.cursed) {
-                const _isIdentified = _isBcOnly ? (_selIt.fullIdent || _selIt.bcKnown) : (_selKey && sr.current.ident.has(_selKey));
+                const _isIdentified = _selIt._hitokuibako
+                  ? !!_selIt._hitokuibako.identified
+                  : (_isBcOnly ? (_selIt.fullIdent || _selIt.bcKnown) : (_selKey && sr.current.ident.has(_selKey)));
                 if (_isIdentified) {
-                  if (_selKey) sr.current.ident.delete(_selKey);
-                  _selIt.fullIdent = false; _selIt.bcKnown = false;
-                  _msgResult = `識別の巻物は呪われていた！【呪】${_selIt.name}の識別が失われた...`;
+                  if (_selIt._hitokuibako) {
+                    _selIt._hitokuibako.identified = false;
+                    _selIt.fullIdent = false; _selIt.bcKnown = false;
+                    _msgResult = `識別の巻物は呪われていた！【呪】${_selIt._hitokuibako.name || "ひとくいばこ"}の識別が失われた...`;
+                  } else {
+                    if (_selKey) sr.current.ident.delete(_selKey);
+                    _selIt.fullIdent = false; _selIt.bcKnown = false;
+                    _msgResult = `識別の巻物は呪われていた！【呪】${_selIt.name}の識別が失われた...`;
+                  }
                 } else {
                   _msgResult = `識別の巻物は呪われていた！【呪】効果がなかった。`;
                 }
+              } else if (_selIt._hitokuibako) {
+                const _beforeName = itemDisplayName(_selIt, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+                const _res = identifyHitokuibakoItem(_selIt, _beforeName);
+                _msgResult = `${_beforeName}の正体は${_res.monName}だと判明した！`;
               } else {
                 const _wasAlreadyNamed = !_isBcOnly && _selKey && sr.current.ident.has(_selKey);
                 if (_selKey) { sr.current.ident.add(_selKey); if (!_wasAlreadyNamed) trackItem(_selIt); }

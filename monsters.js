@@ -1528,6 +1528,13 @@ export const MONS = [
       { name: "アイテムモドキ王", hp: 76, atk: 96, def: 24, exp: 650, dungeonFloors: { advanced: { min: 26, max: 30 } } },
     ],
   },
+  { name: "ひとくいばこ", hp: 20, atk: 40, def: 10, exp: 150, speed: 1,   tile: 267, kind: "material", baseKind: "hitokuibako", monLevel: 1, minFloor: 10, maxFloor: 50, subtype: "hitokuibako", disguiseOnly: true, dungeonFloors: { beginner: null, intermediate: { min: 10, max: 20 }, advanced: { min: 10, max: 22 }, legend: { min: 10, max: 25 } },
+    desc: "アイテムに化けており、拾って持ち歩くことができる。使おうとしたり投げ当てたりすると正体を現して襲いかかる。",
+    levels: [
+      { name: "ミミック",         hp: 45, atk: 65, def: 22, exp: 420,  dungeonFloors: { advanced: { min: 23, max: 30 }, legend: { min: 26, max: 40 } } },
+      { name: "パンドラボックス", hp: 75, atk: 95, def: 32, exp: 1100, dungeonFloors: { legend: { min: 41, max: 50 } } },
+    ],
+  },
   { name: "ひょい河童",   hp: 48, atk: 24, def: 23,  exp: 130,  speed: 1,   tile: 247, kind: "humanoid", baseKind: "itemThrower",  monLevel: 1, minFloor: 13, maxFloor: 35, subtype: "itemThrower", dungeonFloors: { beginner: null, intermediate: { min: 15, max: 17 }, advanced: { min: 11, max: 25 } },
     desc: "床のアイテムを拾い、一直線上から投げつける（命中率82%）。投げる前に倒せばアイテムを落とす。",
     levels: [
@@ -2313,16 +2320,17 @@ function pickWeightedMonster(candidates, weightFor) {
   return weighted.at(-1)?.candidate ?? pick(candidates);
 }
 
-export function pickMonsterDef(depth, dungeonType = null, excludeWaterOnly = false, { excludeItemMimic = false, excludeLarge = false, poolFloor = null, existingMonsters = [] } = {}) {
+export function pickMonsterDef(depth, dungeonType = null, excludeWaterOnly = false, { excludeItemMimic = false, excludeLarge = false, poolFloor = null, existingMonsters = [], includeDisguiseOnly = false } = {}) {
   const floor = poolFloor != null ? poolFloor : depth + 1;
   const eligible = MONS.filter(m => {
     if (m.penaltyOnly) return false;
+    if (!includeDisguiseOnly && m.disguiseOnly) return false;
     if (excludeWaterOnly && m.waterOnly) return false;
     if (excludeItemMimic && m.baseKind === "itemMimic") return false;
     if (excludeLarge && (m.bodySize || 1) > 1) return false;
     return isMonsterDefAllowedAtFloor(m, floor, dungeonType);
   });
-  const fallback = MONS.filter(m => !m.penaltyOnly && !m.floodedOnly && (!excludeItemMimic || m.baseKind !== "itemMimic") && (!excludeLarge || (m.bodySize || 1) <= 1));
+  const fallback = MONS.filter(m => !m.penaltyOnly && (includeDisguiseOnly || !m.disguiseOnly) && !m.floodedOnly && (!excludeItemMimic || m.baseKind !== "itemMimic") && (!excludeLarge || (m.bodySize || 1) <= 1));
   const base = eligible.length > 0
     ? dungeonType === "legend"
       ? pickWeightedMonster(eligible, (monster) => (

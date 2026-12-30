@@ -6,7 +6,7 @@ import {
   ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility, createTrapInstance,
   SPELLBOOKS, MAGIC_MARKER, ARROW_T, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
   GEM_TYPES, RAW_FOODS, COOKED_FOODS, penInitialCharges, rollGeneratedWandCharges, markItemIdentifiedForDungeon, applyGeneratedRingPlus,
-  maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount,
+  maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount, maybeDisguiseAsHitokuibako,
 } from './items.js';
 import { scatterFloorGimmicks, makeAltar, makeStatue, placeAltarPriest, ensureAltarPriests } from './fixtures.js';
 import { trapPoolForDungeon, bbPoolForDungeon, lootPoolForDungeon, lootAllowedInDungeon } from "./dungeonContent.js";
@@ -3747,6 +3747,11 @@ function placeLegendSynergyPair(dg, floor) {
 function attachFloorGimmicks(dg, depth) {
   if (!dg) return dg;
   settleLargeMonsterSpawns(dg);
+  if (Array.isArray(dg.items)) {
+    for (const item of dg.items) {
+      maybeDisguiseAsHitokuibako(item, depth, dg.dungeonType, 0.10);
+    }
+  }
   if (dg.dungeonType === "legend" && depth % 5 !== 4) {
     const floor = depth + 1;
     if (floor >= 3) {

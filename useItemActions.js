@@ -27,6 +27,7 @@ import {
   applyPlayerSeal, curePlayerSealWithCursedPotion, cureBlessedHealAilments,
   applyShopUnpaidCharge, shopPriceNote, hasLightningResist, reduceLightningDamage, lightningResistDamageLabel,
   revealAllFloorTraps,
+  identifyHitokuibakoItem, revealHitokuibakoItem,
 } from "./items.js";
 import { applyWandEffect, breakWandAoE, fireWandBolt, triggerWandBreakEffect, takeRandomSageInventoryItems } from "./wands.js";
 import { _itemPickupSuffix, itemDisplayName } from "./render.js";
@@ -620,6 +621,19 @@ export function useItemActions({
     const it = p.inventory[idx];
     if (!it) return;
     if (cannotActWithItems(p)) return;
+    if (it._hitokuibako) {
+      const ml = installPlayerHpMessageHook([], p);
+      const _beforeName = itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+      revealHitokuibakoItem(dg, it, p, ml, { beforeName: _beforeName });
+      endTurn(sr.current, p, ml);
+      setMsgs((prev) => [...prev.slice(-80), ...ml]);
+      setShowInv(false);
+      setSelIdx(null);
+      setShowDesc(null);
+      sr.current = { ...sr.current };
+      setGs({ ...sr.current });
+      return;
+    }
     if ((it.type === "food" || it.type === "potion") && (Number(p.hunger) || 0) > Number(p.maxHunger ?? 100)) {
       const verb = it.type === "food" ? "食べられない！" : "飲めない！";
       setMsgs((prev) => [...prev.slice(-80), `満腹度が限界を超えていて、${verb}`]);
@@ -2297,6 +2311,10 @@ export function useItemActions({
         if (it.blessed) {
           // 全アイテム完全識別（武器・防具・食料の祝呪も含む）
           for (const _ii of p.inventory) {
+            if (_ii._hitokuibako) {
+              identifyHitokuibakoItem(_ii);
+              continue;
+            }
             const _k = getIdentKey(_ii);
             if (_k) { const _wasU = !sr.current.ident.has(_k); sr.current.ident.add(_k); _ii.fullIdent = true; _ii.bcKnown = true; if (_wasU) trackItem(_ii); }
             else if (isBcInstanceType(_ii)) { _ii.fullIdent = true; _ii.bcKnown = true; }
@@ -2322,6 +2340,7 @@ export function useItemActions({
         } else {
           // 通常、または祝呪未識別（呪われていてもプレイヤーにはわからない）
           const _targets = p.inventory.filter(_ii => {
+            if (_ii._hitokuibako) return !_ii._hitokuibako.identified;
             if (isBcInstanceType(_ii)) return !_ii.fullIdent && !_ii.bcKnown;
             const _k = getIdentKey(_ii); return !!_k && (!sr.current.ident.has(_k) || (!_ii.fullIdent && !_ii.bcKnown));
           });
@@ -3078,6 +3097,17 @@ export function useItemActions({
     setSelIdx(null);
     setShowDesc(null);
     const _it = sr.current?.player?.inventory[idx];
+    if (_it?._hitokuibako) {
+      const { player: p, dungeon: dg } = sr.current;
+      const ml = installPlayerHpMessageHook([], p);
+      const _beforeName = itemDisplayName(_it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+      revealHitokuibakoItem(dg, _it, p, ml, { beforeName: _beforeName });
+      endTurn(sr.current, p, ml);
+      setMsgs((prev) => [...prev.slice(-80), ...ml]);
+      sr.current = { ...sr.current };
+      setGs({ ...sr.current });
+      return;
+    }
     /* 石・魔法の石・爆弾矢は方向選択を共有するが、射つ場合は1個だけ消費する。 */
     if (_it?.stone || _it?.magicStone || _it?.iceChunk || _it?.bombArrow) {
       setThrowMode({ idx, mode: "throw", bundle: false });
@@ -3094,6 +3124,20 @@ export function useItemActions({
     if (cannotActWithItems(sr.current.player)) return;
     const it = floorWand ?? sr.current.player.inventory[idx];
     if (!it || it.type !== "wand") return;
+    if (it._hitokuibako) {
+      const { player: p, dungeon: dg } = sr.current;
+      const ml = installPlayerHpMessageHook([], p);
+      const _beforeName = itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+      revealHitokuibakoItem(dg, it, p, ml, { beforeName: _beforeName });
+      setShowInv(false);
+      setSelIdx(null);
+      setShowDesc(null);
+      endTurn(sr.current, p, ml);
+      setMsgs((prev) => [...prev.slice(-80), ...ml]);
+      sr.current = { ...sr.current };
+      setGs({ ...sr.current });
+      return;
+    }
     if (it.charges <= 0) {
       const ml = installPlayerHpMessageHook([], sr.current.player);
       ml.push("杖の力が残っていない...");
@@ -3128,6 +3172,19 @@ export function useItemActions({
       if (cannotActWithItems(p)) return;
       const it = p.inventory[idx];
       if (!it || it.type !== "wand") return;
+      if (it._hitokuibako) {
+        const ml = installPlayerHpMessageHook([], p);
+        const _beforeName = itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+        revealHitokuibakoItem(dg, it, p, ml, { beforeName: _beforeName });
+        endTurn(sr.current, p, ml);
+        setMsgs((prev) => [...prev.slice(-80), ...ml]);
+        setSelIdx(null);
+        setShowDesc(null);
+        setShowInv(false);
+        sr.current = { ...sr.current };
+        setGs({ ...sr.current });
+        return;
+      }
       p.inventory.splice(idx, 1);
       const ml = installPlayerHpMessageHook([], p);
       ml.push(`${dnameRef(it)}を壊した！`);
@@ -3185,6 +3242,19 @@ export function useItemActions({
     if (cannotActWithItems(p)) return;
     const it = p.inventory[idx];
     if (!it || it.type !== "marker") return;
+    if (it._hitokuibako) {
+      const ml = installPlayerHpMessageHook([], p);
+      const _beforeName = itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+      revealHitokuibakoItem(sr.current.dungeon, it, p, ml, { beforeName: _beforeName });
+      endTurn(sr.current, p, ml);
+      setMsgs((prev) => [...prev.slice(-80), ...ml]);
+      setShowInv(false);
+      setSelIdx(null);
+      setShowDesc(null);
+      sr.current = { ...sr.current };
+      setGs({ ...sr.current });
+      return;
+    }
     const autoSelect = !!options.autoSelect;
     const finishAutomaticAttempt = (message) => {
       const ml = installPlayerHpMessageHook([], p);
@@ -3249,6 +3319,19 @@ export function useItemActions({
     if (cannotActWithItems(p)) return;
     const it = p.inventory[idx];
     if (!it || it.type !== "spellbook") return;
+    if (it._hitokuibako) {
+      const ml = installPlayerHpMessageHook([], p);
+      const _beforeName = itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+      revealHitokuibakoItem(dg, it, p, ml, { beforeName: _beforeName });
+      endTurn(sr.current, p, ml);
+      setMsgs((prev) => [...prev.slice(-80), ...ml]);
+      setSelIdx(null);
+      setShowDesc(null);
+      setShowInv(false);
+      sr.current = { ...sr.current };
+      setGs({ ...sr.current });
+      return;
+    }
     const ml = installPlayerHpMessageHook([], p);
     if (!p.spells) p.spells = [];
     /* 暗闇中は魔法書を読めない（消費なし・ターン消費） */
@@ -3359,6 +3442,7 @@ export function useItemActions({
         const _targets = p.inventory.filter((_item) => {
           if (!_item || _item.type === "goal" || _item.type === "gold_nugget") return false;
           if (mode === "identify") {
+            if (_item._hitokuibako) return !_item._hitokuibako.identified;
             if (isBcInstanceType(_item)) return !_item.fullIdent && !_item.bcKnown;
             const _key = getIdentKey(_item);
             return !!_key && (!sr.current.ident.has(_key) || (!_item.fullIdent && !_item.bcKnown));
@@ -3373,6 +3457,10 @@ export function useItemActions({
         const _target = _randomItemTarget("identify");
         if (!_target) {
           ml.push("識別の魔法が発動したが、未識別の道具はなかった。");
+        } else if (_target._hitokuibako) {
+          const _targetName = itemDisplayName(_target, sr.current.fakeNames, sr.current.ident, sr.current.nicknames);
+          const _res = identifyHitokuibakoItem(_target, _targetName);
+          ml.push(`識別の魔法が${_targetName}にかかり、正体は${_res.monName}だと分かった！`);
         } else {
           const _targetName = itemDisplayName(_target, sr.current.fakeNames, sr.current.ident, sr.current.nicknames);
           const _targetKey = getIdentKey(_target);
@@ -3626,8 +3714,30 @@ export function useItemActions({
       if (!pot.contents) pot.contents = [];
       const it = p.inventory[itemIdx];
       if (!it) return;
+      if (pot._hitokuibako) {
+        const ml = installPlayerHpMessageHook([], p);
+        const _potName = itemDisplayName(pot, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+        revealHitokuibakoItem(dg, pot, p, ml, { beforeName: _potName });
+        setPutMode(null);
+        endTurn(sr.current, p, ml);
+        setMsgs((prev) => [...prev.slice(-80), ...ml]);
+        sr.current = { ...sr.current };
+        setGs({ ...sr.current });
+        return;
+      }
       if (it.type === "pot") {
         setMsgs((prev) => [...prev.slice(-80), "壺の中に壺は入れられない。"]);
+        return;
+      }
+      if (pot.potEffect === "synth" && it._hitokuibako) {
+        const ml = installPlayerHpMessageHook([], p);
+        const _itName = itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+        revealHitokuibakoItem(dg, it, p, ml, { beforeName: _itName });
+        setPutMode(null);
+        endTurn(sr.current, p, ml);
+        setMsgs((prev) => [...prev.slice(-80), ...ml]);
+        sr.current = { ...sr.current };
+        setGs({ ...sr.current });
         return;
       }
       if (pot.shopPrice) {
@@ -3824,6 +3934,19 @@ export function useItemActions({
         : !!pot && p.inventory.includes(pot);
       if (!potStillAvailable || pot.type !== "pot") {
         setMsgs((prev) => [...prev.slice(-80), "その壺はもう使える場所にない。"]);
+        return;
+      }
+      if (pot._hitokuibako) {
+        const ml = installPlayerHpMessageHook([], p);
+        const _potName = itemDisplayName(pot, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+        revealHitokuibakoItem(dg, pot, p, ml, { beforeName: _potName });
+        setShowInv(false);
+        setSelIdx(null);
+        setShowDesc(null);
+        endTurn(sr.current, p, ml);
+        setMsgs((prev) => [...prev.slice(-80), ...ml]);
+        sr.current = { ...sr.current };
+        setGs({ ...sr.current });
         return;
       }
       if (pot.shopPrice != null || pot._shopId != null) {
