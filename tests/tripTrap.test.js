@@ -1,10 +1,35 @@
 import { describe, it, expect } from "vitest";
 import { fireTrapPlayer } from "../traps.js";
 import { monsterAI } from "../monsters.js";
-import { fireTrapItem, TRAPS, placeItemAt } from "../items.js";
+import { fireTrapItem, TRAPS, placeItemAt, makeArrow, makeStone } from "../items.js";
+import { shootEquippedProjectile } from "../useItemActions.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { T } from "../utils.js";
 import { isFallMsg, resolvePortraitEvent } from "../portraits.js";
+
+describe("転倒時の装備中の飛び道具", () => {
+  it.each([["矢", makeArrow], ["石", makeStone]])("%sは落ちると装備が外れ、離れた場所から使えない", (_label, makeAmmo) => {
+    const ammo = makeAmmo(6);
+    const p = makePlayer({ arrow: ammo, inventory: [ammo] });
+    const trap = { effect: "trip_trap", name: "転倒の罠", x: p.x, y: p.y, id: "tripAmmo" };
+    const dg = makeEmptyDg({ traps: [trap], rooms: [{ x: 1, y: 1, w: 10, h: 10 }] });
+    fireTrapPlayer(trap, p, dg, []);
+    expect(p.inventory).not.toContain(ammo);
+    const pile = dg.items.find(entry => entry === ammo);
+    expect(pile).toBeDefined();
+    expect(ammo.count).toBe(6);
+    p.x = pile.x + 1;
+    p.y = pile.y;
+    const messages = [];
+    shootEquippedProjectile(p, dg, 1, 0, messages, {
+      lu: () => {}, bigboxAddItem: () => {}, withPitfallBag: fn => fn(),
+    });
+    expect(ammo.count).toBe(6);
+    expect(dg.items).toContain(pile);
+    expect(messages).toEqual([]);
+    expect(p.arrow).toBeNull();
+  });
+});
 
 describe("転倒の罠 trip_trap", () => {
   it("TRAPS に転倒の罠がある", () => {

@@ -12155,6 +12155,7 @@ export function applyPlayerTrip(p, dg, ml, opts = {}) {
   for (const it of cand.slice(0, n)) {
     const idx = p.inventory.indexOf(it);
     if (idx === -1) continue;
+    unequipPlayerItem(p, it);
     p.inventory.splice(idx, 1);
     placeItemAt(dg, p.x, p.y, it, ml, ft, 0, p, p.x, p.y);
     names.push(resolveItemName(it, nameFn));
