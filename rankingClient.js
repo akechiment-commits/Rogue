@@ -74,6 +74,9 @@ export function validateSubmitPayload(body) {
       carryIn: body.carryIn === true,
       cause: String(body.cause || "").slice(0, 80),
       itemsValue: Number.isFinite(Number(body.itemsValue)) ? Math.floor(Number(body.itemsValue)) : 0,
+      clearBonus: Number.isFinite(Number(body.clearBonus)) ? Math.max(0, Math.floor(Number(body.clearBonus))) : 0,
+      depthBonus: Number.isFinite(Number(body.depthBonus)) ? Math.max(0, Math.floor(Number(body.depthBonus))) : 0,
+      maxReachedFloor: Number.isFinite(Number(body.maxReachedFloor)) ? Math.max(0, Math.floor(Number(body.maxReachedFloor))) : 0,
       gold: Number.isFinite(Number(body.gold)) ? Math.floor(Number(body.gold)) : 0,
     },
   };

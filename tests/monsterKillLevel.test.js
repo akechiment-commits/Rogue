@@ -132,6 +132,36 @@ describe("敵同士の撃破によるレベルアップ", () => {
     expect(ml.some((msg) => msg.includes("レベルアップ"))).toBe(true);
   });
 
+  it("行動中にレベルアップ改名しても死因へ冗長な前置をしない", () => {
+    /* 薬師(Lv1)の炎の薬で死因が確定した後、同じ行動で
+       ポーションメーカー(Lv2)へ改名した状況を再現する。 */
+    const thrower = makeMonsterFromBase(MONS.find((m) => m.baseKind === "potionthrower"), 1, 5, 5, { aware: true });
+    thrower.subtype = undefined;
+    thrower.atk = 999;
+    thrower.turnAttacks = 0;
+    thrower.lastPx = 6;
+    thrower.lastPy = 5;
+    const dg = makeBattlefield([thrower]);
+    dg.visible = Array.from({ length: 30 }, () => Array(60).fill(true));
+    const p = makePlayer({ x: 6, y: 5, hp: 1, maxHp: 100, deathCause: "不明の原因により" });
+    const ml = [];
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      monsterAI(thrower, dg, p, ml, {
+        onPlayerHit: () => {
+          p.deathCause = "薬師の炎の薬の飛散により";
+          thrower.name = "ポーションメーカー";
+          thrower.monLevel = 2;
+        },
+      });
+    } finally {
+      random.mockRestore();
+    }
+    expect(p.hp).toBeLessThanOrEqual(0);
+    expect(thrower.name).toBe("ポーションメーカー");
+    expect(p.deathCause).toBe("薬師の炎の薬の飛散により");
+  });
+
   it("ほっちもぺのLv3名は疑問符付き", () => {
     const base = MONS.find((m) => m.baseKind === "reflector");
     expect(base.levels[1].name).toBe("モチチモチ？");

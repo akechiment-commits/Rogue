@@ -37,6 +37,19 @@ describe("validateSubmitPayload", () => {
     expect(r.ok).toBe(true);
     expect(r.body.score).toBe(100);
     expect(r.body.playerName).toBe("テスト");
+    expect(r.body.clearBonus).toBe(0);
+    expect(r.body.depthBonus).toBe(0);
+  });
+
+  it("クリアボーナス・到達階ボーナス・最深階を保持する", () => {
+    const r = validateSubmitPayload({
+      ...base, cleared: true, survived: true,
+      score: 20100, gold: 100, itemsValue: 0, clearBonus: 10000, depthBonus: 10000, maxReachedFloor: 10,
+    });
+    expect(r.ok).toBe(true);
+    expect(r.body.clearBonus).toBe(10000);
+    expect(r.body.depthBonus).toBe(10000);
+    expect(r.body.maxReachedFloor).toBe(10);
   });
 
   it("クリアまたは死亡だけをランキング対象にする", () => {
