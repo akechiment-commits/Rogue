@@ -32,7 +32,11 @@ import {
   applyLightningToInventory,
   applyItemProtect,
   applyWaterSplash,
+  convertGreedBoxItem,
+  makeScrollTransformedItem,
+  revealHitokuibakoSynthesisMaterials,
 } from "../items.js";
+import { applyWandEffect } from "../wands.js";
 import { itemDisplayName } from "../render.js";
 import { isScrollTargetCandidate } from "../scrollTargetRules.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
@@ -488,5 +492,78 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(normal.protected).toBe(true);
     expect(normal._hitokuibako).toBeUndefined();
     expect(ml2).toHaveLength(0);
+  });
+
+  it("合成されそうになったら出現して合成は成立せず、変化・換金では出現せずそのまま変わる", () => {
+    const mimic = (item) => {
+      item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      return item;
+    };
+    const weapon = (name) => ({ type: "weapon", name, atk: 3, plus: 0 });
+
+    // 合成材料のひとくいばこは全て出現し、他の材料は消費されず残る
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const base = weapon("短剣");
+      const mat1 = mimic(weapon("短剣"));
+      const mat2 = mimic(weapon("短剣"));
+      const bb = { kind: "synthesis", name: "合成の大箱", x: 6, y: 5, capacity: 2, contents: [base, mat1, mat2] };
+      dg.bigboxes = [bb];
+      expect(revealHitokuibakoSynthesisMaterials(dg, bb, p, [])).toBe(true);
+      expect(dg.monsters.filter((m) => m.baseKind === "hitokuibako")).toHaveLength(2);
+      expect(bb.contents).toEqual([base]);
+    }
+    // 材料にひとくいばこがいなければ何も起きない
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const bb = { kind: "synthesis", name: "合成の大箱", x: 6, y: 5, capacity: 2, contents: [weapon("短剣"), weapon("短剣")] };
+      expect(revealHitokuibakoSynthesisMaterials(dg, bb, p, [])).toBe(false);
+      expect(bb.contents).toHaveLength(2);
+      expect(dg.monsters).toHaveLength(0);
+    }
+    // 変化の杖で床アイテムが変わる場合は出現せず、変化先は本物で再抽選もしない
+    {
+      const p = makePlayer({ x: 5, y: 5, depth: 20 });
+      const dg = makeEmptyDg();
+      dg.dungeonType = "advanced";
+      const item = mimic({ ...ITEMS.find((i) => i.effect === "heal"), x: 6, y: 5 });
+      dg.items.push(item);
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      applyWandEffect("transform", "item", item, 1, 0, dg, p, [], () => {});
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+      expect(dg.items).not.toContain(item);
+      expect(dg.items).toHaveLength(1);
+      expect(dg.items[0]._hitokuibako).toBeUndefined();
+      expect(maybeDisguiseGeneratedItem(dg.items[0], dg, p)).toBe(false);
+      expect(dg.items[0]._hitokuibako).toBeUndefined();
+    }
+    // 変換の巻物の変化先も本物で再抽選しない
+    {
+      const source = mimic({ ...ITEMS.find((i) => i.effect === "heal") });
+      const changed = makeScrollTransformedItem(source, {}, () => 0.5, { floor: 20 });
+      expect(changed).not.toBeNull();
+      expect(changed._hitokuibako).toBeUndefined();
+      const dg = makeEmptyDg();
+      dg.dungeonType = "advanced";
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      expect(maybeDisguiseGeneratedItem(changed, dg, makePlayer({ depth: 20 }))).toBe(false);
+      expect(changed._hitokuibako).toBeUndefined();
+    }
+    // 換金の大箱では出現せず、そのまま金貨になる
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic({ ...ITEMS.find((i) => i.effect === "heal") });
+      const bb = { kind: "greed", name: "換金の大箱", x: 6, y: 5, capacity: 3, contents: [item] };
+      dg.bigboxes = [bb];
+      const result = convertGreedBoxItem(bb, item, () => "gold-1", dg, p, []);
+      expect(result.converted).toBe(true);
+      expect(result.gold.type).toBe("gold");
+      expect(result.gold.value).toBeGreaterThan(0);
+      expect(bb.contents).toEqual([result.gold]);
+      expect(dg.monsters).toHaveLength(0);
+    }
   });
 });

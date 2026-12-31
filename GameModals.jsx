@@ -11,7 +11,7 @@ import { synchronizeFloorArrival } from "./floorArrival.js";
 import { calcShopBuyPrice, makeFreshDuplicate, makeScrollTransformedItem, ITEMS, POTS, BB_TYPES, SPELLS, SPELLBOOKS, TRAPS, WANDS, RINGS, WEAPON_ABILITIES, ARMOR_ABILITIES, itemPrice, bigboxSellBaseValue, getIdentKey, isBcInstanceType, getFavoriteFoodBase, placeItemAt, applySpellEffect, extractPotContents, scatterPotContents, potOccupancyCount, isPotStorableItem, getPotInputTargets, canTakeFromPot, canShowPotTakeAction, KATANA_T, MURAMASA_T, SILVER_AXE_T, CAT_CLAW_T, SOBURO_T, EXCALIBUR_T, GOLDEN_AXE_T, TRIELEM_SWORD_T, FLAMBERGE_T, ICESWORD_T, CHIDORI_T, ULTIMA_SWORD_T, ALLBANE_SWORD_T, IRONMASS_T, SNIPER_T, GODBANE_SWORD_T, TRIELEM_ARMOR_T, MITHRIL_ARMOR_T, STOMACH_ARMOR_T, DIVINE_SHIELD_T, GODSPARKWAND_T, GOBLIN_BAT_T, ONI_CLUB_T, ARROW_T, STONE_T, RIGHT_STONE_T, MAGIC_STONE_T, ICE_CHUNK_T, EMPTY_BOTTLE, WATER_BOTTLE, BLANK_SCROLL, MAGIC_MARKER, RAW_FOODS, COOKED_FOODS, FOOD_DESCS, FOOD_DESCRIPTIONS, gemSellPrice, moveShopkeeperHome, pickLootFromPool, getShopItemCharge, clearShopItemTags, formatSoldItemMessage, declareFloorExitTheft } from "./items.js";
 import { CHARGED_FUZZBALL_T, FAKE_GOLD_NUGGET_T, GEM_TYPES, GOLD_NUGGET_T, MAGIC_BANE_T, releaseConfinedMonstersFromPot } from "./items.js";
 import { inMagicSealRoom, sellInventoryItemsToShop, shopResaleListPrice } from "./items.js";
-import { reducePotCapacity, identifyHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, itemTextColor } from "./items.js";
+import { reducePotCapacity, identifyHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, markHitokuibakoSafe, itemTextColor } from "./items.js";
 import { MONS, MON_LEVELS, BOSSES, INTERMEDIATE_BOSSES, SPECIAL_BOSSES } from "./monsters.js";
 import { T, TI, uid, rng, refreshFOV, getShops, playerFloorTeleportDest, resolveBlessedTeleportSelection, getVisitedFloors } from "./utils.js";
 import { TILE_NAMES, TILE_RENDER, customTileImages, itemDisplayName } from "./render.js";
@@ -1639,13 +1639,14 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
     if (mode.revMsg) setMsgs((prev) => [...prev.slice(-80), mode.revMsg]);
         let _msgResult;
         /* 対象アイテムが変化・消滅する巻物では、変化の代わりにひとくいばこが出現する。
-           変化しない場合（種別不一致・既に同じ祝呪・通常複製・売却・識別）は化けたまま。
+           例外: 変換（別アイテムに変わる）と売却（お金に変わる）は出現せずそのまま変わる。
+           変化しない場合（種別不一致・既に同じ祝呪・通常複製・識別）は化けたまま。
            吸い出しは extractPotContents 側で中身を出してから判定する。 */
         let _hitokuMsgs = null;
         if (_selIt._hitokuibako) {
           let _wouldChange = false;
           if (mode.mode === 'transform_item') {
-            _wouldChange = !!makeScrollTransformedItem(_selIt, mode, Math.random, { floor: sr.current?.player?.depth });
+            _wouldChange = false;
           } else if (mode.mode === 'forge_item') {
             const _clone = { ..._selIt };
             const _before = JSON.stringify(_clone);
@@ -1693,7 +1694,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       /* ===== 変換の巻物 ===== */
       const _p_tsf = sr.current.player;
       const _newIt = makeScrollTransformedItem(_selIt, mode, Math.random, { floor: _p_tsf.depth });
-      if (_newIt) maybeDisguiseGeneratedItem(_newIt, sr.current.dungeon, _p_tsf);
+      if (_newIt) markHitokuibakoSafe(_newIt);
       if (_newIt) {
         const _rmIdx_tsf = _p_tsf.inventory.indexOf(_selIt);
         if (_rmIdx_tsf !== -1) {

@@ -10,7 +10,7 @@ import { synchronizeFloorArrival } from "./floorArrival.js";
 import { MW, MH, T, rng, uid, refreshFOV, getShops, getVisitedFloors, playerFloorTeleportDest, resolveBlessedTeleportSelection } from "./utils.js";
 import { itemDisplayName } from "./render.js";
 import {
-  makeFreshDuplicate, makeScrollTransformedItem, maybeDisguiseGeneratedItem, ITEMS, SPELLBOOKS, SPELLS, WANDS, POTS, BB_TYPES,
+  makeFreshDuplicate, makeScrollTransformedItem, maybeDisguiseGeneratedItem, markHitokuibakoSafe, ITEMS, SPELLBOOKS, SPELLS, WANDS, POTS, BB_TYPES,
   WEAPON_ABILITIES, ARMOR_ABILITIES,
   itemPrice, formatSoldItemMessage, bigboxSellBaseValue, placeItemAt, applySpellEffect, inMagicSealRoom,
   getIdentKey, isBcInstanceType, randPotCapacity, gemSellPrice,
@@ -458,13 +458,14 @@ export function useKeyHandler({
           if (identifyMode.revMsg) setMsgs((prev) => [...prev.slice(-80), identifyMode.revMsg]);
           let _msgResult;
           /* 対象アイテムが変化・消滅する巻物では、変化の代わりにひとくいばこが出現する。
-             変化しない場合（種別不一致・既に同じ祝呪・通常複製・売却・識別）は化けたまま。
+             例外: 変換（別アイテムに変わる）と売却（お金に変わる）は出現せずそのまま変わる。
+             変化しない場合（種別不一致・既に同じ祝呪・通常複製・識別）は化けたまま。
              吸い出しは extractPotContents 側で中身を出してから判定する。 */
           let _hitokuMsgs = null;
           if (_selIt._hitokuibako) {
             let _wouldChange = false;
             if (identifyMode.mode === 'transform_item') {
-              _wouldChange = !!makeScrollTransformedItem(_selIt, identifyMode, Math.random, { floor: sr.current?.player?.depth });
+              _wouldChange = false;
             } else if (identifyMode.mode === 'forge_item') {
               const _clone = { ..._selIt };
               const _before = JSON.stringify(_clone);
@@ -509,7 +510,7 @@ export function useKeyHandler({
           } else if (identifyMode.mode === 'transform_item') {
             /* ===== 変換の巻物 ===== */
             const _newIt = makeScrollTransformedItem(_selIt, identifyMode, Math.random, { floor: sr.current?.player?.depth });
-            if (_newIt) maybeDisguiseGeneratedItem(_newIt, sr.current.dungeon, _p_id);
+            if (_newIt) markHitokuibakoSafe(_newIt);
             if (_newIt) {
               unequipPlayerItem(_p_id, _selIt);
               const _rmIdx_tsf = _p_id.inventory.indexOf(_selIt);

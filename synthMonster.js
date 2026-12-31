@@ -10,6 +10,7 @@ export function ensureSynthMonsterBox(monster) {
   box.contents = Array.isArray(box.contents) ? box.contents : [];
   box.capacity = 99;
   box.internalMonsterSynthesis = true;
+  box.x = monster.x; box.y = monster.y;
   monster.synthBox = box;
   return box;
 }

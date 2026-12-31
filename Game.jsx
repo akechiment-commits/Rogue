@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -4600,6 +4600,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         sr.current?.ident,
         sr.current?.nicknames,
       );
+      /* 合成されそうになった時点で、材料のひとくいばこは全て正体を表す。
+         合成は成立せず、他の材料は消費されない。 */
+      if (revealHitokuibakoSynthesisMaterials(
+        sr.current?.dungeon, bb, sr.current?.player, ml, { nameFn: _dn },
+      )) return;
       /* 力・守り・命の指輪（異種混合OK） → 先に入れた指輪に後の+値を加算して後を消す */
       const _PLUS_RING_EFFECTS = ["power_ring", "defense_ring", "life_ring", "niebelung_ring"];
       const _plusRings = bb.contents.filter(i => i.type === "ring" && _PLUS_RING_EFFECTS.includes(i.effect));
@@ -5013,14 +5018,16 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       }
       /* 大箱の効果でアイテムが変化・消滅する場合は、変化の代わりに出現する。
          変化しない場合（対象外・既に同じ状態・最大サイズ等）は化けたまま箱に残る。
-         合成は既存経路を維持し、鑑定は判明のみ、加護は本物化する。 */
+         例外: 合成は材料時点で出現（trySynthesize）、変化・換金は出現せずそのまま変わる。
+         鑑定は判明のみ、加護は本物化する。 */
       if (item._hitokuibako && !internalMonsterSynthesis) {
         let _wouldChange = false;
         if (bb.kind === "reverse") {
           _wouldChange = !["goal", "gold", "gold_nugget", "arrow", "pot"].includes(item.type)
             && !!(item.blessed || item.cursed);
         } else if (bb.kind === "change") {
-          _wouldChange = item.type !== "goal";
+          /* 変化の場合は出現せず、そのまま別アイテムに変わる */
+          _wouldChange = false;
         } else if (bb.kind === "enhance") {
           _wouldChange = item.type === "weapon" || item.type === "armor" || item.type === "pot"
             || (item.type === "ring" && ["power_ring", "defense_ring", "life_ring", "niebelung_ring"].includes(item.effect));
@@ -5067,9 +5074,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       } else if (bb.kind === "greed") {
         const _conv = convertGreedBoxItem(bb, item, uid, dg, sr.current.player, ml,
           (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames));
-        if (_conv?.hitokuibako) {
-          /* 換金の代わりに出現済み */
-        } else if (!_conv?.converted) {
+        if (!_conv?.converted) {
           ml.push(`${_idn}には効果がなかった。`);
         } else {
           ml.push(`${_idn}が${_conv.gold.value}Gの金貨になった！`);
@@ -5095,7 +5100,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           dungeonType: dg?.dungeonType ?? sr.current?.dungeonType ?? null,
           floor: sr.current?.player?.depth,
         });
-        maybeDisguiseGeneratedItem(nit, dg, sr.current?.player);
+        /* 変化した先は本物。再抽選しない */
+        markHitokuibakoSafe(nit);
         const idx = bb.contents.indexOf(item);
         if (idx >= 0) bb.contents[idx] = nit;
         ml.push(`${_idn}が${itemDisplayName(nit, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)}に変化した！`);

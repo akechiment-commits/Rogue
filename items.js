@@ -1321,7 +1321,9 @@ export function makeScrollTransformedItem(source, mode, random = Math.random, op
   const template = pickLootFromPool(pool, "change", random) || pickLootFromPool(fallback, "change", random);
   if (!template) return null;
   const item = { ...template, id: uid() };
-  delete item._hitokuibako; delete item._hitokuRolled; delete item._hitokuVerified;
+  /* 変化した先は本物。ひとくいばこの再抽選もしない。 */
+  delete item._hitokuibako;
+  item._hitokuRolled = true; item._hitokuVerified = true;
   if (template.type === "wand") item.charges = rollGeneratedWandCharges(template);
   if (template.type === "pen") item.charges = penInitialCharges(template, random);
   if (template.type === "arrow") item.count = template.count ?? 1;
@@ -2092,9 +2094,7 @@ export function detonateNitroBox(bb, dg, p, ml, luFn, nameFn = null, center = nu
 export function convertGreedBoxItem(bb, item, uidFn = uid, dg = null, p = null, ml = null, nameFn = null) {
   if (!bb || !item || item.type === "goal") return null;
   if (item.type === "gold") return { converted: false, gold: item };
-  if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x: bb.x, y: bb.y, container: bb, nameFn })) {
-    return { converted: false, hitokuibako: true };
-  }
+  /* お金に変わる場合はひとくいばこでも出現せず、そのまま金貨になる。 */
   const goldValue = Math.max(1, itemPrice(item));
   const gold = { name: "金貨", type: "gold", value: goldValue, tile: 22, id: uidFn() };
   const idx = bb.contents?.indexOf(item) ?? -1;
@@ -9738,6 +9738,24 @@ export function revealHitokuibakoOnItemChange(dg, item, p, ml = null, opts = {})
     return "identified";
   }
   return revealHitokuibakoItem(dg, item, p, ml, { ...opts, beforeName }) ? "spawned" : "identified";
+}
+
+/**
+ * 合成の材料・土台として使われそうになった時点で、容器の中の
+ * ひとくいばこを全て正体を表して出現させる（原作準拠）。
+ * 出現場所が無ければ正体判明して容器に残る。1体でもいたら
+ * 合成は成立させないため、呼び出し側は true で合成を中止すること。
+ * 他の材料は消費されず容器に残る。
+ */
+export function revealHitokuibakoSynthesisMaterials(dg, container, p, ml = null, opts = {}) {
+  const mimics = [...(container?.contents || [])].filter((i) => i?._hitokuibako);
+  if (mimics.length === 0) return false;
+  for (const item of mimics) {
+    revealHitokuibakoOnItemChange(dg, item, p, ml, {
+      x: container.x, y: container.y, container, ...opts,
+    });
+  }
+  return true;
 }
 
 /**

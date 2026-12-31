@@ -16,7 +16,7 @@ import {
   pickLootFromPool, makeChangeBoxItem, makeIceChunk, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, getFixtureItemDeps,
   setWandBreakEffectHandler, addPitfallBagEntry, reducePotCapacity, releaseConfinedMonstersFromPot, isItemProtected,
   revealAllFloorTraps, maybeDisguiseGeneratedItem,
-  revealHitokuibakoOnItemChange, identifyHitokuibakoItem,
+  revealHitokuibakoOnItemChange, identifyHitokuibakoItem, markHitokuibakoSafe,
 } from "./items.js";
 import { fireTrapPlayer } from './traps.js';
 import { bbAllowedInDungeon } from './dungeonContent.js';
@@ -322,7 +322,8 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
     } else if (eff === "ice_wand") {
       _wouldChange = !_prot && target.type === "potion";
     } else if (eff === "transform") {
-      _wouldChange = target.type !== "goal";
+      /* 変化の場合は出現せず、そのまま別アイテムに変わる */
+      _wouldChange = false;
     } else if (eff === "soften" || eff === "dig") {
       _wouldChange = !_prot;
     } else if (eff === "bless_wand" || eff === "curse_wand") {
@@ -1080,7 +1081,8 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         removeFloorItem(dg, target);
         chargeShopItem(target, dg, ml, p);
         const ni = { ...nt, id: uid(), x: ox, y: oy };
-        maybeDisguiseGeneratedItem(ni, dg, p);
+        /* 変化した先は本物。再抽選しない */
+        markHitokuibakoSafe(ni);
         dg.items.push(ni);
         ml.push(`${_dname_item(target)}は${resolveItemName(ni, nameFn)}に変化した！`);
         break;
