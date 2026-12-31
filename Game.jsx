@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, markCarryInItemKnown, isUnverifiedHitokuItem,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -934,9 +934,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     }
     /* 持ち込み装備を優先して自動装備。装備品がなければ短剣・革の鎧を補給する。 */
     grantDungeonStarterGear(p);
-    const _markHitokuRolled = (it) => { if (!it) return; it._hitokuRolled = true; (it.contents || []).forEach(_markHitokuRolled); };
-    p.inventory.forEach(_markHitokuRolled);
-    [p.weapon, p.armor, p.arrow, ...(p.rings || [])].forEach(_markHitokuRolled);
+    p.inventory.forEach(markCarryInItemKnown);
+    [p.weapon, p.armor, p.arrow, ...(p.rings || [])].forEach(markCarryInItemKnown);
     /* 持ち込み品・補給装備も、この冒険で手に入った個体として記録する。 */
     p.inventory.forEach(trackItem);
     refreshFOV(d, p);

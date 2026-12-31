@@ -40,8 +40,16 @@ import {
   makeGoldNugget,
   makeFreshDuplicate,
   makeGachaPrize,
+  resolveItemName,
+  dropProjectileAtFeetByGravity,
+  doExplosion,
+  unidentSingleItem,
+  unidentPlayerItems,
+  markCarryInItemKnown,
+  grantDungeonStarterGear,
 } from "../items.js";
-import { applyWandEffect } from "../wands.js";
+import { fireTrapPlayer } from "../traps.js";
+import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
 import { itemDisplayName } from "../render.js";
 import { isScrollTargetCandidate } from "../scrollTargetRules.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
@@ -674,6 +682,236 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(hitRes.consumed).toBe(true);
     expect(targetMon.hp).toBe(30);
     expect(dg5.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+  });
+
+  it("金塊・偽物の金塊に化けたひとくいばこも識別後はひとくいばこ名で表示される", () => {
+    for (const isFake of [false, true]) {
+      const nugget = makeGoldNugget(isFake);
+      nugget._hitokuibako = { baseKind: "hitokuibako", monLevel: isFake ? 2 : 1, name: isFake ? "ミミック" : "ひとくいばこ", identified: false };
+      identifyHitokuibakoItem(nugget, "金塊");
+      const expected = isFake ? "ミミック" : "ひとくいばこ";
+      expect(itemDisplayName(nugget, {}, new Set(), {})).toBe(expected);
+      expect(resolveItemName(nugget)).toBe(expected);
+    }
+  });
+
+  it("薬に化けたひとくいばこは壁・射程端・ガチャ・重力足元・炎で割れる際に薬効を出さず出現する", () => {
+    const makeHealMimic = (id) => {
+      const pot = { ...ITEMS.find((i) => i.effect === "heal"), id, value: 40 };
+      pot._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      return pot;
+    };
+
+    // 射程端（空床）で割れる
+    {
+      const p = makePlayer({ x: 2, y: 5, hp: 10, maxHp: 100 });
+      const dg = makeEmptyDg();
+      const potion = makeHealMimic("pot-end");
+      const res = throwItemAlongLine(p, dg, potion, 1, 0, 3, [], p, () => {}, { hitChance: 1 });
+      expect(res.consumed).toBe(true);
+      expect(res.splash).toBeFalsy();
+      expect(p.hp).toBe(10);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // 壁に当たって割れる
+    {
+      const p = makePlayer({ x: 2, y: 5, hp: 10, maxHp: 100 });
+      const dg = makeEmptyDg();
+      dg.map[5][5] = T.WALL;
+      const potion = makeHealMimic("pot-wall");
+      const res = throwItemAlongLine(p, dg, potion, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+      expect(res.consumed).toBe(true);
+      expect(res.splash).toBeFalsy();
+      expect(p.hp).toBe(10);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // ガチャマシーンに当たって割れる
+    {
+      const p = makePlayer({ x: 2, y: 5, hp: 10, maxHp: 100 });
+      const dg = makeEmptyDg({ gachaMachines: [{ id: "g-1", x: 5, y: 5, rank: "C" }] });
+      const potion = makeHealMimic("pot-gacha");
+      const res = throwItemAlongLine(p, dg, potion, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+      expect(res.consumed).toBe(true);
+      expect(res.splash).toBeFalsy();
+      expect(p.hp).toBe(10);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // 重力の魔方陣で足元に落ちて割れる
+    {
+      const p = makePlayer({ x: 5, y: 5, hp: 10, maxHp: 100 });
+      const dg = makeEmptyDg();
+      const potion = makeHealMimic("pot-gravity");
+      const res = dropProjectileAtFeetByGravity(p, dg, potion, [], p, () => {});
+      expect(res.consumed).toBe(true);
+      expect(res.splash).toBeFalsy();
+      expect(p.hp).toBe(10);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // 床の薬が爆発（炎）で割れる
+    {
+      const p = makePlayer({ x: 2, y: 2, hp: 10, maxHp: 100 });
+      const dg = makeEmptyDg();
+      const potion = { ...makeHealMimic("pot-fire"), x: 6, y: 5 };
+      dg.items.push(potion);
+      doExplosion(6, 5, dg, p, [], () => {});
+      expect(dg.items).not.toContain(potion);
+      expect(p.hp).toBe(10);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+  });
+
+  it("未識別の罠・物知りの杖で判明済みひとくいばこは巻物同様に未識別に戻り、偽装先の識別キーを消さない", () => {
+    // 床アイテム（矢に化けた判明済みひとくいばこ）で未識別の罠を起動
+    {
+      const p = makePlayer({ x: 1, y: 1 });
+      const arrow = makeArrow(3);
+      arrow._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: true };
+      arrow.fullIdent = true;
+      arrow.bcKnown = true;
+      const trap = { effect: "unident_trap", name: "未識別の罠", x: 5, y: 5, id: "ut-1" };
+      const dg = makeEmptyDg({ traps: [trap] });
+      const ident = new Set(["p:heal"]);
+      const ml = [];
+      fireTrapItem(trap, arrow, dg, 5, 5, ml, new Set(), p, (it) => itemDisplayName(it, {}, ident, {}), null, ident);
+      expect(arrow._hitokuibako.identified).toBe(false);
+      expect(arrow.fullIdent).toBe(false);
+      expect(arrow.bcKnown).toBe(false);
+      expect(ml.join("")).toContain("ひとくいばこが未識別になった");
+    }
+
+    // 判明済みひとくいばこ（回復薬に偽装）をプレイヤーが踏む罠で未識別に戻しても p:heal は消えない
+    {
+      const mimic = { ...ITEMS.find((i) => i.effect === "heal"), id: "id-mimic", fullIdent: true, bcKnown: true };
+      mimic._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: true };
+      const p = makePlayer({ x: 5, y: 5, inventory: [mimic] });
+      const ident = new Set(["p:heal"]);
+      const dg = makeEmptyDg();
+      const trap = { effect: "unident_trap", name: "未識別の罠", x: 5, y: 5, id: "ut-2" };
+      const ml = [];
+      fireTrapPlayer(trap, p, dg, ml, null, null, { ident });
+      expect(mimic._hitokuibako.identified).toBe(false);
+      expect(mimic.fullIdent).toBe(false);
+      expect(mimic.bcKnown).toBe(false);
+      expect(ident.has("p:heal")).toBe(true);
+      expect(ml.join("")).toContain("ひとくいばこのことがわからなくなった");
+    }
+
+    // 未判明ひとくいばこ（識別済みの回復薬に偽装）は unidentPlayerItems や呪い物知り候補に入らない
+    {
+      const hiddenMimic = { ...ITEMS.find((i) => i.effect === "heal"), id: "hid-mimic", fullIdent: true, bcKnown: true };
+      hiddenMimic._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      const ident = new Set(["p:heal"]);
+      const p = makePlayer({ x: 5, y: 5, inventory: [hiddenMimic] });
+      expect(unidentSingleItem(hiddenMimic, ident)).toBe(false);
+      expect(unidentPlayerItems(p, ident).count).toBe(0);
+      expect(ident.has("p:heal")).toBe(true);
+      expect(takeRandomSageInventoryItems([hiddenMimic], ident, { cursed: true, count: 1 })).toEqual([]);
+      expect(takeRandomSageInventoryItems([hiddenMimic], ident, { cursed: false, count: 1 })).toEqual([hiddenMimic]);
+    }
+  });
+
+  it("出現マス探索は石像・聖域を避け、水の上は弾き出し、逃げ場がなければ溺死する", () => {
+    // 石像・聖域の上には出現しない
+    {
+      const p = makePlayer({ x: 10, y: 10, actionTime: 0 });
+      const dg = makeEmptyDg({
+        statues: [{ id: "st-1", x: 10, y: 9 }],
+        pentacles: [{ id: "pc-1", kind: "sanctuary", x: 9, y: 10, name: "聖域の魔方陣" }],
+      });
+      const item = { ...ITEMS.find((i) => i.effect === "heal"), id: "avoid-blocked" };
+      item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      p.inventory.push(item);
+      const mon = revealHitokuibakoItem(dg, item, p, [], { x: 10, y: 9, beforeName: "青い薬" });
+      expect(mon).toBeDefined();
+      expect(!(mon.x === 10 && mon.y === 9)).toBe(true);
+      expect(!(mon.x === 9 && mon.y === 10)).toBe(true);
+    }
+
+    // 水の上に出現しても周囲に陸地があれば弾き出されて生存する
+    {
+      const p = makePlayer({ x: 10, y: 10, actionTime: 0 });
+      const dg = makeEmptyDg();
+      dg.map[10][11] = T.WATER;
+      const item = { ...ITEMS.find((i) => i.effect === "heal"), id: "water-eject" };
+      item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      p.inventory.push(item);
+      const ml = [];
+      const mon = revealHitokuibakoItem(dg, item, p, ml, { x: 11, y: 10, beforeName: "青い薬" });
+      expect(mon).toBeDefined();
+      expect(dg.monsters).toContain(mon);
+      expect(dg.map[mon.y][mon.x]).not.toBe(T.WATER);
+      expect(ml.join("")).toContain("水から弾き出された");
+    }
+
+    // 水と壁だけに囲まれて弾き出す場所がなければ溺死する（アイテムは戻らない）
+    {
+      const p = makePlayer({ x: 10, y: 10, actionTime: 0, exp: 0 });
+      const dg = makeEmptyDg();
+      for (let y = 8; y <= 12; y++) {
+        for (let x = 8; x <= 12; x++) {
+          dg.map[y][x] = T.WALL;
+        }
+      }
+      dg.map[10][10] = T.FLOOR;
+      dg.map[10][11] = T.WATER;
+      const item = { ...ITEMS.find((i) => i.effect === "heal"), id: "water-drown" };
+      item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      p.inventory.push(item);
+      const ml = [];
+      const mon = revealHitokuibakoItem(dg, item, p, ml, { x: 11, y: 10, beforeName: "青い薬" });
+      expect(mon).toBeDefined();
+      expect(p.inventory).not.toContain(item);
+      expect(dg.monsters).not.toContain(mon);
+      expect(ml.join("")).toContain("水没した");
+    }
+  });
+
+  it("拠点持ち込み品と初期装備はすべて白文字になり擬態抽選対象外になる", () => {
+    const carried = [
+      { ...ITEMS.find((i) => i.effect === "heal"), id: "ci-pot" },
+      { ...ITEMS.find((i) => i.type === "scroll" && i.effect !== "blank"), id: "ci-scr" },
+      { type: "weapon", name: "短剣", atk: 3, id: "ci-wep" },
+      { type: "armor", name: "革の鎧", def: 2, id: "ci-arm" },
+      { type: "food", name: "パン", value: 30, id: "ci-food" },
+      makeGoldNugget(false),
+      makeArrow(5),
+      { ...EMPTY_BOTTLE, id: "ci-bot" },
+      { type: "marker", name: "魔法の筆", charges: 2, id: "ci-mk" },
+      { type: "gem", name: "ルビー", id: "ci-gem" },
+    ];
+    const pot = {
+      ...POTS.find((x) => x.potEffect === "preservation"),
+      id: "ci-container",
+      capacity: 3,
+      contents: [makeArrow(2), { ...ITEMS.find((i) => i.effect === "heal"), id: "ci-inner" }],
+    };
+    carried.push(pot);
+
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    for (const it of carried) {
+      markCarryInItemKnown(it);
+      expect(itemTextColor(it, new Set())).toBe("#ccc");
+      expect(isWhiteTextItem(it, new Set())).toBe(true);
+      expect(maybeDisguiseAsHitokuibako(it, 44, "legend", 1)).toBe(false);
+    }
+    for (const inner of pot.contents) {
+      expect(itemTextColor(inner, new Set())).toBe("#ccc");
+      expect(isWhiteTextItem(inner, new Set())).toBe(true);
+      expect(maybeDisguiseAsHitokuibako(inner, 44, "legend", 1)).toBe(false);
+    }
+
+    const p = makePlayer({ inventory: [] });
+    grantDungeonStarterGear(p);
+    expect(itemTextColor(p.weapon, new Set())).toBe("#ccc");
+    expect(itemTextColor(p.armor, new Set())).toBe("#ccc");
+
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain("p.inventory.forEach(markCarryInItemKnown);");
+    expect(gameSrc).toContain("_markResumeHitokuRolled");
   });
 });
 

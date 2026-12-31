@@ -2941,6 +2941,9 @@ export function takeRandomSageInventoryItems(inventory, identSet, opts = {}) {
   const { cursed = false, count = 1 } = opts;
   const cand = (inventory || []).filter((item) => {
     if (item.type === "gold" || item.type === "goal") return false;
+    if (item._hitokuibako) {
+      return cursed ? !!item._hitokuibako.identified : !item._hitokuibako.identified;
+    }
     if (cursed) {
       const key = getIdentKey(item);
       return (key && identSet?.has?.(key)) || item.fullIdent || item.bcKnown;
@@ -2969,10 +2972,21 @@ function _applySageBreakEffect(kind, target, dg, p, ml, sageContext = {}) {
     const _before = resolveItemName(target, nameFn);
     const _key = getIdentKey(target);
     if (_isCursed) {
+      if (target._hitokuibako) {
+        if (!target._hitokuibako.identified) {
+          ml.push(`${_before}には効果がなかった。`);
+          return;
+        }
+        const _wasHitokuName = target._hitokuibako.name || "ひとくいばこ";
+        target._hitokuibako.identified = false;
+        target.fullIdent = false;
+        target.bcKnown = false;
+        ml.push(`${_wasHitokuName}が未識別に戻った！【呪】`);
+        return;
+      }
       if (_key) identSet?.delete?.(_key);
       target.fullIdent = false;
       target.bcKnown = false;
-      if (target._hitokuibako) target._hitokuibako.identified = false;
       ml.push(`${_before}が未識別に戻った！【呪】`);
     } else if (target._hitokuibako) {
       const _wasIdentified = !!target._hitokuibako.identified;

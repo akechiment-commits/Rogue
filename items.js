@@ -363,6 +363,9 @@ export function resolveItemName(it, nameFn = null) {
   if (typeof globalThis !== "undefined" && typeof globalThis.__rogueItemNameFn === "function") {
     try { return globalThis.__rogueItemNameFn(it); } catch (_) { /* fall through */ }
   }
+  if (it?._hitokuibako?.identified) {
+    return it._hitokuibako.name || "ひとくいばこ";
+  }
   if (it.type === "gold_nugget") {
     return it.fullIdent || it.bcKnown ? (it.isFake ? "偽物の金塊" : "金塊") : "金塊";
   }
@@ -2219,7 +2222,11 @@ function applySpiceDarknessSplash(pot, dg, px, py, p, ml, nameFn = null) {
 export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, context = {}) {
   const _pn = resolveItemName(pot, nameFn);
   if (pot?._hitokuibako) {
-    revealHitokuibakoItem(dg, pot, p, ml, { x: px, y: py, beforeName: _pn });
+    if (!revealHitokuibakoItem(dg, pot, p, ml, { x: px, y: py, beforeName: _pn, luFn })) {
+      if (!dg.items?.includes(pot) && !p?.inventory?.includes(pot)) {
+        placeItemAt(dg, px, py, pot, ml, new Set(), 0, p);
+      }
+    }
     return;
   }
   const occupied = potOccupancyCount(pot);
@@ -2700,6 +2707,7 @@ function fireBreakFloorPotion(item, x, y, dg, p, ml, luFn, nameFn = null, killer
     ml.push(`薬「${resolveItemName(item, nameFn)}」は加護の力で炎から守られた！`);
     return false;
   }
+  if (item._hitokuibako && revealHitokuibakoOnItemChange(dg, item, p, ml, { x, y, nameFn, luFn })) return true;
   if (item.shopPrice) chargeShopItem(item, dg, ml, p);
   removeFloorItem(dg, item);
   ml.push(`薬「${resolveItemName(item, nameFn)}」が炎で割れた！`);
@@ -3968,7 +3976,15 @@ export function applyUnequipTrapToMonster(m, ml) {
 
 /** 単一アイテムを未識別にする（種別キーを外し、祝呪既知も落とす） */
 export function unidentSingleItem(it, identSet = null) {
-  if (!it || it.type === "goal" || it.type === "misc" || it.type === "gold" || it.type === "arrow") return false;
+  if (!it || it.type === "goal" || it.type === "misc" || it.type === "gold") return false;
+  if (it._hitokuibako) {
+    if (!it._hitokuibako.identified) return false;
+    it._hitokuibako.identified = false;
+    it.fullIdent = false;
+    it.bcKnown = false;
+    return true;
+  }
+  if (it.type === "arrow") return false;
   let changed = false;
   const k = getIdentKey(it);
   if (k && identSet?.has?.(k)) {
@@ -4005,7 +4021,12 @@ export function unidentPlayerItems(p, identSet) {
   for (const it of list) {
     if (!it || seen.has(it)) continue;
     seen.add(it);
-    if (it.type === "gold" || it.type === "arrow" || it.type === "goal" || it.type === "misc") continue;
+    if (it.type === "gold" || it.type === "goal" || it.type === "misc") continue;
+    if (it._hitokuibako) {
+      if (it._hitokuibako.identified) candidates.push(it);
+      continue;
+    }
+    if (it.type === "arrow") continue;
     const k = getIdentKey(it);
     const knownKey = !!(k && identSet?.has?.(k));
     const knownFlags = itemBcKnown(it);
@@ -4013,8 +4034,9 @@ export function unidentPlayerItems(p, identSet) {
   }
   if (candidates.length === 0) return { count: 0 };
   const it = candidates[rng(0, candidates.length - 1)];
+  const wasHitokuibakoName = it._hitokuibako ? (it._hitokuibako.name || "ひとくいばこ") : null;
   unidentSingleItem(it, identSet);
-  return { count: 1, item: it };
+  return { count: 1, item: it, wasHitokuibakoName };
 }
 
 /**
@@ -4891,8 +4913,11 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
       }
       /* 落ちてきた／作動させたアイテム自体を未識別に */
       const _idSet = identSet || getTrapIdentSet();
+      const _beforeHitokuName = item?._hitokuibako?.identified
+        ? (item._hitokuibako.name || "ひとくいばこ")
+        : null;
       if (item && item.type !== "misc" && unidentSingleItem(item, _idSet)) {
-        const _unNm = resolveItemName(item, nameFn);
+        const _unNm = _beforeHitokuName || resolveItemName(item, nameFn);
         ml.push(`${_unNm}が未識別になった！`);
       } else if (!item || item.type === "misc") {
         /* 重力などでアイテム以外が作動 → 何もしない（敵混乱は上） */
@@ -8802,6 +8827,12 @@ export function dropProjectileAtFeetByGravity(shooter, dg, item, ml, p, luFn = n
     if (triggerThrownItemLandingTrap(dg, gx, gy, item, p, ml, { nameFn, luFn, bbFn, killerMon, sourceIsPlayer })) {
       return { x: gx, y: gy, consumed: true };
     }
+    if (item._hitokuibako) {
+      if (!revealHitokuibakoItem(dg, item, p, ml, { x: gx, y: gy, beforeName: itemLabel, luFn })) {
+        placeItemAt(dg, gx, gy, item, ml, new Set(), 0, p);
+      }
+      return { x: gx, y: gy, consumed: true };
+    }
     if (item.effect === "water") applyWaterSplash(dg, gx, gy, !!item.blessed, !!item.cursed, ml, p, luFn, nameFn);
     else splashPotion(dg, gx, gy, item.effect, item.value || 0, p, ml, luFn, !!item.blessed, !!item.cursed, nameFn, { killerMon, sourceIsPlayer });
     return { x: gx, y: gy, consumed: true, splash: true };
@@ -8810,11 +8841,23 @@ export function dropProjectileAtFeetByGravity(shooter, dg, item, ml, p, luFn = n
     if (triggerThrownItemLandingTrap(dg, gx, gy, item, p, ml, { nameFn, luFn, bbFn, killerMon, sourceIsPlayer })) {
       return { x: gx, y: gy, consumed: true };
     }
+    if (item._hitokuibako) {
+      if (!revealHitokuibakoItem(dg, item, p, ml, { x: gx, y: gy, beforeName: itemLabel, luFn })) {
+        placeItemAt(dg, gx, gy, item, ml, new Set(), 0, p);
+      }
+      return { x: gx, y: gy, consumed: true };
+    }
     scatterPotContents(item, dg, gx, gy, p, ml, luFn, nameFn, { killerMon, sourceIsPlayer });
     return { x: gx, y: gy, consumed: true };
   }
   if (item.type === "bottle") {
     if (triggerThrownItemLandingTrap(dg, gx, gy, item, p, ml, { nameFn, luFn, bbFn, killerMon, sourceIsPlayer })) {
+      return { x: gx, y: gy, consumed: true };
+    }
+    if (item._hitokuibako) {
+      if (!revealHitokuibakoItem(dg, item, p, ml, { x: gx, y: gy, beforeName: itemLabel, luFn })) {
+        placeItemAt(dg, gx, gy, item, ml, new Set(), 0, p);
+      }
       return { x: gx, y: gy, consumed: true };
     }
     ml.push(`${itemLabel}は足元で割れた！`);
@@ -9142,9 +9185,15 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
   /* 薬瓶・壺は外れても着地点で割れる。他の外れた投擲物は破損・爆発せず落とす。
      貫通中に別の対象へ命中した場合は、その着弾処理を優先する。 */
   if (res.swallowed) return res;
-  if (item?._hitokuibako && (res._hitokuibakoHit || res.hitStatue)) {
+  const _breaksHitokuibako = !!item?._hitokuibako && (
+    res._hitokuibakoHit ||
+    res.hitStatue ||
+    res.gacha ||
+    (_isPotion && !res.spring && !res.bigbox)
+  );
+  if (_breaksHitokuibako) {
     res.consumed = true;
-    if (!revealHitokuibakoItem(dg, item, p, ml, { x: res.x, y: res.y, beforeName: _itemName })) {
+    if (!revealHitokuibakoItem(dg, item, p, ml, { x: res.x, y: res.y, beforeName: _itemName, luFn })) {
       placeItemAt(dg, res.x, res.y, item, ml, new Set(), 0, p);
     }
     return res;
@@ -9552,11 +9601,11 @@ export function itemTextColor(item, ident = null) {
   const key = getIdentKey(item);
   const unidentified = item.type === "gold_nugget"
     ? !item.fullIdent && !item.bcKnown
-    : !!(key && ident && !ident.has(key));
+    : !!(key && ident && !ident.has(key) && !item.fullIdent);
   if (unidentified) return "#ff8";
   const bcUnknown = isBcInstanceType(item)
     ? !item.fullIdent && !item.bcKnown
-    : !!(key && ident?.has(key) && !item.fullIdent && !item.bcKnown);
+    : !!(key && (ident?.has(key) || item.fullIdent) && !item.fullIdent && !item.bcKnown);
   if (bcUnknown) return "#6d6";
   if (item.blessed && item.bcKnown) return "#ffd060";
   if (item.cursed && item.bcKnown) return "#cc88ff";
@@ -9576,6 +9625,19 @@ export function markHitokuibakoSafe(item) {
   item._hitokuRolled = true;
   if (!item._hitokuibako) item._hitokuVerified = true;
   (item.contents || []).forEach(markHitokuibakoSafe);
+  return item;
+}
+
+/** 拠点持ち込み品・初期装備を完全判明＆擬態確認済み（白文字）にする */
+export function markCarryInItemKnown(item) {
+  if (!item) return item;
+  item._hitokuRolled = true;
+  if (!item._hitokuibako) {
+    item._hitokuVerified = true;
+    item.fullIdent = true;
+    item.bcKnown = true;
+  }
+  (item.contents || []).forEach(markCarryInItemKnown);
   return item;
 }
 
@@ -9661,20 +9723,30 @@ export function identifyHitokuibakoItem(item, beforeName = null) {
 }
 
 function findHitokuibakoSpawnCell(dg, startX, startY, p) {
-  const canPlace = (x, y) => {
+  const isWaterCell = (x, y) => dg.map?.[y]?.[x] === T.WATER;
+  const canPlace = (x, y, allowWater = false) => {
     if (x < 0 || x >= MW || y < 0 || y >= MH) return false;
     const t = dg.map?.[y]?.[x];
-    if (t === T.WALL || t === T.BWALL || t === T.WATER) return false;
+    if (t === T.WALL || t === T.BWALL) return false;
+    if (!allowWater && isWaterCell(x, y)) return false;
     if (p && p.x === x && p.y === y) return false;
     if (monsterAt(dg, x, y)) return false;
+    if (statueAt(dg, x, y)) return false;
+    if (dg.springs?.some((s) => s.x === x && s.y === y)) return false;
+    if (!inMagicSealRoom(x, y, dg) &&
+        dg.pentacles?.some((pc) => pc.kind === "sanctuary" && pc.x === x && pc.y === y)) {
+      return false;
+    }
     return true;
   };
-  if (canPlace(startX, startY)) return { x: startX, y: startY };
+  if (canPlace(startX, startY, true)) return { x: startX, y: startY };
   for (let r = 1; r <= 4; r++) {
-    for (let dy = -r; dy <= r; dy++) {
-      for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        if (canPlace(startX + dx, startY + dy)) return { x: startX + dx, y: startY + dy };
+    for (const allowWater of [false, true]) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          if (canPlace(startX + dx, startY + dy, allowWater)) return { x: startX + dx, y: startY + dy };
+        }
       }
     }
   }
@@ -9736,6 +9808,7 @@ export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
   dg.monsters.push(mon);
   const label = opts.beforeName ? `${opts.beforeName}は${mon.name}だった！` : `${mon.name}が正体を現した！`;
   ml?.push(label);
+  drownMonsterIfNeeded(mon, dg, p, ml, opts.luFn || null);
   /* 壺に化けていた場合は中身が散らばる（中身のひとくいばこも出現する） */
   if (item.type === "pot" && item.contents?.length) {
     const _contents = [...item.contents];
@@ -12710,7 +12783,7 @@ export function grantDungeonStarterGear(player, { uidFn = uid, catalog = ITEMS }
     if (player.inventory.length >= maxInv) return null;
     const tmpl = catalog.find((i) => i.name === name);
     if (!tmpl) return null;
-    const it = { ...tmpl, id: uidFn(), plus: 0, fullIdent: true, bcKnown: true };
+    const it = { ...tmpl, id: uidFn(), plus: 0, fullIdent: true, bcKnown: true, _hitokuRolled: true, _hitokuVerified: true };
     delete it.blessed;
     delete it.cursed;
     trackItem(it);

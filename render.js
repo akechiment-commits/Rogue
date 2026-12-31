@@ -580,11 +580,11 @@ export function itemDisplayName(it, fakeNames, ident, nicknames) {
   if (it?.type === "gold") {
     return it.value ? `${it.value}枚の金貨` : (it.name || "金貨");
   }
-  if (it?.type === "gold_nugget") {
-    return it.fullIdent || it.bcKnown ? (it.isFake ? "偽物の金塊" : "金塊") : "金塊";
-  }
   if (it?._hitokuibako?.identified) {
     return it._hitokuibako.name || "ひとくいばこ";
+  }
+  if (it?.type === "gold_nugget") {
+    return it.fullIdent || it.bcKnown ? (it.isFake ? "偽物の金塊" : "金塊") : "金塊";
   }
   const key = getIdentKey(it);
   if (!key) return it.name;

@@ -268,7 +268,7 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
     case "unident_trap": {
       const _ur = unidentPlayerItems(p, identSet);
       if (_ur.count > 0 && _ur.item) {
-        const _nm = resolveItemName(_ur.item, nameFn);
+        const _nm = _ur.wasHitokuibakoName || resolveItemName(_ur.item, nameFn);
         ml.push(`${trap.name}が発動！${_nm}のことがわからなくなった…`);
       } else {
         ml.push(`${trap.name}が発動！特に思い浮かぶものがなかった。`);
