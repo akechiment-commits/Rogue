@@ -1,4 +1,4 @@
-import { getIdentKey } from "./items.js";
+import { getIdentKey, isUnverifiedHitokuItem } from "./items.js";
 
 const PLUS_RING_EFFECTS = new Set(["power_ring", "defense_ring", "life_ring", "niebelung_ring"]);
 const BC_ONLY_TYPES = new Set(["weapon", "armor", "food", "gold_nugget"]);
@@ -32,6 +32,7 @@ export function isScrollTargetCandidate(mode, item, index, ident = new Set()) {
       if (mode.showAll) return true;
       if (item._hitokuibako) return !item._hitokuibako.identified;
       if (BC_ONLY_TYPES.has(item.type)) return !item.fullIdent && !item.bcKnown;
+      if (isUnverifiedHitokuItem(item)) return true;
       const key = getIdentKey(item);
       return !!key && (!ident.has(key) || (!item.fullIdent && !item.bcKnown));
     }

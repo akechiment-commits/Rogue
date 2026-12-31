@@ -1247,7 +1247,7 @@ export function makeFreshDuplicate(source) {
   const template = catalog.find(item => item.type === source.type && item.name === source.name);
   const copy = { ...structuredClone(template || source), id: uid() };
   for (const key of ["blessed", "cursed", "bcKnown", "fullIdent", "plus", "protected", "_encyclopediaTracked",
-    "shopPrice", "_shopId", "_shopCharge", "_origCharges", "_origCount", "x", "y", "wallEmbedded", "_hitokuibako", "_hitokuRolled"]) delete copy[key];
+    "shopPrice", "_shopId", "_shopCharge", "_origCharges", "_origCount", "x", "y", "wallEmbedded", "_hitokuibako", "_hitokuRolled", "_hitokuVerified"]) delete copy[key];
   if (template?.abilities) copy.abilities = [...template.abilities];
   else delete copy.abilities;
   if (!template) delete copy.ability;
@@ -1285,7 +1285,7 @@ export function makeScrollTransformedItem(source, mode, random = Math.random, op
   const template = pickLootFromPool(pool, "change", random) || pickLootFromPool(fallback, "change", random);
   if (!template) return null;
   const item = { ...template, id: uid() };
-  delete item._hitokuibako; delete item._hitokuRolled;
+  delete item._hitokuibako; delete item._hitokuRolled; delete item._hitokuVerified;
   if (template.type === "wand") item.charges = rollGeneratedWandCharges(template);
   if (template.type === "pen") item.charges = penInitialCharges(template, random);
   if (template.type === "arrow") item.count = template.count ?? 1;
@@ -4988,6 +4988,10 @@ export function makeBasicArrowUnit(stack) {
   if (!stack || stack.type !== "arrow") return makeArrow(1);
   const copyDiscoveryMark = (unit) => {
     if (stack._encyclopediaTracked) unit._encyclopediaTracked = true;
+    if (stack._hitokuRolled) unit._hitokuRolled = true;
+    if (stack._hitokuVerified) unit._hitokuVerified = true;
+    if (stack.fullIdent) unit.fullIdent = true;
+    if (stack.bcKnown) unit.bcKnown = true;
     return unit;
   };
   if (stack.specialProjectile === "torpedo") return copyDiscoveryMark(makeTorpedo(1));
@@ -5307,7 +5311,7 @@ export function absorbProjectileIntoMonster(monster, item, dg, p, ml, luFn, opts
   return false;
 }
 
-function finalizePickedStack(sourceItem, changedStacks) {
+function finalizePickedStack(sourceItem, changedStacks, mergedIntoExisting = false) {
   if (!sourceItem) return;
   /* 拾得に成功した時点でだけ発見回数を確定する。 */
   trackItem(sourceItem);
@@ -5317,6 +5321,21 @@ function finalizePickedStack(sourceItem, changedStacks) {
       if (target) target._encyclopediaTracked = true;
     }
   }
+  /* ひとくいばこは束に統合しない。統合できた時点で、拾った個体も
+     統合先の束もひとくいばこでないことが確定する（白文字化）。 */
+  if (mergedIntoExisting && !sourceItem._hitokuibako) {
+    for (const target of changedStacks) verifyHitokuibakoSafe(target);
+  }
+}
+
+/* 拾得で新しく作る束へ、床の個体の確認状態を引き継ぐ（再抽選・色戻り防止） */
+function inheritStackHitokuState(added, sourceItem) {
+  if (!added || !sourceItem) return added;
+  if (sourceItem._hitokuRolled) added._hitokuRolled = true;
+  if (sourceItem._hitokuVerified) added._hitokuVerified = true;
+  if (sourceItem.fullIdent) added.fullIdent = true;
+  if (sourceItem.bcKnown) added.bcKnown = true;
+  return added;
 }
 
 function canAddStackCount(inv, c, matches, maxInv) {
@@ -5334,27 +5353,29 @@ export function addStonesInv(inv, c, isMagic = false, maxInv = 30, sourceItem = 
   if (!canAddStackCount(inv, c, matches, maxInv)) return false;
   let r = Math.max(0, Number(c) || 0);
   const changedStacks = [];
+  let mergedIntoExisting = false;
   for (const i of inv) {
     if (matches(i) && i.count < 99) {
       const a = Math.min(r, 99 - i.count);
       i.count += a;
       r -= a;
+      mergedIntoExisting = true;
       changedStacks.push(i);
       if (r <= 0) {
-        finalizePickedStack(sourceItem, changedStacks);
+        finalizePickedStack(sourceItem, changedStacks, mergedIntoExisting);
         return true;
       }
     }
   }
   while (r > 0) {
     const n = Math.min(r, 99);
-    const added = isMagic ? makeMagicStone(n) : rightStone ? makeRightStone(n) : makeNormalStone(n);
+    const added = inheritStackHitokuState(isMagic ? makeMagicStone(n) : rightStone ? makeRightStone(n) : makeNormalStone(n), sourceItem);
     if (sourceItem?._hitokuibako) added._hitokuibako = { ...sourceItem._hitokuibako };
     inv.push(added);
     changedStacks.push(added);
     r -= n;
   }
-  finalizePickedStack(sourceItem, changedStacks);
+  finalizePickedStack(sourceItem, changedStacks, mergedIntoExisting);
   return true;
 }
 
@@ -5363,27 +5384,29 @@ export function addIceChunksInv(inv, c, maxInv = 30, sourceItem = null) {
   if (!canAddStackCount(inv, c, matches, maxInv)) return false;
   let r = Math.max(0, Number(c) || 0);
   const changedStacks = [];
+  let mergedIntoExisting = false;
   for (const i of inv) {
     if (matches(i) && i.count < 99) {
       const a = Math.min(r, 99 - i.count);
       i.count += a;
       r -= a;
+      mergedIntoExisting = true;
       changedStacks.push(i);
       if (r <= 0) {
-        finalizePickedStack(sourceItem, changedStacks);
+        finalizePickedStack(sourceItem, changedStacks, mergedIntoExisting);
         return true;
       }
     }
   }
   while (r > 0) {
     const n = Math.min(r, 99);
-    const added = makeIceChunk(n);
+    const added = inheritStackHitokuState(makeIceChunk(n), sourceItem);
     if (sourceItem?._hitokuibako) added._hitokuibako = { ...sourceItem._hitokuibako };
     inv.push(added);
     changedStacks.push(added);
     r -= n;
   }
-  finalizePickedStack(sourceItem, changedStacks);
+  finalizePickedStack(sourceItem, changedStacks, mergedIntoExisting);
   return true;
 }
 
@@ -5393,14 +5416,16 @@ export function addArrowsInv(inv, c, poison = false, pierce = false, maxInv = 30
   if (!canAddStackCount(inv, c, matches, maxInv)) return false;
   let r = Math.max(0, Number(c) || 0);
   const changedStacks = [];
+  let mergedIntoExisting = false;
   for (const i of inv) {
     if (matches(i) && i.count < 99) {
       const a = Math.min(r, 99 - i.count);
       i.count += a;
       r -= a;
+      mergedIntoExisting = true;
       changedStacks.push(i);
       if (r <= 0) {
-        finalizePickedStack(sourceItem, changedStacks);
+        finalizePickedStack(sourceItem, changedStacks, mergedIntoExisting);
         return true;
       }
     }
@@ -5415,12 +5440,13 @@ export function addArrowsInv(inv, c, poison = false, pierce = false, maxInv = 30
       : poison ? makePoisonArrow(n)
       : strong ? makeStrongArrow(n)
       : makeArrow(n);
+    inheritStackHitokuState(_new, sourceItem);
     if (sourceItem?._hitokuibako) _new._hitokuibako = { ...sourceItem._hitokuibako };
     inv.push(_new);
     changedStacks.push(_new);
     r -= n;
   }
-  finalizePickedStack(sourceItem, changedStacks);
+  finalizePickedStack(sourceItem, changedStacks, mergedIntoExisting);
   return true;
 }
 
@@ -9248,15 +9274,39 @@ export function isIdentifiedHitokuibako(item) {
   return !!item?._hitokuibako?.identified;
 }
 
+/**
+ * 種別未識別も祝呪不明もないため従来は常時白文字だった品。
+ * 未確認の間は黄文字で表示し、ひとくいばこに化けうる。
+ * 装備・射撃・束への統合・使用・識別などで確認できたら白文字になる。
+ */
+export function needsHitokuVerification(item) {
+  return !!item && (item.type === "arrow" || item.type === "bottle"
+    || item.type === "marker" || item.type === "gem");
+}
+
+/** 未確認（黄文字）の常時白文字品か。識別対象の判定にも使う。 */
+export function isUnverifiedHitokuItem(item) {
+  return needsHitokuVerification(item) && !item._hitokuibako
+    && !item._hitokuVerified && !item.fullIdent && !item.bcKnown;
+}
+
+/** ひとくいばこでないことが確定した品に印を付ける（白文字化） */
+export function verifyHitokuibakoSafe(item) {
+  if (!item || item._hitokuibako) return item;
+  item._hitokuVerified = true;
+  item._hitokuRolled = true;
+  return item;
+}
+
 export function canDisguiseAsHitokuibako(item) {
   if (!item) return false;
   if (item.type === "goal" || item.type === "sign" || item.type === "gold" || item.type === "gold_nugget" || item.type === "charged_fuzzball") return false;
   if (item.effect === "blank") return false;
   if (item.wallEmbedded || item.iceCream || item.itemMimicId || item._hitokuibako) return false;
-  // 白文字保証: 完全判明品（fullIdent/bcKnown）と、種別未識別も祝呪不明もない
-  // 常時白文字の品（矢・石・氷塊・空き瓶・魔法の筆・宝石等）には化けない。
-  if (item.fullIdent || item.bcKnown) return false;
-  if (!getIdentKey(item) && !isBcInstanceType(item)) return false;
+  // 白文字保証: 完全判明品（fullIdent/bcKnown）と確認済み品には化けない。
+  // 矢・石・氷塊・空き瓶・魔法の筆・宝石は未確認の間だけ黄文字で化けうる。
+  if (item.fullIdent || item.bcKnown || item._hitokuVerified) return false;
+  if (!getIdentKey(item) && !isBcInstanceType(item) && !needsHitokuVerification(item)) return false;
   return true;
 }
 
@@ -9280,6 +9330,7 @@ export function itemTextColor(item, ident = null) {
   if (item.blessed && item.bcKnown) return "#ffd060";
   if (item.cursed && item.bcKnown) return "#cc88ff";
   if (item._hitokuibako && !item._hitokuibako.identified) return "#ff8";
+  if (isUnverifiedHitokuItem(item)) return "#ff8";
   return "#ccc";
 }
 
@@ -9288,10 +9339,11 @@ export function isWhiteTextItem(item, ident = null) {
   return itemTextColor(item, ident) === "#ccc";
 }
 
-/** 合成結果など、ひとくいばこの擬態抽選をしない生成品に印を付ける */
+/** 合成結果など、ひとくいばこの擬態抽選をしない生成品に印を付ける（白文字確定） */
 export function markHitokuibakoSafe(item) {
   if (!item) return item;
   item._hitokuRolled = true;
+  if (!item._hitokuibako) item._hitokuVerified = true;
   (item.contents || []).forEach(markHitokuibakoSafe);
   return item;
 }
@@ -10158,6 +10210,8 @@ export function advanceSpecialProjectiles(dg, p, ml, luFn, monsterSnapshots = nu
 export function shootArrow(p, dg, idx, dx, dy, ml, luFn, bbFn, animFn = null, outgoingBolt = null, { forceMiss = false, bundle = false, wakka = false } = {}) {
   const st = p.inventory[idx];
   if (!st || st.type !== "arrow") return;
+  /* 射てた時点で束がひとくいばこでないことが確定する（白文字化） */
+  verifyHitokuibakoSafe(st);
   if (hasGravityPentacle(dg, p.x, p.y)) {
     let dropped;
     let label = null;

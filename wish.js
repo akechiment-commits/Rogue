@@ -589,7 +589,7 @@ export function grantWish(wish, ctx) {
       return ok ? { ok: true } : { ok: false, message: "大箱を置けなかった…" };
     }
     const it = makeWishedItem(tmpl, { blessed: !!wish.blessed || !!tmpl._wishBlessed });
-    it._hitokuRolled = true; // 願いアイテムは人食い箱の擬態判定外
+    it._hitokuRolled = true; it._hitokuVerified = true; // 願いアイテムは人食い箱の擬態判定外（白文字確定）
     giveItemToPlayer(p, dg, it, ml, ident || ctx.identSet);
     return { ok: true };
   }

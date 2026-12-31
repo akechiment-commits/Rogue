@@ -27,7 +27,7 @@ import {
   applyPlayerSeal, curePlayerSealWithCursedPotion, cureBlessedHealAilments,
   applyShopUnpaidCharge, shopPriceNote, hasLightningResist, reduceLightningDamage, lightningResistDamageLabel,
   revealAllFloorTraps,
-  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem,
 } from "./items.js";
 import { applyWandEffect, breakWandAoE, fireWandBolt, triggerWandBreakEffect, takeRandomSageInventoryItems } from "./wands.js";
 import { _itemPickupSuffix, itemDisplayName } from "./render.js";
@@ -176,6 +176,8 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
 }) {
   const _arItem = p.arrow;
   if (!_arItem || _arItem.count <= 0) return;
+  /* 装備して射てた時点でひとくいばこでないことが確定する（白文字化） */
+  verifyHitokuibakoSafe(_arItem);
   if (_arItem.rightStone) { dx = 1; dy = 0; }
   const stoneTarget = _arItem.stone && !_arItem.rightStone ? stoneAim : null;
   const floorFarcast = getFarcastMode(p.x, p.y, dg);
@@ -2319,7 +2321,7 @@ export function useItemActions({
             }
             const _k = getIdentKey(_ii);
             if (_k) { const _wasU = !sr.current.ident.has(_k); sr.current.ident.add(_k); _ii.fullIdent = true; _ii.bcKnown = true; if (_wasU) trackItem(_ii); }
-            else if (isBcInstanceType(_ii)) { _ii.fullIdent = true; _ii.bcKnown = true; }
+            else if (isBcInstanceType(_ii) || isUnverifiedHitokuItem(_ii)) { _ii.fullIdent = true; _ii.bcKnown = true; }
           }
           if (_scrollFootBb && !_scrollFootBb.revealed) { markBigboxKindIdentified(sr.current, _scrollFootBb); _scrollFootBb.revealed = true; trackBigbox(_scrollFootBb); ml.push(`大箱「${_scrollFootBb.name}」の正体が明らかになった！`); }
           ml.push("全てのアイテムが識別された！");
@@ -2344,6 +2346,7 @@ export function useItemActions({
           const _targets = p.inventory.filter(_ii => {
             if (_ii._hitokuibako) return !_ii._hitokuibako.identified;
             if (isBcInstanceType(_ii)) return !_ii.fullIdent && !_ii.bcKnown;
+            if (isUnverifiedHitokuItem(_ii)) return true;
             const _k = getIdentKey(_ii); return !!_k && (!sr.current.ident.has(_k) || (!_ii.fullIdent && !_ii.bcKnown));
           });
           const _bbNeedIdent = _scrollFootBb && (_wasUnknown || !isBigboxKindIdentified(_scrollFootBb, sr.current));
@@ -2706,7 +2709,7 @@ export function useItemActions({
       }
     } else if (it.type === "arrow") {
       if (p.arrow === it) { p.arrow = null; ml.push(`${it.name}を外した。`); }
-      else { p.arrow = it; ml.push(`${it.name}(${it.count}${(it.stone || it.magicStone || it.iceChunk || it.specialProjectile) ? "個" : "本"})を装備した。`); }
+      else { p.arrow = it; verifyHitokuibakoSafe(it); ml.push(`${it.name}(${it.count}${(it.stone || it.magicStone || it.iceChunk || it.specialProjectile) ? "個" : "本"})を装備した。`); }
     } else if (it.type === "ring") {
       const _wasFullHp = p.hp === p.maxHp;
       const _rdn = (r) => itemDisplayName(r, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
@@ -3257,6 +3260,8 @@ export function useItemActions({
       setGs({ ...sr.current });
       return;
     }
+    /* 使おうとした時点でひとくいばこでないことが確定する（白文字化） */
+    verifyHitokuibakoSafe(it);
     const autoSelect = !!options.autoSelect;
     const finishAutomaticAttempt = (message) => {
       const ml = installPlayerHpMessageHook([], p);
@@ -3446,6 +3451,7 @@ export function useItemActions({
           if (mode === "identify") {
             if (_item._hitokuibako) return !_item._hitokuibako.identified;
             if (isBcInstanceType(_item)) return !_item.fullIdent && !_item.bcKnown;
+            if (isUnverifiedHitokuItem(_item)) return true;
             const _key = getIdentKey(_item);
             return !!_key && (!sr.current.ident.has(_key) || (!_item.fullIdent && !_item.bcKnown));
           }

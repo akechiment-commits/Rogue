@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem, markHitokuibakoSafe,
+  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -5708,6 +5708,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       // ランダムな未識別アイテムが識別される
       const _unident = p.inventory.filter(i => {
         if (i._hitokuibako) return !i._hitokuibako.identified;
+        if (isUnverifiedHitokuItem(i)) return true;
         if (i.type === "gold_nugget") return !i.fullIdent && !i.bcKnown;
         const _k = getIdentKey(i);
         return _k && !sr.current.ident.has(_k);
