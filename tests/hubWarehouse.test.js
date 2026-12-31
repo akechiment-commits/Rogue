@@ -7,7 +7,9 @@ import {
   mergeReturnItemsToWarehouse,
   isWarehouseOverCapacity,
   canStartAdventure,
+  hubItemDisplayName,
 } from "../hubWarehouse.js";
+import { sortWarehouseItems } from "../utils.js";
 
 describe("bank gold", () => {
   it("持ち込み額を銀行残高以内に制限する", () => {
@@ -117,5 +119,52 @@ describe("mergeReturnItemsToWarehouse", () => {
     expect(result.warehouse).toHaveLength(101);
     expect(result.added).toBe(1);
     expect(result.overCapacity).toBe(true);
+  });
+
+  it("ひとくいばこは擬態を維持したまま正体判明済みになり、壺の中身にも再帰適用され、入力を変更しない", () => {
+    const topMimic = {
+      name: "回復薬",
+      type: "potion",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const innerMimic = {
+      name: "強い剣",
+      type: "weapon",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 2, name: "ミミック", identified: false },
+    };
+    const pot = {
+      name: "保存の壺",
+      type: "pot",
+      capacity: 3,
+      contents: [innerMimic],
+    };
+
+    const result = mergeReturnItemsToWarehouse([], 100, [topMimic, pot]);
+    const savedMimic = result.warehouse.find((it) => it.type === "potion");
+    const savedPot = result.warehouse.find((it) => it.type === "pot");
+
+    expect(savedMimic._hitokuibako).toMatchObject({ name: "ひとくいばこ", identified: true });
+    expect(savedMimic.fullIdent).toBe(true);
+    expect(savedMimic.bcKnown).toBe(true);
+    expect(savedPot.contents[0]._hitokuibako).toMatchObject({ name: "ミミック", identified: true });
+    expect(savedPot.contents[0].fullIdent).toBe(true);
+    expect(savedPot.contents[0].bcKnown).toBe(true);
+    expect(hubItemDisplayName(savedMimic)).toBe("ひとくいばこ");
+    expect(hubItemDisplayName(savedPot.contents[0])).toBe("ミミック");
+
+    // 入力オブジェクトは変更されない
+    expect(topMimic._hitokuibako.identified).toBe(false);
+    expect(innerMimic._hitokuibako.identified).toBe(false);
+  });
+});
+
+describe("sortWarehouseItems", () => {
+  it("ひとくいばこは偽装先の種別で散らばらず末尾にまとめて並ぶ", () => {
+    const w = { name: "短剣", type: "weapon" };
+    const p = { name: "回復薬", type: "potion" };
+    const m1 = { name: "短剣", type: "weapon", _hitokuibako: { name: "ミミック", identified: true } };
+    const m2 = { name: "回復薬", type: "potion", _hitokuibako: { name: "ひとくいばこ", identified: true } };
+    const sorted = sortWarehouseItems([m1, p, m2, w]);
+    expect(sorted.map((it) => hubItemDisplayName(it))).toEqual(["短剣", "回復薬", "ひとくいばこ", "ミミック"]);
   });
 });

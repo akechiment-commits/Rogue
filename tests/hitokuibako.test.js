@@ -913,5 +913,44 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(gameSrc).toContain("p.inventory.forEach(markCarryInItemKnown);");
     expect(gameSrc).toContain("_markResumeHitokuRolled");
   });
+
+  it("拠点から持ち出したひとくいばこは擬態を維持して正体判明済みになり、使えば出現し、加護で本物に変わる", () => {
+    const mimic1 = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      id: "hub-mimic-1",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const mimic2 = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      id: "hub-mimic-2",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 2, name: "ミミック", identified: false },
+    };
+    markCarryInItemKnown(mimic1);
+    markCarryInItemKnown(mimic2);
+    expect(mimic1._hitokuibako).toMatchObject({ name: "ひとくいばこ", identified: true });
+    expect(mimic1.fullIdent).toBe(true);
+    expect(mimic1.bcKnown).toBe(true);
+    expect(itemDisplayName(mimic1, {}, new Set(), {})).toBe("ひとくいばこ");
+
+    // 持ち出した後に使おうとすれば出現する
+    const p = makePlayer({ x: 5, y: 5, inventory: [mimic1] });
+    const dg = makeEmptyDg();
+    const mon = revealHitokuibakoItem(dg, mimic1, p, [], { beforeName: "ひとくいばこ" });
+    expect(mon).toBeDefined();
+    expect(mon.name).toBe("ひとくいばこ");
+    expect(p.inventory).not.toContain(mimic1);
+
+    // 持ち出した後に加護を付与すれば化けていた本物になる
+    const ml = [];
+    expect(applyItemProtect(mimic2, ml)).toBe(true);
+    expect(mimic2._hitokuibako).toBeUndefined();
+    expect(mimic2.protected).toBe(true);
+
+    // 拠点画面でも正体名・専用説明・偽装先隠蔽を適用している
+    const hubSrc = readFileSync(new URL("../HubScreen.jsx", import.meta.url), "utf8");
+    expect(hubSrc).toContain("HITOKUIBAKO_HUB_DESC");
+    expect(hubSrc).toContain("hubItemDisplayName(it)");
+    expect(hubSrc).toContain('item.type === "pot" && !item._hitokuibako');
+  });
 });
 

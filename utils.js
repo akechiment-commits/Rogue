@@ -620,10 +620,14 @@ export const DRO = [
 const _WH_ORDER = ["weapon","armor","ring","arrow","potion","scroll","food","wand","marker","pen","pot","bottle","gold"];
 export function sortWarehouseItems(items) {
   return [...items].sort((a, b) => {
-    const oa = _WH_ORDER.indexOf(a.type), ob = _WH_ORDER.indexOf(b.type);
-    const ca = oa >= 0 ? oa : _WH_ORDER.length, cb = ob >= 0 ? ob : _WH_ORDER.length;
+    const aMimic = !!a?._hitokuibako;
+    const bMimic = !!b?._hitokuibako;
+    const ca = aMimic ? _WH_ORDER.length + 1 : (() => { const oa = _WH_ORDER.indexOf(a.type); return oa >= 0 ? oa : _WH_ORDER.length; })();
+    const cb = bMimic ? _WH_ORDER.length + 1 : (() => { const ob = _WH_ORDER.indexOf(b.type); return ob >= 0 ? ob : _WH_ORDER.length; })();
     if (ca !== cb) return ca - cb;
-    return a.name.localeCompare(b.name, "ja");
+    const na = aMimic ? (a._hitokuibako.name || "ひとくいばこ") : (a.name || "");
+    const nb = bMimic ? (b._hitokuibako.name || "ひとくいばこ") : (b.name || "");
+    return na.localeCompare(nb, "ja");
   });
 }
 

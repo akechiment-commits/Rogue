@@ -3,6 +3,31 @@ import { sortWarehouseItems } from "./utils.js";
 /* ===== HUB WAREHOUSE PURE LOGIC =====
    拠点の倉庫・ショップまわりの判定（テスト可能な純関数） */
 
+export const HITOKUIBAKO_HUB_DESC =
+  "道具に化けている魔物。ダンジョンへ持ち出して使おうとすると正体を現すが、加護を付与すると化けていた本物の道具に変わる。";
+
+/** 拠点（倉庫・持参）でのアイテム表示名。ひとくいばこは常に正体名で表示する */
+export function hubItemDisplayName(item) {
+  if (!item) return "";
+  if (item._hitokuibako) return item._hitokuibako.name || "ひとくいばこ";
+  return item.effect === "slow_ring" ? "鈍亀の指輪" : (item.name || "");
+}
+
+/** 帰還時に倉庫へ入れるアイテムを正規化する（ひとくいばこは擬態を維持したまま正体判明済みにする） */
+export function normalizeReturnedWarehouseItem(item) {
+  if (!item || typeof item !== "object") return item;
+  const copy = { ...item };
+  if (copy._hitokuibako) {
+    copy._hitokuibako = { ...copy._hitokuibako, identified: true };
+    copy.fullIdent = true;
+    copy.bcKnown = true;
+  }
+  if (Array.isArray(copy.contents)) {
+    copy.contents = copy.contents.map(normalizeReturnedWarehouseItem);
+  }
+  return copy;
+}
+
 /** 銀行から次の冒険へ持ち込む金額を、0〜銀行残高の整数へ丸める */
 export function clampCarryGold(bankGold, requestedGold) {
   const bank = Math.max(0, Math.floor(Number(bankGold) || 0));
@@ -59,7 +84,7 @@ export function mergeReturnItemsToWarehouse(warehouse, maxCapacity, returnItems)
   const max = maxCapacity || 100;
   const toAdd = (returnItems || [])
     .filter((it) => it && it.type !== "goal")
-    .map((it) => ({ ...it }));
+    .map(normalizeReturnedWarehouseItem);
   const merged = sortWarehouseItems([...existing, ...toAdd]);
   return {
     warehouse: merged,

@@ -9632,7 +9632,11 @@ export function markHitokuibakoSafe(item) {
 export function markCarryInItemKnown(item) {
   if (!item) return item;
   item._hitokuRolled = true;
-  if (!item._hitokuibako) {
+  if (item._hitokuibako) {
+    item._hitokuibako = { ...item._hitokuibako, identified: true };
+    item.fullIdent = true;
+    item.bcKnown = true;
+  } else {
     item._hitokuVerified = true;
     item.fullIdent = true;
     item.bcKnown = true;
@@ -12762,14 +12766,14 @@ export function grantDungeonStarterGear(player, { uidFn = uid, catalog = ITEMS }
   const result = { dagger: null, weapon: null, armor: null, rings: [] };
 
   const carriedEquipment = player.inventory.filter((item) =>
-    item?.type === "weapon" || item?.type === "armor" || item?.type === "ring");
+    !item?._hitokuibako && (item?.type === "weapon" || item?.type === "armor" || item?.type === "ring"));
   if (carriedEquipment.length > 0) {
     const score = (item, stat) => Number(item?.[stat] || 0) + Number(item?.plus || 0);
     const best = (items, stat) => items.reduce((current, item) =>
       !current || score(item, stat) > score(current, stat) ? item : current, null);
-    const weapon = best(player.inventory.filter((item) => item?.type === "weapon"), "atk");
-    const armor = best(player.inventory.filter((item) => item?.type === "armor"), "def");
-    const rings = player.inventory.filter((item) => item?.type === "ring").slice(0, 2);
+    const weapon = best(carriedEquipment.filter((item) => item?.type === "weapon"), "atk");
+    const armor = best(carriedEquipment.filter((item) => item?.type === "armor"), "def");
+    const rings = carriedEquipment.filter((item) => item?.type === "ring").slice(0, 2);
     player.weapon = weapon;
     player.armor = armor;
     replacePlayerRings(player, rings);

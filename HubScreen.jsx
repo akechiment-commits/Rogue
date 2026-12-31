@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { uid, sortWarehouseItems } from "./utils.js";
 import { clearSave } from "./SaveData.js";
 import { itemPrice, gemSellPrice, ITEMS, WANDS, POTS, RINGS, TRAPS, BB_TYPES, WEAPON_ABILITIES, ARMOR_ABILITIES, potOccupancyCount } from "./items.js";
-import { clampCarryGold, validateHubShopPurchase, validateBulkToWarehouse, canStartAdventure, isWarehouseOverCapacity } from "./hubWarehouse.js";
+import { clampCarryGold, validateHubShopPurchase, validateBulkToWarehouse, canStartAdventure, isWarehouseOverCapacity, HITOKUIBAKO_HUB_DESC, hubItemDisplayName } from "./hubWarehouse.js";
 import { isKeyUp, isKeyDown, isKeyLeft, isKeyRight } from "./inputKeys.js";
 import { useHubGamepad } from "./useHubGamepad.js";
 import { useInterfaceSounds } from "./useInterfaceSounds.js";
@@ -93,6 +93,9 @@ function Panel({ title, onClose, children, wide, sticky }) {
 /* ===== 地上アイテムのラベル（地上では常に正体判明） ===== */
 function hubItemLabel(it) {
   if (!it) return "";
+  if (it._hitokuibako) {
+    return hubItemDisplayName(it);
+  }
   const _showBc = !["weapon", "armor"].includes(it.type) || isEquipmentPlusKnown(it);
   const bc = _showBc ? (it.blessed ? "【祝】" : it.cursed ? "【呪】" : "") : "";
   let s = it.effect === "slow_ring" ? "鈍亀の指輪" : it.name;
@@ -183,7 +186,8 @@ function ItemManagementPanel({ saveData, updateSave, onClose }) {
           { label: `売る (${warehouseSellPrice(item)}G)`, key: "sell", color: GOLD,
             bg: "#0a1800", bgSel: "#142000" },
         ];
-    if (item.desc) acts.push({ label: "説明", key: "desc", color: "#888", bg: "#0d0d18", bgSel: "#1a1a30" });
+    const itemDesc = item._hitokuibako ? HITOKUIBAKO_HUB_DESC : item.desc;
+    if (itemDesc) acts.push({ label: "説明", key: "desc", color: "#888", bg: "#0d0d18", bgSel: "#1a1a30" });
     return acts;
   };
 
@@ -539,7 +543,8 @@ function ItemManagementPanel({ saveData, updateSave, onClose }) {
               const isDescShow = showDescIdx === idx;
               const acts       = getActions(item);
               const label      = hubItemLabel(item);
-              const itemColor  = item.blessed ? "#ffd060" : item.cursed ? "#cc88ff" : TXT;
+              const itemDesc   = item._hitokuibako ? HITOKUIBAKO_HUB_DESC : item.desc;
+              const itemColor  = item._hitokuibako ? TXT : (item.blessed ? "#ffd060" : item.cursed ? "#cc88ff" : TXT);
 
               return (
                 <div key={idx} ref={el => itemRefs.current[idx] = el}>
@@ -580,10 +585,10 @@ function ItemManagementPanel({ saveData, updateSave, onClose }) {
                       border:"1px solid #222", borderTop:"none", borderRadius:"0 0 4px 4px" }}>
 
                       {/* 壺の中身 */}
-                      {item.type === "pot" && (
+                      {item.type === "pot" && !item._hitokuibako && (
                         <div style={{ color:"#ca8", fontSize:12, marginBottom:6 }}>
                           {item.contents?.length > 0
-                            ? `中身: ${item.contents.map(c => c.name).join(", ")}`
+                            ? `中身: ${item.contents.map(c => hubItemDisplayName(c)).join(", ")}`
                             : "中身: （空）"}
                         </div>
                       )}
@@ -609,13 +614,13 @@ function ItemManagementPanel({ saveData, updateSave, onClose }) {
                       </div>
 
                       {/* 説明文 */}
-                      {isDescShow && item.desc && (
+                      {isDescShow && itemDesc && (
                         <div style={{
                           background:"#18182a", border:"1px solid #3a3a5a", borderRadius:4,
                           padding:"6px 8px", color:"#aab", fontSize:12, lineHeight:"1.5em",
                           marginTop:2, whiteSpace:"pre-wrap",
                         }}>
-                          {item.desc}
+                          {itemDesc}
                         </div>
                       )}
                     </div>

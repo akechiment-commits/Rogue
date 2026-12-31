@@ -82,4 +82,43 @@ describe("grantDungeonStarterGear", () => {
     expect(ITEMS.find((i) => i.name === "短剣")).toBeTruthy();
     expect(ITEMS.find((i) => i.name === "革の鎧")).toBeTruthy();
   });
+
+  it("装備に化けたひとくいばこは自動装備せず、他に実装備がなければ短剣・革の鎧を補給する", () => {
+    const mimicSword = {
+      id: "ms1",
+      type: "weapon",
+      name: "伝説の剣",
+      atk: 99,
+      plus: 10,
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 3, name: "パンドラボックス", identified: true },
+    };
+    const mimicArmor = {
+      id: "ma1",
+      type: "armor",
+      name: "伝説の鎧",
+      def: 99,
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 2, name: "ミミック", identified: true },
+    };
+    const mimicRing = {
+      id: "mr1",
+      type: "ring",
+      name: "力の指輪",
+      effect: "power_ring",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: true },
+    };
+
+    const p1 = { inventory: [mimicSword, mimicArmor, mimicRing], maxInventory: 30, weapon: null, armor: null, rings: [] };
+    const r1 = grantDungeonStarterGear(p1);
+    expect(r1.dagger?.name).toBe("短剣");
+    expect(r1.armor?.name).toBe("革の鎧");
+    expect(p1.weapon).toBe(r1.dagger);
+    expect(p1.armor).toBe(r1.armor);
+    expect(p1.rings).toEqual([]);
+
+    const realSword = { id: "rw1", type: "weapon", name: "鉄の剣", atk: 5, plus: 0 };
+    const p2 = { inventory: [mimicSword, realSword], maxInventory: 30, weapon: null, armor: null, rings: [] };
+    const r2 = grantDungeonStarterGear(p2);
+    expect(r2.dagger).toBeNull();
+    expect(p2.weapon).toBe(realSword);
+  });
 });

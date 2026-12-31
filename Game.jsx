@@ -919,13 +919,20 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     setActivePlayerName(p.playerName);
     installPlayerHpReverseHook(p);
     if (_carryIn && dungeonConfig?.startInventory?.length) {
+      const _cloneCarryItem = (item) => {
+        if (!item || typeof item !== "object") return item;
+        const cloned = { ...item };
+        if (cloned._hitokuibako) cloned._hitokuibako = { ...cloned._hitokuibako };
+        if (Array.isArray(cloned.contents)) cloned.contents = cloned.contents.map(_cloneCarryItem);
+        return cloned;
+      };
       for (const it of dungeonConfig.startInventory) {
         if (p.inventory.length < (p.maxInventory || 100)) {
-          const copy = { ...it, id: uid() };
+          const copy = { ..._cloneCarryItem(it), id: uid() };
           /* 持ち込んだ宝石は「1階で手に入れた扱い」（売値の距離起点を1階にする） */
           if (copy.type === "gem") copy.originDepth = 1;
           if (it.type === "pot") {
-            copy.contents = (it.contents || []).map((c) => (c?.type === "gem" ? { ...c, originDepth: 1 } : c));
+            copy.contents = (copy.contents || []).map((c) => (c?.type === "gem" ? { ...c, originDepth: 1 } : c));
             copy.confinedMonsters = [...(it.confinedMonsters || [])];
           }
           p.inventory.push(copy);
