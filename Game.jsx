@@ -4589,6 +4589,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   }, [lu]);
   const trySynthesize = useCallback(
     (bb, ml) => {
+      const _rollSynthNew = (it) => { if (it && !it._hitokuibako) { delete it._hitokuRolled; maybeDisguiseGeneratedItem(it, sr.current?.dungeon, sr.current?.player); } return it; };
       const _dn = (item) => itemDisplayName(
         item,
         sr.current?.fakeNames,
@@ -4655,7 +4656,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           if (_merged.has("fire_wand") && _merged.has("lightning") && _merged.has("ice_wand")) {
             const _gsWand = { ...GODSPARKWAND_T, id: uid(), charges: _combinedCharges };
             bb.contents = bb.contents.filter(i => i !== wb && i !== wm);
-            bb.contents.push(_gsWand);
+            bb.contents.push(_rollSynthNew(_gsWand));
             bb.capacity = bb.contents.length;
             ml.push(`合成完了！炎・雷・氷の三属性が融合してゴッドスパークの杖に変化した！`);
             return;
@@ -4710,7 +4711,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           const _newAbs = [..._curAbs, _swAbId];
           const merged = { ..._swEquip, id: uid(), ability: _newAbs[0], abilities: _newAbs };
           bb.contents = bb.contents.filter(i => i !== _swWand && i !== _swEquip);
-          bb.contents.push(merged);
+          bb.contents.push(_rollSynthNew(merged));
           bb.capacity = bb.contents.length;
           const _AB = _swEquip.type === "weapon" ? WEAPON_ABILITIES : ARMOR_ABILITIES;
           const _abName = _AB.find(a => a.id === _swAbId)?.name || _swAbId;
@@ -4859,13 +4860,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       if (merged.daggerMerge >= 4) {
         const _catAbilities = [...new Set([...(_mabs || []), CAT_CLAW_T.ability])];
         const _catClaw = { ...CAT_CLAW_T, id: uid(), plus: merged.plus, ability: _catAbilities[0], abilities: _catAbilities };
-        bb.contents.push(_catClaw);
+        bb.contents.push(_rollSynthNew(_catClaw));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！短剣が融合して猫の爪に変化した！`);
       /* 鎖帷子4枚→ミスリルの胴着に変化 */
       } else if (merged.chainmailMerge >= 4) {
         const _mithril = { ...MITHRIL_ARMOR_T, id: uid(), plus: merged.plus };
-        bb.contents.push(_mithril);
+        bb.contents.push(_rollSynthNew(_mithril));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！鎖帷子4枚が融合してミスリルの胴着に変化した！`);
       /* 革の鎧4枚→腹持ちの胴に変化 */
@@ -4878,13 +4879,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           ability: _stAbs[0],
           abilities: _stAbs.length ? _stAbs : undefined,
         };
-        bb.contents.push(_stomach);
+        bb.contents.push(_rollSynthNew(_stomach));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！革の鎧4枚が融合して腹持ちの胴に変化した！`);
       /* ゴブリンバット4本→鬼棍棒に変化 */
       } else if (merged.goblinBatMerge >= 4) {
         const _oniClub = { ...ONI_CLUB_T, id: uid(), plus: merged.plus };
-        bb.contents.push(_oniClub);
+        bb.contents.push(_rollSynthNew(_oniClub));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！ゴブリンバット4本が融合して鬼棍棒に変化した！`);
       /* 同種キラー3本合成 */
@@ -4894,7 +4895,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                        :                                        { T: SNIPER_T,    msg: "バードキラー3本が融合してスナイパーに変化した！",       bane: "bane_float" };
         const _kAbs = [...new Set([..._mabs.filter(a => a !== _killerT.bane), _killerT.T.ability])];
         const _kResult = { ..._killerT.T, id: uid(), plus: merged.plus, ability: _kAbs[0], abilities: _kAbs };
-        bb.contents.push(_kResult);
+        bb.contents.push(_rollSynthNew(_kResult));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！${_killerT.msg}`);
       /* 万能キラー3本 または 上位キラーに上位特効3種揃い→全能キラーに変化 */
@@ -4904,7 +4905,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                   _mabs.includes("bane_dragon_2") && _mabs.includes("bane_undead_2") && _mabs.includes("bane_float_2"))) {
         const _gbAbs = [...new Set([..._mabs.filter(a => !a.startsWith("bane_")), ...GODBANE_SWORD_T.abilities])];
         const _godBane = { ...GODBANE_SWORD_T, id: uid(), plus: merged.plus, ability: _gbAbs[0], abilities: _gbAbs };
-        bb.contents.push(_godBane);
+        bb.contents.push(_rollSynthNew(_godBane));
         bb.capacity = bb.contents.length;
         ml.push(merged.allbaneMerge >= 3
           ? "合成完了！万能キラー3本が融合して全能キラーに変化した！"
@@ -4916,7 +4917,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                      :                                     { T: CHIDORI_T,   msg: "雷の剣3本が融合して千鳥に変化した！",             elem: "thunder_elem" };
         const _eAbs = [...new Set([..._mabs.filter(a => a !== _elemT.elem), _elemT.T.ability])];
         const _eResult = { ..._elemT.T, id: uid(), plus: merged.plus, ability: _eAbs[0], abilities: _eAbs };
-        bb.contents.push(_eResult);
+        bb.contents.push(_rollSynthNew(_eResult));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！${_elemT.msg}`);
       /* 三元の刃3本 または 上位属性剣に上位属性3種揃い→アルテマソードに変化 */
@@ -4926,7 +4927,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                   _mabs.includes("fire_elem_2") && _mabs.includes("ice_elem_2") && _mabs.includes("thunder_elem_2"))) {
         const _utAbs = [...new Set([..._mabs.filter(a => !["fire_elem","ice_elem","thunder_elem"].includes(a)), ...ULTIMA_SWORD_T.abilities])];
         const _ultima = { ...ULTIMA_SWORD_T, id: uid(), plus: merged.plus, ability: _utAbs[0], abilities: _utAbs };
-        bb.contents.push(_ultima);
+        bb.contents.push(_rollSynthNew(_ultima));
         bb.capacity = bb.contents.length;
         ml.push(merged.trielemMerge >= 3
           ? "合成完了！三元の刃3本が融合してアルテマソードに変化した！"
@@ -4935,7 +4936,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       } else if (merged.asameMerge >= 3) {
         const _magicAbs = [...new Set([..._mabs.filter(a => a !== "magic_power" && a !== "magic_power_2"), MAGIC_BANE_T.ability])];
         const _magicBane = { ...MAGIC_BANE_T, id: uid(), plus: merged.plus, ability: _magicAbs[0], abilities: _magicAbs };
-        bb.contents.push(_magicBane);
+        bb.contents.push(_rollSynthNew(_magicBane));
         bb.capacity = bb.contents.length;
         ml.push("合成完了！アサメ3本が融合してマジックベーンに変化した！");
       /* 三元素武器：炎・氷・雷属性をすべて持つなら三元の刃に変化（ベースが属性剣のみ） */
@@ -4944,7 +4945,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                  _mabs.includes("fire_elem") && _mabs.includes("ice_elem") && _mabs.includes("thunder_elem")) {
         const _tsAbs = [...new Set([..._mabs, ...TRIELEM_SWORD_T.abilities])];
         const _triSword = { ...TRIELEM_SWORD_T, id: uid(), plus: merged.plus, ability: _tsAbs[0], abilities: _tsAbs };
-        bb.contents.push(_triSword);
+        bb.contents.push(_rollSynthNew(_triSword));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！三元素の力が融合して三元の刃に変化した！`);
       /* 三耐性防具：炎・氷・雷耐性をすべて持つなら元素王の鎧に変化（ベースが耐性鎧のみ） */
@@ -4953,7 +4954,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                  _mabs.includes("fire_resist") && _mabs.includes("ice_resist") && _mabs.includes("lightning_resist")) {
         const _taAbs = [...new Set([..._mabs.filter(a => !ELEM_RESIST_ABILITIES.includes(a)), ...TRIELEM_ARMOR_T.abilities])];
         const _triArmor = { ...TRIELEM_ARMOR_T, id: uid(), plus: merged.plus, ability: _taAbs[0], abilities: _taAbs };
-        bb.contents.push(_triArmor);
+        bb.contents.push(_rollSynthNew(_triArmor));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！三属性の耐性が融合して元素王の鎧に変化した！`);
       /* 三種キラー：竜・不死・浮遊特効をすべて持つなら万能キラーに変化（ベースがキラー武器のみ） */
@@ -4962,7 +4963,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                  _mabs.includes("bane_dragon") && (_mabs.includes("bane_undead") || _mabs.includes("bane_undead_2")) && _mabs.includes("bane_float")) {
         const _abAbs = [...new Set([..._mabs, ...ALLBANE_SWORD_T.abilities])];
         const _allBane = { ...ALLBANE_SWORD_T, id: uid(), plus: merged.plus, ability: _abAbs[0], abilities: _abAbs };
-        bb.contents.push(_allBane);
+        bb.contents.push(_rollSynthNew(_allBane));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！三種の特効剣が融合して万能キラーに変化した！`);
       /* 四守護：刃反射・みかわし・魔法反射・護盗をすべて持つなら神盾の鎧に変化（ベースが守護鎧のみ） */
@@ -4972,11 +4973,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         const _replacedGuard = new Set(["thorn", "dodge", "wand_reflect", "anti_steal"]);
         const _dsAbs = [...new Set([...DIVINE_SHIELD_T.abilities, ..._mabs.filter(a => !_replacedGuard.has(a))])];
         const _divShield = { ...DIVINE_SHIELD_T, id: uid(), plus: merged.plus, ability: _dsAbs[0], abilities: _dsAbs };
-        bb.contents.push(_divShield);
+        bb.contents.push(_rollSynthNew(_divShield));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！四守護の力が融合して神盾の鎧に変化した！`);
       } else {
-        bb.contents.push(merged);
+        bb.contents.push(_rollSynthNew(merged));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！${_dn(base)}と${_dn(mat)}が融合した！`);
       }
@@ -5037,6 +5038,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           dungeonType: dg?.dungeonType ?? sr.current?.dungeonType ?? null,
           floor: sr.current?.player?.depth,
         });
+        maybeDisguiseGeneratedItem(nit, dg, sr.current?.player);
         const idx = bb.contents.indexOf(item);
         if (idx >= 0) bb.contents[idx] = nit;
         ml.push(`${_idn}が${itemDisplayName(nit, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)}に変化した！`);
@@ -5147,6 +5149,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         } else {
           const _clone = { ...item, id: uid() };
           delete _clone._encyclopediaTracked;
+          if (!_clone._hitokuibako) { delete _clone._hitokuRolled; maybeDisguiseGeneratedItem(_clone, dg, sr.current?.player); }
           if (_clone.abilities) _clone.abilities = [..._clone.abilities];
           if (_clone.contents) _clone.contents = [..._clone.contents];
           /* 中身や閉じ込めた敵入りの壺：クローンは空にする */
@@ -5834,6 +5837,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         if (it.blessed) { wb.blessed = true; wb.bcKnown = true; }
         else if (it.cursed) { wb.cursed = true; wb.bcKnown = true; }
         const _sfx = it.blessed ? "【祝】" : it.cursed ? "【呪】" : "";
+        maybeDisguiseGeneratedItem(wb, dg, p);
         trackItem(wb);
         p.inventory.push(wb);
         ml.push(`${dnameRef(it)}に水を汲んだ。${dnameRef(wb)}を手に入れた！${_sfx}`);

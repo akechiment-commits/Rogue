@@ -27,7 +27,7 @@ import {
   applyPlayerSeal, curePlayerSealWithCursedPotion, cureBlessedHealAilments,
   applyShopUnpaidCharge, shopPriceNote, hasLightningResist, reduceLightningDamage, lightningResistDamageLabel,
   revealAllFloorTraps,
-  identifyHitokuibakoItem, revealHitokuibakoItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem,
 } from "./items.js";
 import { applyWandEffect, breakWandAoE, fireWandBolt, triggerWandBreakEffect, takeRandomSageInventoryItems } from "./wands.js";
 import { _itemPickupSuffix, itemDisplayName } from "./render.js";
@@ -1018,10 +1018,12 @@ export function useItemActions({
       if (floorPotRef?.current === true) {
         /* 足元の薬を使用：空き瓶はGame.jsx側で床に置く */
         const bottle = { ...EMPTY_BOTTLE, id: uid() };
+        maybeDisguiseGeneratedItem(bottle, dg, p);
         floorPotRef.current = bottle;
         ml.push("足元に空き瓶が残った。");
       } else if (p.inventory.length < (p.maxInventory || 30)) {
         const bottle = { ...EMPTY_BOTTLE, id: uid() };
+        maybeDisguiseGeneratedItem(bottle, dg, p);
         trackItem(bottle);
         p.inventory.push(bottle);
         ml.push("空き瓶が残った。");

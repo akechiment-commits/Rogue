@@ -17,6 +17,12 @@ import {
   revealHitokuibakoItem,
   scatterPotContents,
   throwItemAlongLine,
+  EMPTY_BOTTLE,
+  applyThrownItemToMonster,
+  fireTrapItem,
+  freezeWaterTile,
+  soakItemIntoSpring,
+  wallBreakDrop,
 } from "../items.js";
 import { itemDisplayName } from "../render.js";
 import { isScrollTargetCandidate } from "../scrollTargetRules.js";
@@ -237,5 +243,49 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     const safe = { ...ITEMS.find((i) => i.effect === "heal"), id: "rolled-safe", _hitokuRolled: true };
     expect(maybeDisguiseGeneratedItem(safe, dg, p)).toBe(false);
     expect(safe._hitokuibako).toBeUndefined();
+  });
+
+  it("空き瓶で敵を倒して残る薬・腐敗の罠の食料・壁破壊の石・凍結の氷塊・泉の水瓶にも擬態が付く", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const p = makePlayer({ x: 5, y: 5, depth: 11 });
+
+    // 空き瓶ぶつけて薬になる（placeItemAt 経由）
+    const dg1 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    const mon1 = { id: "m-bottle", name: "スライム", hp: 1, maxHp: 10, def: 0, x: 6, y: 5 };
+    dg1.monsters = [mon1];
+    applyThrownItemToMonster({ ...EMPTY_BOTTLE, id: "bottle-1" }, mon1, dg1, p, [], () => {});
+    const bottlePotion = dg1.items.find((i) => i.type === "potion");
+    expect(bottlePotion?._hitokuibako).toBeDefined();
+
+    // 腐敗の罠で敵が食料に変わる
+    const dg2 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    const mon2 = { id: "m-rot", name: "スライム", hp: 10, maxHp: 10, def: 0, x: 6, y: 5 };
+    dg2.monsters = [mon2];
+    const rotTrap = { id: "trap-rot", name: "腐敗の罠", effect: "rot_trap", x: 6, y: 5 };
+    dg2.traps = [rotTrap];
+    fireTrapItem(rotTrap, null, dg2, 6, 5, [], new Set(), p);
+    const rotFoodItem = dg2.items.find((i) => i.type === "food");
+    expect(rotFoodItem?._hitokuibako).toBeDefined();
+
+    // 壁破壊ドロップの石（1回目は石抽選、2回目は擬態抽選）
+    const dg3 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    Math.random.mockReturnValueOnce(0.05).mockReturnValueOnce(0);
+    wallBreakDrop(dg3, 6, 5);
+    expect(dg3.items).toHaveLength(1);
+    expect(dg3.items[0]._hitokuibako).toBeDefined();
+
+    // 泉を凍らせて出る氷塊
+    const dg4 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    dg4.springs = [{ id: "spr-1", x: 6, y: 5, contents: [], capacity: 3 }];
+    freezeWaterTile(dg4, 6, 5, [], null, { player: p });
+    const ice = dg4.items.find((i) => i.iceChunk);
+    expect(ice?._hitokuibako).toBeDefined();
+
+    // 空き瓶を泉に浸して水になる
+    const dg5 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    const spr = { id: "spr-2", x: 6, y: 5, contents: [], capacity: 3 };
+    dg5.springs = [spr];
+    soakItemIntoSpring(spr, { ...EMPTY_BOTTLE, id: "bottle-2" }, [], dg5, null, p);
+    expect(spr.contents[0]?._hitokuibako).toBeDefined();
   });
 });

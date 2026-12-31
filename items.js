@@ -3418,6 +3418,7 @@ export function wallBreakDrop(dg, x, y) {
   else if (r < 0.12) drop = makeStone(1);
   if (!drop) return;
   drop.x = x; drop.y = y;
+  maybeDisguiseGeneratedItem(drop, dg);
   markItemIdentifiedForDungeon(drop, dg);
   dg.items.push(drop);
 }
@@ -4832,6 +4833,7 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
             _rfx = _cx; _rfy = _cy; break;
           }
           _rotFoodItem.x = _rfx; _rotFoodItem.y = _rfy;
+          maybeDisguiseGeneratedItem(_rotFoodItem, dg, p);
           markItemIdentifiedForDungeon(_rotFoodItem, dg);
           dg.items.push(_rotFoodItem);
           ml.push(`${_rtm.name}が腐敗に飲み込まれ${_rotFoodItem.name}に変わった！`);
@@ -7316,6 +7318,7 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
     else if (item.cursed) { wb.cursed = true; wb.bcKnown = true; }
     const _wbSuffix = item.blessed ? "【祝】" : item.cursed ? "【呪】" : "";
     ml.push(_dn(item) + "が泉に落ちて水になった！" + _wbSuffix);
+    maybeDisguiseGeneratedItem(wb, dg, pl);
     spr.contents.push(wb);
   } else if (item.type === "weapon") {
     const _wNote = item.cursed ? " 呪いは解けなかった！" : "";
@@ -11250,6 +11253,7 @@ export function freezeWaterTile(dg, x, y, ml = null, nameFn = null, { avoidDirec
       const _iceChunk = makeIceChunk(_iceCount);
       _iceChunk.x = _dropCell[0];
       _iceChunk.y = _dropCell[1];
+      maybeDisguiseGeneratedItem(_iceChunk, dg, player);
       markItemIdentifiedForDungeon(_iceChunk, dg);
       dg.items.push(_iceChunk);
       newTargets?.add(_iceChunk);

@@ -15,7 +15,7 @@ import {
   fireResistDamageLabel, iceResistDamageLabel, lightningResistDamageLabel,
   pickLootFromPool, makeChangeBoxItem, makeIceChunk, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, getFixtureItemDeps,
   setWandBreakEffectHandler, addPitfallBagEntry, reducePotCapacity, releaseConfinedMonstersFromPot, isItemProtected,
-  revealAllFloorTraps,
+  revealAllFloorTraps, maybeDisguiseGeneratedItem,
 } from "./items.js";
 import { fireTrapPlayer } from './traps.js';
 import { bbAllowedInDungeon } from './dungeonContent.js';
@@ -1040,6 +1040,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         removeFloorItem(dg, target);
         chargeShopItem(target, dg, ml, p);
         const ni = { ...nt, id: uid(), x: ox, y: oy };
+        maybeDisguiseGeneratedItem(ni, dg, p);
         dg.items.push(ni);
         ml.push(`${_dname_item(target)}は${resolveItemName(ni, nameFn)}に変化した！`);
         break;
@@ -2062,6 +2063,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           removeFloorItem(dg, target);
           chargeShopItem(target, dg, ml, p);
           const _iceChunk = { ...makeIceChunk(1), x: _px, y: _py };
+          maybeDisguiseGeneratedItem(_iceChunk, dg, p);
           markItemIdentifiedForDungeon(_iceChunk, dg);
           dg.items.push(_iceChunk);
           ml.push(`${_potionName}が凍りついて氷塊になった！`);
@@ -2493,6 +2495,7 @@ export function fireWandBolt(p, dg, eff, dx, dy, ml, luFn, bbFn, blMult = 1, nam
         if (dg.map[ty][tx] === T.WALL || dg.map[ty][tx] === T.BWALL) {
           const _sfFood = { ...genFood(), id: uid(), x: tx, y: ty };
           dg.map[ty][tx] = T.FLOOR;
+          maybeDisguiseGeneratedItem(_sfFood, dg, p);
           dg.items.push(_sfFood);
           ml.push(`軟化の魔法弾が壁を溶かした！${_sfFood.name}が現れた！`);
         } else {
@@ -3243,6 +3246,7 @@ export function breakWandAoE(p, dg, eff, ml, luFn, blMult = 1, center = null, sa
           ax > 0 && ax < MW - 1 && ay > 0 && ay < MH - 1) {
         const _sfbFood = { ...genFood(), id: uid(), x: ax, y: ay };
         dg.map[ay][ax] = T.FLOOR;
+        maybeDisguiseGeneratedItem(_sfbFood, dg, p);
         dg.items.push(_sfbFood);
         ml.push(`壁が溶けて${_sfbFood.name}が現れた！`);
         continue;

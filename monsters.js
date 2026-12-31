@@ -66,7 +66,7 @@ import {
   resolveRuntimeSpawnPoolFloor, checkPlayerPhysicalAttackEvasion, checkMonsterEvasion,
   rollArmorDodge, playerThornRatio, rollAntiSteal
 } from "./utils.js";
-import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, rollIceStatusProtection, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, createTrapInstance, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem } from "./items.js";
+import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, rollIceStatusProtection, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, createTrapInstance, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem, maybeDisguiseGeneratedItem } from "./items.js";
 import { pushMonsterBoltAnim, pushSplashAnim, pushBoltAnim, pushAnim, pushPlayerKnockbackAnim } from "./animEvents.js";
 import { unequipPlayerItem } from "./equipmentEffects.js";
 import { hitStatueWithAction, setStatueSpawnHandler } from "./fixtures.js";
@@ -3702,6 +3702,7 @@ function safeArrowDrop(x, y, dg) {
 /* 落下位置が泉なら泉に落とし、そうでなければ床に置く。posがnullなら消滅 */
 function _monDropWithSpring(pos, item, dg, ml, pl = null) {
   if (!pos) return;
+  maybeDisguiseGeneratedItem(item, dg, pl);
   const spr = dg.springs?.find(s => s.x === pos.x && s.y === pos.y);
   if (spr) { soakItemIntoSpring(spr, { ...item, x: pos.x, y: pos.y }, ml, dg, null, pl); }
   else { dg.items.push({ ...item, x: pos.x, y: pos.y }); }
@@ -3786,11 +3787,11 @@ function monsterShootArrow(m, dg, pl, ml, opts) {
     onBigbox: (bb, lx, ly, mlx) => {
       mlx.push(`${m.name}の${_arName}が${bb.name}に当たった。`);
       if (opts.bbFn) opts.bbFn(bb, _makeAr(), dg, mlx, { killerMon: m, sourceIsPlayer: false, fireTrapFn: opts.fireTrapFn });
-      else dg.items.push({ ..._makeAr(), x: lx, y: ly });
+      else { const _arDrop = { ..._makeAr(), x: lx, y: ly }; maybeDisguiseGeneratedItem(_arDrop, dg, pl); dg.items.push(_arDrop); }
     },
     onSpring: (spr, lx, ly, mlx) => {
       mlx.push(`${m.name}の${_arName}が泉に落ちた！`);
-      soakItemIntoSpring(spr, { ..._makeAr(), x: lx, y: ly }, mlx, dg, null, pl);
+      const _arSpring = { ..._makeAr(), x: lx, y: ly }; maybeDisguiseGeneratedItem(_arSpring, dg, pl); soakItemIntoSpring(spr, _arSpring, mlx, dg, null, pl);
     },
     onWallStop: _dropAr,
     onFlyOff: _dropAr,

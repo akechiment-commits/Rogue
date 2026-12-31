@@ -3401,6 +3401,7 @@ export function createDimensionalVaultAt(dg, room, depth, randomFn = Math.random
     item.x = itemPositions[i].x;
     item.y = itemPositions[i].y;
     item.dimensionalVaultId = vaultId;
+    maybeDisguiseAsHitokuibako(item, depth, dg.dungeonType, 0.04);
     pendingItems.push(item);
   }
   const vault = {
