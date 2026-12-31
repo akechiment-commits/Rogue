@@ -47,6 +47,11 @@ import {
   unidentPlayerItems,
   markCarryInItemKnown,
   grantDungeonStarterGear,
+  itemPrice,
+  shopResaleListPrice,
+  gemSellPrice,
+  sellInventoryItemsToShop,
+  clearShopItemTags,
 } from "../items.js";
 import { fireTrapPlayer } from "../traps.js";
 import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
@@ -951,6 +956,50 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(hubSrc).toContain("HITOKUIBAKO_HUB_DESC");
     expect(hubSrc).toContain("hubItemDisplayName(it)");
     expect(hubSrc).toContain('item.type === "pot" && !item._hitokuibako');
+  });
+
+  it("店・行商人・倉庫の売買価格は偽装先と完全に同一で、売買では正体が判明しない", () => {
+    const withMimic = (item, identified = false) => ({
+      ...item,
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified },
+    });
+    const potion = { ...ITEMS.find((i) => i.effect === "heal"), id: "shop-p" };
+    const weapon = { type: "weapon", name: "鉄の剣", atk: 5, plus: 2, sellPrice: 600, id: "shop-w" };
+    const gem = { type: "gem", name: "ルビー", sellPrice: 500, originDepth: 5, id: "shop-g" };
+
+    for (const base of [potion, weapon, gem]) {
+      const hidden = withMimic(base, false);
+      const revealed = withMimic(base, true);
+      expect(itemPrice(hidden)).toBe(itemPrice(base));
+      expect(itemPrice(revealed)).toBe(itemPrice(base));
+      expect(shopResaleListPrice(hidden, 15)).toBe(shopResaleListPrice(base, 15));
+      expect(shopResaleListPrice(revealed, 15)).toBe(shopResaleListPrice(base, 15));
+      if (base.type === "gem") {
+        expect(gemSellPrice(hidden, 15)).toBe(gemSellPrice(base, 15));
+        expect(gemSellPrice(revealed, 15)).toBe(gemSellPrice(base, 15));
+      }
+    }
+
+    // 売却しても売値は同じで、未判明のひとくいばこは化けたまま（正体判明しない）
+    const p1 = makePlayer({ gold: 0, depth: 15 });
+    const p2 = makePlayer({ gold: 0, depth: 15 });
+    const shop1 = { id: "s1", unpaidTotal: 0 };
+    const shop2 = { id: "s2", unpaidTotal: 0 };
+    const realItem = { ...potion, id: "sell-real" };
+    const mimicItem = withMimic({ ...potion, id: "sell-mimic" }, false);
+    const earnedReal = sellInventoryItemsToShop([realItem], p1, shop1);
+    const earnedMimic = sellInventoryItemsToShop([mimicItem], p2, shop2);
+    expect(earnedMimic).toBe(earnedReal);
+    expect(p2.gold).toBe(p1.gold);
+    expect(shop2.unpaidTotal).toBe(shop1.unpaidTotal);
+    expect(mimicItem._hitokuibako).toBeDefined();
+    expect(mimicItem._hitokuibako.identified).toBe(false);
+
+    // 購入（請求タグ解除）しても化けたまま正体は判明しない
+    clearShopItemTags(mimicItem);
+    expect(mimicItem.shopPrice).toBeUndefined();
+    expect(mimicItem._hitokuibako).toBeDefined();
+    expect(mimicItem._hitokuibako.identified).toBe(false);
   });
 });
 
