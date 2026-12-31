@@ -16,6 +16,7 @@ import {
   pickLootFromPool, makeChangeBoxItem, makeIceChunk, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, getFixtureItemDeps,
   setWandBreakEffectHandler, addPitfallBagEntry, reducePotCapacity, releaseConfinedMonstersFromPot, isItemProtected,
   revealAllFloorTraps, maybeDisguiseGeneratedItem,
+  revealHitokuibakoOnItemChange, identifyHitokuibakoItem,
 } from "./items.js";
 import { fireTrapPlayer } from './traps.js';
 import { bbAllowedInDungeon } from './dungeonContent.js';
@@ -47,6 +48,10 @@ import {
 
 function changeInventoryPotCapacity(pot, delta, p, dg, ml, nameFn = null) {
   if (pot?.type !== "pot") return false;
+  if (pot._hitokuibako && (delta > 0 || (pot.capacity ?? 1) > 0 || pot.blessed || pot.cursed)) {
+    revealHitokuibakoOnItemChange(dg, pot, p, ml, { nameFn });
+    return true;
+  }
   const potName = resolveItemName(pot, nameFn);
   delete pot.blessed;
   delete pot.cursed;
@@ -302,6 +307,41 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
   }
   /* 地面のアイテムは未識別名で表示するため、呼び出し元から nameFn を受け取る */
   const _dname_item = (t) => (kind === "item") ? resolveItemName(t, nameFn) : t.name;
+  /* 杖の効果で床アイテムが変化・破壊・消滅する場合は、変化の代わりに
+     ひとくいばこが出現する。変化しない効果・種別・加護で防がれる場合は化けたまま。 */
+  if (kind === "item" && target?._hitokuibako) {
+    const _prot = isItemProtected(target);
+    let _wouldChange = false;
+    if (eff === "lightning" || eff === "godsparkwand") {
+      /* 呪われた雷の杖でも床アイテム破壊は起きる */
+      _wouldChange = !_prot && ["potion", "scroll", "spellbook", "pot", "bottle", "food"].includes(target.type)
+        && !hasCursedExplosionPentacle(dg);
+    } else if (eff === "fire_wand") {
+      _wouldChange = blMult >= 1 && !_prot && !isFireExplosionNullified(dg, p)
+        && ["potion", "scroll", "spellbook", "food"].includes(target.type);
+    } else if (eff === "ice_wand") {
+      _wouldChange = !_prot && target.type === "potion";
+    } else if (eff === "transform") {
+      _wouldChange = target.type !== "goal";
+    } else if (eff === "soften" || eff === "dig") {
+      _wouldChange = !_prot;
+    } else if (eff === "bless_wand" || eff === "curse_wand") {
+      if (target.type !== "gold_nugget" && target.type !== "arrow") {
+        const _curseDir = (eff === "bless_wand") === (blMult < 1);
+        if (!(_curseDir && _prot)) {
+          if (target.type === "pot") {
+            _wouldChange = !_curseDir || (target.capacity ?? 1) > 0 || !!target.blessed || !!target.cursed;
+          } else {
+            _wouldChange = _curseDir ? !(target.cursed && !target.blessed) : !(target.blessed && !target.cursed);
+          }
+        }
+      }
+    }
+    if (_wouldChange) {
+      revealHitokuibakoOnItemChange(dg, target, p, ml, { x: target.x, y: target.y, nameFn });
+      return;
+    }
+  }
   /* ── big box pre-handler ── */
   const _bbLabel = (box = target) => bigboxNameFn ? bigboxNameFn(box) : (box?.revealed ? box.name : "謎の大箱");
   if (kind === "bigbox") {
@@ -1093,7 +1133,11 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           releaseConfinedMonstersFromPot(target, dg, target.x, target.y, p, ml);
         } else if (target.type === "pot" && target.contents && target.contents.length > 0) {
           const _sfFts = new Set();
-          for (const _ci of target.contents) placeItemAt(dg, target.x, target.y, _ci, ml, _sfFts);
+          for (const _ci of [...target.contents]) {
+            if (!revealHitokuibakoOnItemChange(dg, _ci, p, ml, { x: target.x, y: target.y, container: target, nameFn })) {
+              placeItemAt(dg, target.x, target.y, _ci, ml, _sfFts, 0, p);
+            }
+          }
           ml.push(`軟化の魔法弾で${_dname_item(target)}が崩れ落ちた！中身が飛び出した！`);
         } else {
           ml.push(`軟化の魔法弾で${_dname_item(target)}が崩れ落ちた！`);
@@ -1294,7 +1338,11 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
             releaseConfinedMonstersFromPot(target, dg, target.x, target.y, p, ml);
           } else if (target.contents && target.contents.length > 0) {
             const ft = new Set();
-            for (const ci of target.contents) placeItemAt(dg, target.x, target.y, ci, ml, ft);
+            for (const ci of [...target.contents]) {
+              if (!revealHitokuibakoOnItemChange(dg, ci, p, ml, { x: target.x, y: target.y, container: target, nameFn })) {
+                placeItemAt(dg, target.x, target.y, ci, ml, ft, 0, p);
+              }
+            }
             ml.push(`${resolveItemName(target, nameFn)}が壊れて中身が飛び出した！`);
           } else {
             ml.push(`${target.name}は壊れた！`);
@@ -1684,6 +1732,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           const _t = pick(_inv);
           if (isItemProtected(_t)) {
             ml.push(`${resolveItemName(_t, nameFn)}は加護の力で呪いから守られた！`);
+          } else if (_t._hitokuibako && _t.type !== "pot" && !(_t.cursed && !_t.blessed)
+            && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) {
+            /* 呪いの代わりに出現 */
           } else if (!changeInventoryPotCapacity(_t, -1, p, dg, ml, nameFn)) {
             const _tName = resolveItemName(_t, nameFn);
             setPlayerItemProperties(p, _t, { cursed: true, blessed: false, bcKnown: true });
@@ -1695,6 +1746,8 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           const _count = _bwBlessed ? 2 : 1;
           const _pool = shuffle([..._inv]).slice(0, _count);
           for (const _t of _pool) {
+            if (_t._hitokuibako && _t.type !== "pot" && !(_t.blessed && !_t.cursed)
+              && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) continue;
             if (!changeInventoryPotCapacity(_t, 1, p, dg, ml, nameFn)) {
               const _tName = resolveItemName(_t, nameFn);
               setPlayerItemProperties(p, _t, { blessed: true, cursed: false, bcKnown: true });
@@ -1771,7 +1824,10 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           // 呪われた呪いの杖→所持品を1つ祝福（反転）
           if (_inv.length === 0) { ml.push("所持品がないので効果がなかった。"); break; }
           const _t = pick(_inv);
-          if (!changeInventoryPotCapacity(_t, 1, p, dg, ml, nameFn)) {
+          if (_t._hitokuibako && _t.type !== "pot" && !(_t.blessed && !_t.cursed)
+            && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) {
+            /* 祝福の代わりに出現 */
+          } else if (!changeInventoryPotCapacity(_t, 1, p, dg, ml, nameFn)) {
             const _tName = resolveItemName(_t, nameFn);
             setPlayerItemProperties(p, _t, { blessed: true, cursed: false, bcKnown: true });
             ml.push(`${_tName}が祝福された！【呪→祝】`);
@@ -1786,6 +1842,8 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
               ml.push(`${resolveItemName(_t, nameFn)}は加護の力で呪いから守られた！`);
               continue;
             }
+            if (_t._hitokuibako && _t.type !== "pot" && !(_t.cursed && !_t.blessed)
+              && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) continue;
             if (!changeInventoryPotCapacity(_t, -1, p, dg, ml, nameFn)) {
               const _tName = resolveItemName(_t, nameFn);
               setPlayerItemProperties(p, _t, { cursed: true, blessed: false, bcKnown: true });
@@ -2562,6 +2620,10 @@ export function fireWandBolt(p, dg, eff, dx, dy, ml, luFn, bbFn, blMult = 1, nam
       /* water bottle → matching potion */
       if (it.effect === "water") {
         const tmpl = ITEMS.find(item => item.type === "potion" && item.effect === eff);
+        if (tmpl && it._hitokuibako) {
+          revealHitokuibakoOnItemChange(dg, it, p, ml, { x: it.x, y: it.y, nameFn });
+          return;
+        }
         if (tmpl) {
           const { id, x, y, cursed, blessed, bcKnown, fullIdent, discovered } = it;
           Object.keys(it).forEach(k => delete it[k]);
@@ -2908,7 +2970,14 @@ function _applySageBreakEffect(kind, target, dg, p, ml, sageContext = {}) {
       if (_key) identSet?.delete?.(_key);
       target.fullIdent = false;
       target.bcKnown = false;
+      if (target._hitokuibako) target._hitokuibako.identified = false;
       ml.push(`${_before}が未識別に戻った！【呪】`);
+    } else if (target._hitokuibako) {
+      const _wasIdentified = !!target._hitokuibako.identified;
+      const _res = identifyHitokuibakoItem(target, _before);
+      ml.push(_wasIdentified
+        ? `${_before}は既に正体が判明している。`
+        : `${_before}は${_res?.monName || target._hitokuibako.name || "ひとくいばこ"}だと判明した！`);
     } else {
       const _wasUnknown = !!(_key && !identSet?.has?.(_key));
       if (_key) {

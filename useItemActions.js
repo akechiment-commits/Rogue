@@ -27,7 +27,7 @@ import {
   applyPlayerSeal, curePlayerSealWithCursedPotion, cureBlessedHealAilments,
   applyShopUnpaidCharge, shopPriceNote, hasLightningResist, reduceLightningDamage, lightningResistDamageLabel,
   revealAllFloorTraps,
-  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem,
 } from "./items.js";
 import { applyWandEffect, breakWandAoE, fireWandBolt, triggerWandBreakEffect, takeRandomSageInventoryItems } from "./wands.js";
 import { _itemPickupSuffix, itemDisplayName } from "./render.js";
@@ -785,7 +785,9 @@ export function useItemActions({
           const _blessable = _waterItems.filter(i => i.type === "pot" || !i.blessed);
           if (_blessable.length > 0) {
             const _bi = _blessable[Math.floor(Math.random() * _blessable.length)];
-            if (_bi.type === "pot") {
+            if (_bi._hitokuibako && revealHitokuibakoOnItemChange(dg, _bi, p, ml, { nameFn: dnameRef })) {
+              /* 祝福の代わりに出現 */
+            } else if (_bi.type === "pot") {
               _bi.capacity = (_bi.capacity || 0) + 1;
               ml.push(`${dnameRef(_bi)}が光り輝いた！容量が1増えた！(${_bi.capacity})【祝】`);
             } else {
@@ -799,7 +801,10 @@ export function useItemActions({
           const _cursable = _waterItems.filter(i => i.type === "pot" || !i.cursed);
           if (_cursable.length > 0) {
             const _ci = _cursable[Math.floor(Math.random() * _cursable.length)];
-            if (_ci.type === "pot") {
+            if (_ci._hitokuibako && _ci.type !== "pot"
+              && revealHitokuibakoOnItemChange(dg, _ci, p, ml, { nameFn: dnameRef })) {
+              /* 呪いの代わりに出現（壺は reducePotCapacity 側で判定） */
+            } else if (_ci.type === "pot") {
               const result = reducePotCapacity(_ci, 1, dg, p, ml, dnameRef);
               if (!result.broken) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})【呪】`);
             } else {
@@ -3492,14 +3497,24 @@ export function useItemActions({
         } else {
           const _targetName = itemDisplayName(_target, sr.current.fakeNames, sr.current.ident, sr.current.nicknames);
           if (_mode === "bless") {
-            if (_target.type === "pot") _target.capacity = (_target.capacity ?? 1) + 1;
-            else { setPlayerItemProperties(p, _target, { blessed: true, cursed: false, bcKnown: true }); }
-            ml.push(`${_targetName}が祝福された！`);
+            if (_target._hitokuibako && (_target.type === "pot" || !(_target.blessed && !_target.cursed))
+              && revealHitokuibakoOnItemChange(dg, _target, p, ml, { nameFn: dnameRef })) {
+              /* 祝福の代わりに出現 */
+            } else if (_target.type === "pot") {
+              _target.capacity = (_target.capacity ?? 1) + 1;
+              ml.push(`${_targetName}が祝福された！`);
+            } else {
+              setPlayerItemProperties(p, _target, { blessed: true, cursed: false, bcKnown: true });
+              ml.push(`${_targetName}が祝福された！`);
+            }
           } else if (_target.type === "pot") {
             const result = reducePotCapacity(_target, 1, dg, p, ml, dnameRef);
             if (!result.broken) {
               ml.push(`${_targetName}が呪われ、容量が1減った！`);
             }
+          } else if (_target._hitokuibako && !(_target.cursed && !_target.blessed)
+            && revealHitokuibakoOnItemChange(dg, _target, p, ml, { nameFn: dnameRef })) {
+            /* 呪いの代わりに出現 */
           } else {
             setPlayerItemProperties(p, _target, { cursed: true, blessed: false, bcKnown: true });
             ml.push(`${_targetName}が呪われた！`);
@@ -3616,6 +3631,15 @@ export function useItemActions({
       const blank = p.inventory[blankIdx];
       if (!marker || marker.type !== "marker") { setMarkerMode(null); return; }
       const ml = installPlayerHpMessageHook([], p);
+      if (blank?._hitokuibako) {
+        revealHitokuibakoOnItemChange(sr.current.dungeon, blank, p, ml, { nameFn: dnameRef });
+        setMarkerMode(null);
+        endTurn(sr.current, p, ml);
+        setMsgs((prev) => [...prev.slice(-80), ...ml]);
+        sr.current = { ...sr.current };
+        setGs({ ...sr.current });
+        return;
+      }
       if (modeOverride.blankKind === "spellbook") {
         if (!blank || blank.type !== "spellbook" || blank.spell) { setMarkerMode(null); return; }
         const _cost = getMarkerInkCost(template);
@@ -3774,7 +3798,23 @@ export function useItemActions({
       p.inventory.splice(itemIdx, 1);
       if (!activePutMode.floorPot && itemIdx < activePutMode.potIdx) activePutMode.potIdx--;
       const ml = installPlayerHpMessageHook([], p);
-      if (pot.potEffect === "boil") {
+      /* 加熱・回復・クライン・願いの壺で消滅・変化する品がひとくいばこなら、
+         変化の代わりに出現し、壺の容量も効果も発生しない。
+         出現場所がなければ判明したまま壺に収まる。 */
+      const _wouldChangeInPot = ["heal_pot", "klein", "wish_pot"].includes(pot.potEffect)
+        || (pot.potEffect === "boil" && (
+          ["potion", "scroll", "spellbook"].includes(it.type)
+          || (it.type === "food" && !(it.yabai && it.protected))
+        ));
+      let _hitokuHandled = false;
+      if (it._hitokuibako && _wouldChangeInPot) {
+        const _res = revealHitokuibakoOnItemChange(dg, it, p, ml, { nameFn: dnameRef });
+        if (_res === "identified") pot.contents.push(it);
+        _hitokuHandled = true;
+      }
+      if (_hitokuHandled) {
+        /* 出現済み（または判明して収納済み） */
+      } else if (pot.potEffect === "boil") {
         if (it.type === "potion") {
           ml.push(`${dnameRef(it)}を加熱の壺に投じた！薬効が部屋中に広がった！`);
           const _boilRoom = findRoom(dg.rooms, p.x, p.y);
@@ -3798,7 +3838,7 @@ export function useItemActions({
             )) {
               if (sr.current.dungeon !== dg) break;
               if (!dg.items.includes(_bi)) continue;
-              const _br = applyPotionToItem(it.effect, it.value || 0, _bi, dg, ml, it.cursed || false, dnameRef, it.blessed || false);
+              const _br = applyPotionToItem(it.effect, it.value || 0, _bi, dg, ml, it.cursed || false, dnameRef, it.blessed || false, p);
               if (_br === "burn") {
                 removeFloorItem(dg, _bi);
                 chargeShopItem(_bi, dg, ml, p);
@@ -3904,8 +3944,8 @@ export function useItemActions({
         setGs({ ...sr.current });
         return;
       } else {
-        applyPotEffect(pot, it, ml, dnameRef);
-        pot.contents.push(it);
+        const _potRes = applyPotEffect(pot, it, ml, dnameRef, dg, p);
+        if (_potRes !== "hitokuibako") pot.contents.push(it);
       }
       const _potFull = (pot.potEffect === "heal_pot" || pot.potEffect === "klein") ? pot.capacity <= 0 : potOccupancyCount(pot) >= pot.capacity;
       if (_potFull)
@@ -4078,6 +4118,18 @@ export function useItemActions({
       if (!it || it.type !== "pot") return;
       p.inventory.splice(idx, 1);
       const ml = installPlayerHpMessageHook([], p);
+      if (it._hitokuibako) {
+        const _res = revealHitokuibakoOnItemChange(dg, it, p, ml, { nameFn: dnameRef });
+        if (_res === "identified") p.inventory.splice(idx, 0, it);
+        endTurn(sr.current, p, ml);
+        if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
+        setSelIdx(null);
+        setShowDesc(null);
+        setShowInv(false);
+        sr.current = { ...sr.current };
+        setGs({ ...sr.current });
+        return;
+      }
       ml.push(`${dnameRef(it)}を割った！`);
       try {
         scatterPotContents(it, dg, p.x, p.y, p, ml, lu, dnameRef);

@@ -14,6 +14,7 @@ import {
   MAGIC_MARKER, WATER_BOTTLE, BLANK_SCROLL,
   getIdentKey, placeItemAt, killMonster, applyGeneratedRingPlus, revealAllFloorTraps,
   rollGeneratedWandCharges, penInitialCharges,
+  revealHitokuibakoOnItemChange, identifyHitokuibakoItem,
 } from "./items.js";
 import { trackBigbox, trackItem, trackTrap, filterIdentifiedRunDiscoveries } from "./DiscoveryTracker.js";
 import { uid, MW, MH, T, TI, DRO, rng, advanceNextExp } from "./utils.js";
@@ -466,14 +467,16 @@ function revealFloor(dg) {
   revealAllFloorTraps(dg);
 }
 
-function uncurseAll(p) {
+function uncurseAll(p, dg = null, ml = null) {
   const list = [...(p.inventory || [])];
   if (p.weapon) list.push(p.weapon);
   if (p.armor) list.push(p.armor);
   for (const r of p.rings || []) if (r) list.push(r);
-  for (const it of list) {
+  for (const it of [...new Set(list)]) {
     if (!it) continue;
     if (it.cursed) {
+      /* 呪いが解ける品がひとくいばこなら、変化の代わりに出現する */
+      if (it._hitokuibako && revealHitokuibakoOnItemChange(dg, it, p, ml)) continue;
       it.cursed = false;
       it.bcKnown = true;
     }
@@ -519,6 +522,8 @@ export function grantWish(wish, ctx) {
         ].filter(Boolean));
         const identifyOne = (item) => {
           if (!item) return;
+          /* 知識の変化だけなので出現はせず、判明に揃える */
+          identifyHitokuibakoItem(item);
           item.fullIdent = true;
           item.bcKnown = true;
           const k = getIdentKey(item);
@@ -567,7 +572,7 @@ export function grantWish(wish, ctx) {
         return { ok: true };
       }
       case "uncurse_all": {
-        uncurseAll(p);
+        uncurseAll(p, dg, ml);
         ml.push("呪いの気配が洗い流された！");
         return { ok: true };
       }

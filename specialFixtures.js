@@ -195,6 +195,7 @@ export function activateDimensionalVaults(dungeon, player, messages = []) {
 export function advanceDimensionalVaults(dungeon, messages = [], {
   skipVaultIds = new Set(),
   itemName = (item) => item?.name || "アイテム",
+  onExpireHitokuibako = null,
 } = {}) {
   if (!dungeon?.dimensionalVaults?.length) return [];
   const expired = [];
@@ -204,6 +205,8 @@ export function advanceDimensionalVaults(dungeon, messages = [], {
     if (skipVaultIds.has(item.dimensionalVaultId)) continue;
     item.vaultTurnsLeft = Math.max(0, item.vaultTurnsLeft - 1);
     if (item.vaultTurnsLeft === 0) {
+      /* 消滅する品がひとくいばこなら、消滅の代わりに出現する */
+      if (item._hitokuibako && onExpireHitokuibako?.(item)) continue;
       expired.push(item);
       expiringIds.add(item.id);
       messages.push(`${itemName(item)}が次元の彼方へ消えた！`);

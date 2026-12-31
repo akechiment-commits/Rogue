@@ -66,7 +66,7 @@ import {
   resolveRuntimeSpawnPoolFloor, checkPlayerPhysicalAttackEvasion, checkMonsterEvasion,
   rollArmorDodge, playerThornRatio, rollAntiSteal
 } from "./utils.js";
-import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, rollIceStatusProtection, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, createTrapInstance, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem, maybeDisguiseGeneratedItem } from "./items.js";
+import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, rollIceStatusProtection, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, createTrapInstance, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem, maybeDisguiseGeneratedItem, revealHitokuibakoOnItemChange } from "./items.js";
 import { pushMonsterBoltAnim, pushSplashAnim, pushBoltAnim, pushAnim, pushPlayerKnockbackAnim } from "./animEvents.js";
 import { unequipPlayerItem } from "./equipmentEffects.js";
 import { hitStatueWithAction, setStatueSpawnHandler } from "./fixtures.js";
@@ -629,6 +629,8 @@ function _fireDemonBurnItems(m, dg, ml, p = null) {
       }
       continue;
     }
+    if (it._hitokuibako && ["scroll", "spellbook", "potion", "food"].includes(it.type)
+      && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: it.x, y: it.y })) continue;
     if (crumbleFloorYabaiFood(it, "炎", dg, p, ml)) continue;
     if (it.type === "food" && it.iceCream) {
       _toRemove.add(it);
@@ -816,8 +818,13 @@ export function monsterDragonFire(m, dg, pl, ml, onPlayerHit) {
     if (_fx < 0 || _fx >= MW || _fy < 0 || _fy >= MH) { _emitBreathAnim(); return; }
     if (_fLvl < 3 && (dg.map[_fy]?.[_fx] === T.WALL || dg.map[_fy]?.[_fx] === T.BWALL)) { _emitBreathAnim(); return; }
     _breathPath.push({ x: _fx, y: _fy });
-    for (const item of dg.items || []) {
-      if (!item.wallEmbedded && item.x === _fx && item.y === _fy) crumbleFloorYabaiFood(item, "炎", dg, pl, ml);
+    for (const item of [...(dg.items || [])]) {
+      if (item.wallEmbedded || item.x !== _fx || item.y !== _fy) continue;
+      if (item._hitokuibako && item.type === "food" && item.yabai && !isItemProtected(item)) {
+        revealHitokuibakoOnItemChange(dg, item, pl, ml, { x: item.x, y: item.y });
+        continue;
+      }
+      crumbleFloorYabaiFood(item, "炎", dg, pl, ml);
     }
     /* 風で自分に戻った */
     if (monsterOccupiesCell(m, _fx, _fy)) {
@@ -2695,6 +2702,8 @@ function useFireCookAbility(mon, dungeon, player, messages, luFn) {
   if (originalIndex < 0) return false;
   mon.turnAttacks++;
   if (consumeBarrier(player, messages)) return true;
+  if (target._hitokuibako
+    && revealHitokuibakoOnItemChange(dungeon, target, player, messages)) return true;
   const targetName = target.name || "道具";
 
   if (target.type === "food" && target.yabai) {
@@ -2803,6 +2812,10 @@ function insertSpawnedPotRaider(mon, spawned, dungeon, player, messages, luFn) {
   if (!Array.isArray(dungeon.monsters)) dungeon.monsters = [];
   if (!dungeon.monsters.includes(spawned)) dungeon.monsters.push(spawned);
 
+  if (pot._hitokuibako && (pot.potEffect === "boil" || potConsumesInsertedContent(pot))) {
+    revealHitokuibakoOnItemChange(dungeon, pot, player, messages);
+    return true;
+  }
   if (pot.potEffect === "boil") {
     pot.capacity = Math.max(0, (pot.capacity ?? 3) - 1);
     messages.push(`${mon.name}がヤドカリ壺荒らしを加熱の壺に押し込んだ！熱で焼けた！`);
@@ -4143,7 +4156,7 @@ export function monsterShootWaterGun(m, dg, pl, ml, luFn = null, originOverride 
       /* ずぶ濡れ＋所持品への水影響（耐水で無効） */
       if (!hasWaterProof(pl)) {
         applySoakedStatus(pl, ml);
-        applyWaterGunToInventory(pl, ml, null);
+        applyWaterGunToInventory(pl, ml, null, dg);
       } else {
         ml.push("防具が水を弾いた！(耐水)");
       }
@@ -4154,6 +4167,7 @@ export function monsterShootWaterGun(m, dg, pl, ml, luFn = null, originOverride 
         const _canDegrade = pl.weapon && !hasAbility(pl.weapon, "no_degrade");
         if (_foods.length > 0 && (_canDegrade ? Math.random() < 0.6 : true)) {
           const _tf = pick(_foods);
+          if (revealHitokuibakoOnItemChange(dg, _tf, pl, ml)) return;
           if (crumbleYabaiFood(_tf, "水", ml)) {
             pl.inventory = pl.inventory.filter(item => item !== _tf);
             return;
@@ -4163,6 +4177,8 @@ export function monsterShootWaterGun(m, dg, pl, ml, luFn = null, originOverride 
           else if (_rotResult === "yabai") ml.push(`水びたしになって${resolveItemName(_tf)}がヤバイことになった！`);
           else ml.push(`水びたしになって${resolveItemName(_tf)}が腐ってしまった！`);
         } else if (_canDegrade) {
+          if (pl.weapon._hitokuibako
+            && revealHitokuibakoOnItemChange(dg, pl.weapon, pl, ml)) return;
           const _op = pl.weapon.plus || 0;
           pl.weapon.plus = _op - 1;
           ml.push(`水びたしになって${pl.weapon.name}が錆びた！${formatEquipmentPlusChange(pl.weapon, _op, pl.weapon.plus)}`);
@@ -6041,7 +6057,10 @@ function forceMonsterCopiedSpecial(m, dg, pl, ml, opts = {}, ctx = {}) {
     if (m.subtype === "ruster") {
       m.turnAttacks++;
       const _eq = pl.weapon || pl.armor;
-      if (_eq && !hasAbility(_eq, "no_degrade")) {
+      if (_eq?._hitokuibako && !hasAbility(_eq, "no_degrade")
+        && revealHitokuibakoOnItemChange(dg, _eq, pl, ml)) {
+        /* 錆の代わりに出現 */
+      } else if (_eq && !hasAbility(_eq, "no_degrade")) {
         const _op = _eq.plus || 0;
         _eq.plus = _op - 1;
         ml.push(`${m.name}が${_eq.name}を錆びさせた！${formatEquipmentPlusChange(_eq, _op, _eq.plus)}`);
@@ -11026,9 +11045,9 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
             m.x = _wx; m.y = _wy;
           }
           const _ft = new Set();
-          const _stolenFinal = maybeKatanaToSoboro(_stolen);
-          placeItemAt(dg, _wx, _wy, _stolenFinal, ml, _ft);
-          const _soboroMsg = _stolenFinal !== _stolen ? "なぜかソボロ助広に変化した…！" : "";
+          const _stolenFinal = maybeKatanaToSoboro(_stolen, { dg, p: pl, ml, x: _wx, y: _wy });
+          if (_stolenFinal) placeItemAt(dg, _wx, _wy, _stolenFinal, ml, _ft, 0, pl);
+          const _soboroMsg = _stolenFinal && _stolenFinal !== _stolen ? "なぜかソボロ助広に変化した…！" : "";
           if (_thieveTpBlock) {
             ml.push(`${m.name}が${_stolen.name}を盗んだ！呪われたテレポートの魔方陣に阻まれて逃げられない！${_soboroMsg}`);
           } else {
@@ -11337,7 +11356,11 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
           const _stolen = pick(_srStealable);
           detachPlayerEquipment(pl, _stolen);
           pl.inventory.splice(pl.inventory.indexOf(_stolen), 1);
-          const _srFinal = maybeKatanaToSoboro(_stolen);
+          const _srFinal = maybeKatanaToSoboro(_stolen, { dg, p: pl, ml, x: m.x, y: m.y });
+          if (!_srFinal) {
+            ml.push(`${m.name}が${_stolen.name}を盗んだ！`);
+            return;
+          }
           m._stealthrowerHeldItem = _srFinal;
           m.heldItems = [_srFinal];
           const _srSoboroMsg = _srFinal !== _stolen ? "ソボロ助広に変化した！" : "";
@@ -11498,6 +11521,8 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
             if (pl.armor  && !hasAbility(pl.armor,  "no_degrade")) _rstCands.push(pl.armor);
             if (_rstCands.length > 0 && Math.random() < MONSTER_SPECIAL_RATE.rust) {
               const _rt = pick(_rstCands);
+              if (_rt._hitokuibako
+                && revealHitokuibakoOnItemChange(dg, _rt, pl, ml)) return;
               const _op = _rt.plus || 0;
               _rt.plus = _op - 1;
               ml.push(`${m.name}の体液で${_rt.name}が錆びた！${formatEquipmentPlusChange(_rt, _op, _rt.plus)}`);

@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -1818,6 +1818,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             onItem: (it, mlx) => {
               const _hitDN = _wbItemNameFn(it);
               if (it.type === "gold" || it.type === "arrow") { mlx.push(`呪いの魔法弾が${_hitDN}に命中したが効果がなかった。`); return; }
+              if (it._hitokuibako && (it.blessed || !it.cursed)
+                && revealHitokuibakoOnItemChange(dg, it, pl, mlx, { x: it.x, y: it.y, nameFn: _wbItemNameFn })) return;
               if (it.blessed) { it.blessed = false; mlx.push(`呪いの魔法弾が${_hitDN}に命中！祝福が解けた！`); }
               else if (!it.cursed) { it.cursed = true; mlx.push(`呪いの魔法弾が${_hitDN}に命中！呪われた！【呪】`); }
               else mlx.push(`呪いの魔法弾が${_hitDN}に命中！（既に呪われている）`);
@@ -2501,6 +2503,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         advanceDimensionalVaults(st.dungeon, ml, {
           skipVaultIds: _activatedVaults,
           itemName: (item) => itemDisplayName(item, st.fakeNames, st.ident, st.nicknames),
+          onExpireHitokuibako: (item) => !!revealHitokuibakoOnItemChange(st.dungeon, item, p, ml, { x: item.x, y: item.y }),
         });
         advancePlayerUpkeep(p, ml, {
           hasAbility,
@@ -5008,12 +5011,65 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           : `${_idn}を${_bbDN}に入れた。`,
         );
       }
+      /* 大箱の効果でアイテムが変化・消滅する場合は、変化の代わりに出現する。
+         変化しない場合（対象外・既に同じ状態・最大サイズ等）は化けたまま箱に残る。
+         合成は既存経路を維持し、鑑定は判明のみ、加護は本物化する。 */
+      if (item._hitokuibako && !internalMonsterSynthesis) {
+        let _wouldChange = false;
+        if (bb.kind === "reverse") {
+          _wouldChange = !["goal", "gold", "gold_nugget", "arrow", "pot"].includes(item.type)
+            && !!(item.blessed || item.cursed);
+        } else if (bb.kind === "change") {
+          _wouldChange = item.type !== "goal";
+        } else if (bb.kind === "enhance") {
+          _wouldChange = item.type === "weapon" || item.type === "armor" || item.type === "pot"
+            || (item.type === "ring" && ["power_ring", "defense_ring", "life_ring", "niebelung_ring"].includes(item.effect));
+        } else if (bb.kind === "satiety") {
+          if (item.type === "food") {
+            const _maxLabel = item.cooked ? "爆盛り" : "超特大";
+            _wouldChange = item.sizeLabel !== undefined
+              ? item.sizeLabel !== _maxLabel
+              : !item.name.includes(_maxLabel);
+          }
+        } else if (bb.kind === "refill") {
+          _wouldChange = (item.type === "wand" && item.effect !== "wish" && !item.noChargeBoost)
+            || item.type === "marker" || item.type === "pen";
+        } else if (bb.kind === "split") {
+          /* 元のplus・個数が半減する場合だけ変化。無変化の複製では出現しない */
+          _wouldChange = item.type !== "gold" && item.type !== "goal"
+            && ((item.plus || 0) !== 0 || (item.count || 1) > 1);
+        } else if (bb.kind === "bless") {
+          _wouldChange = item.type !== "goal" && item.type !== "gold_nugget"
+            && (item.type === "pot" || !(item.blessed && !item.cursed));
+        } else if (bb.kind === "curse") {
+          if (!["goal", "gold", "gold_nugget"].includes(item.type)) {
+            if (item.type === "pot") _wouldChange = (item.capacity ?? 1) > 0;
+            else if (item.type === "food") {
+              _wouldChange = !item.iceCream && !item.rotten && !(item.yabai && item.protected);
+            } else {
+              _wouldChange = !(item.cursed && !item.blessed);
+            }
+          }
+        } else if (bb.kind === "scatter" || bb.kind === "trash") {
+          _wouldChange = true;
+        }
+        if (_wouldChange) {
+          revealHitokuibakoOnItemChange(dg, item, sr.current.player, ml, {
+            x: bb.x, y: bb.y, container: bb,
+            nameFn: (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames),
+          });
+          return;
+        }
+      }
       if (bb.kind === "nitro") {
         detonateNitroBox(bb, dg, sr.current.player, ml, lu, (item) => itemDisplayName(item, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames), null, killerMon, effectContext);
         return;
       } else if (bb.kind === "greed") {
-        const _conv = convertGreedBoxItem(bb, item);
-        if (!_conv?.converted) {
+        const _conv = convertGreedBoxItem(bb, item, uid, dg, sr.current.player, ml,
+          (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames));
+        if (_conv?.hitokuibako) {
+          /* 換金の代わりに出現済み */
+        } else if (!_conv?.converted) {
           ml.push(`${_idn}には効果がなかった。`);
         } else {
           ml.push(`${_idn}が${_conv.gold.value}Gの金貨になった！`);
@@ -5216,9 +5272,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           ml.push(`${_idn}が呪われた！【呪】`);
         }
       } else if (bb.kind === "protect") {
-        if (!applyItemProtect(item)) {
+        const _wasHitoku = !!item._hitokuibako;
+        if (!applyItemProtect(item, ml,
+          (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames))) {
           ml.push(item.protected ? `${_idn}はすでに加護を受けている。` : `${_idn}には効果がなかった。`);
-        } else {
+        } else if (!_wasHitoku) {
           ml.push(`${_idn}は加護を受けた！【加護】`);
         }
       } else if (bb.kind === "scatter") {
@@ -5694,7 +5752,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const _blessable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && (i.type === "pot" || !i.blessed));
       if (_blessable.length > 0) {
         const _bi = _blessable[Math.floor(Math.random() * _blessable.length)];
-        if (_bi.type === "pot") {
+        if (_bi._hitokuibako && revealHitokuibakoOnItemChange(dg, _bi, p, ml, { nameFn: dnameRef })) {
+          /* 祝福の代わりに出現 */
+        } else if (_bi.type === "pot") {
           _bi.capacity += 1;
           ml.push(`${dnameRef(_bi)}が光り輝いた！容量が1増えた！(${_bi.capacity})`);
         } else {
@@ -5754,7 +5814,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const _cursable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && (i.type === "pot" || !i.cursed));
       if (_cursable.length > 0) {
         const _ci = _cursable[Math.floor(Math.random() * _cursable.length)];
-        if (_ci.type === "pot") {
+        if (_ci._hitokuibako && _ci.type !== "pot"
+          && revealHitokuibakoOnItemChange(dg, _ci, p, ml, { nameFn: dnameRef })) {
+          /* 呪いの代わりに出現（壺は reducePotCapacity 側で判定） */
+        } else if (_ci.type === "pot") {
           const result = reducePotCapacity(_ci, 1, dg, p, ml, dnameRef);
           if (!result.broken) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})`);
         } else {
@@ -5835,6 +5898,27 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         endTurn(sr.current, p, ml);
         setMsgs((prev) => [...prev.slice(-80), ...ml]);
         setSpringMode(null);
+        sr.current = { ...sr.current };
+        setGs({ ...sr.current });
+        return;
+      } else if (it._hitokuibako && (
+        (_targetSpring && it.type === "food" && it.yabai && !it.protected)
+        || it.type === "bottle"
+        || (it.type === "scroll" && it.effect !== "blank")
+        || (it.type === "spellbook" && !!it.spell)
+        || (it.type === "pot" && it.potEffect === "gunpowder")
+      )) {
+        revealHitokuibakoOnItemChange(dg, it, p, ml, { nameFn: dnameRef });
+        const _driedHitoku = consumeActiveSpring(dg, p, ml);
+        endTurn(sr.current, p, ml);
+        setMsgs((prev) => [...prev.slice(-80), ...ml]);
+        if (_driedHitoku) {
+          setSpringMode(null);
+        } else {
+          setSpringMode("soak");
+          setSpringMenuSel(0);
+          setSpringPage(0);
+        }
         sr.current = { ...sr.current };
         setGs({ ...sr.current });
         return;
@@ -6267,6 +6351,21 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       setMsgs((prev) => [...prev.slice(-80), "祭壇に捧げられるのは食料だけだ。"]);
       return;
     }
+    if (food._hitokuibako) {
+      const ml = [];
+      revealHitokuibakoOnItemChange(s.dungeon, food, p, ml, {
+        x: altar.x, y: altar.y,
+        nameFn: (it) => itemDisplayName(it, s.fakeNames, s.ident, s.nicknames),
+      });
+      endTurn(s, p, ml);
+      altarRef.current = altar;
+      setAltarMode(null);
+      setAltarMenuSel(0);
+      setMsgs((prev) => [...prev.slice(-80), ...ml]);
+      sr.current = { ...s };
+      setGs({ ...sr.current });
+      return;
+    }
     const inventoryIndex = p.inventory.indexOf(food);
     p.inventory.splice(inventoryIndex, 1);
     altar.offerCount = (altar.offerCount || 0) + 1;
@@ -6335,6 +6434,19 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     }
     p.gold -= price;
     let result;
+    if (!isStatusCure && item?._hitokuibako) {
+      const _hitokuMsgs = [];
+      revealHitokuibakoOnItemChange(s.dungeon, item, p, _hitokuMsgs, {
+        nameFn: (it) => itemDisplayName(it, s.fakeNames, s.ident, s.nicknames),
+      });
+      if (isStatusCure) priest.priestCureServiceCount = cureCount + 1;
+      else priest.priestServiceCount = requestCount + 1;
+      setMsgs((prev) => [...prev.slice(-80), `司祭に${price}Gを渡した。`, ..._hitokuMsgs]);
+      setPriestMenuSel(0);
+      sr.current = { ...s };
+      setGs({ ...sr.current });
+      return;
+    }
     if (isStatusCure) {
       const hadDopingAftereffect = (p.dopingAftereffectTurns || 0) > 0;
       if (hadDopingAftereffect) {

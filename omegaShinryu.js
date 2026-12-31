@@ -13,7 +13,7 @@ import {
   killMonster, pushEntity, removeTraps,
   blankScrollOrSpellbook, crumbleFloorYabaiFood, reduceWaterDamage, waterResistDamageLabel,
   reduceLightningDamage, hasLightningResist, lightningResistDamageLabel,
-  applyLightningToInventory, wallBreakDrop,
+  applyLightningToInventory, wallBreakDrop, revealHitokuibakoOnItemChange, isItemProtected,
 } from "./items.js";
 import { monElementDamageMultiplier, monHasElementWeakness, monScaleOutgoingDamage } from "./monTraits.js";
 import { blockLargeMonsterStatus, startLargeMonsterStatusCooldown } from "./largeMonsterStatus.js";
@@ -318,6 +318,13 @@ function applyTidalWave(attack, dungeon, player, messages, source, fireTrapFn = 
   for (const cell of attack.cells || []) pushAnim({ type: "petroBreath", x: cell.x, y: cell.y, color: "#54d9ff" });
   for (const item of [...(dungeon.items || [])]) {
     if (item.wallEmbedded || !cells.has(`${item.x},${item.y}`)) continue;
+    /* 白紙化・崩壊する品がひとくいばこなら、その変化の代わりに出現する
+       （白紙化は加護でも起きる現行仕様のため、加護品でも出現する） */
+    if (item._hitokuibako
+      && ((item.type === "food" && item.yabai && !isItemProtected(item))
+        || (item.type === "scroll" && item.effect !== "blank")
+        || (item.type === "spellbook" && item.spell))
+      && revealHitokuibakoOnItemChange(dungeon, item, player, messages, { x: item.x, y: item.y })) continue;
     if (crumbleFloorYabaiFood(item, "水", dungeon, player, messages)) continue;
     blankScrollOrSpellbook(item, messages);
   }

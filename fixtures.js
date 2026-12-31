@@ -310,8 +310,13 @@ export function displaceObjectsFromStatue(dg, x, y, ml = null, itemDeps) {
         o.x = dest.x; o.y = dest.y;
         if (ml) ml.push(`${label || (o.type ? itemName(o) : o.name) || "何か"}が石像を避けてずれた。`);
       } else if (arr === dg.items) {
-        dg.items = dg.items.filter(i => i !== o);
-        if (ml) ml.push(`${o.type ? itemName(o) : o.name}は行き場がなく消えた。`);
+        /* 消滅する品がひとくいばこなら、消滅の代わりに出現する */
+        if (o._hitokuibako && itemDeps?.revealHitokuibakoOnItemChange?.(dg, o, null, ml, { x, y })) {
+          /* 出現済み（判明のみの場合は床に残る） */
+        } else {
+          dg.items = dg.items.filter(i => i !== o);
+          if (ml) ml.push(`${o.type ? itemName(o) : o.name}は行き場がなく消えた。`);
+        }
       } else if (arr === dg.traps && !o.permanent) {
         dg.traps = dg.traps.filter(t => t !== o);
       } else if (arr === dg.oilyTiles) {

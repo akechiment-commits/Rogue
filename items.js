@@ -81,6 +81,7 @@ export function getFixtureItemDeps() {
     randPotCapacity,
     genFood,
     maybeDisguiseGeneratedItem,
+    revealHitokuibakoOnItemChange,
   };
 }
 
@@ -680,11 +681,14 @@ export const CHARGED_FUZZBALL_T = {
 };
 
 /** 盗み系：カタナは10%でソボロ助広に変化（ロングソードは変化しない） */
-export function maybeKatanaToSoboro(item) {
-  if (item?.name === "カタナ" && Math.random() < 0.10) {
-    return { ...SOBURO_T, id: uid(), plus: item.plus || 0 };
+export function maybeKatanaToSoboro(item, ctx = null) {
+  if (item?.name !== "カタナ" || Math.random() >= 0.10) return item;
+  if (item._hitokuibako && ctx?.dg
+    && revealHitokuibakoOnItemChange(ctx.dg, item, ctx.p || null, ctx.ml || null,
+      { x: ctx.x, y: ctx.y, nameFn: ctx.nameFn || null })) {
+    return null;
   }
-  return item;
+  return { ...SOBURO_T, id: uid(), plus: item.plus || 0 };
 }
 export const maybeLongswordToSoboro = maybeKatanaToSoboro;
 
@@ -1110,18 +1114,50 @@ export function isItemProtected(item) {
   return !!(item && item.protected);
 }
 
-/** アイテムに加護状態を付与する。目標・金貨・金塊・束にできる飛び道具は対象外。 */
-export function applyItemProtect(item) {
+/**
+ * アイテムに加護状態を付与する。目標・金貨・金塊・束にできる飛び道具は対象外。
+ * ひとくいばこが化けていた場合は出現せず、化けていた本物のアイテムに代わる
+ * （加護付きの本物として残り、再び擬態判定もされない）。
+ */
+export function applyItemProtect(item, ml = null, nameFn = null) {
   if (!item || item.type === "goal" || item.type === "gold" || item.type === "gold_nugget" || item.type === "arrow") return false;
   if (item.protected) return false;
   item.protected = true;
+  if (item._hitokuibako) {
+    const monName = item._hitokuibako.name || "ひとくいばこ";
+    delete item._hitokuibako;
+    item._hitokuRolled = true;
+    item._hitokuVerified = true;
+    ml?.push(`加護の力で、${monName}は${resolveItemName(item, nameFn)}になった！`);
+  }
   return true;
 }
 
-export function applyPotEffect(pot, item, ml, nameFn = null) {
+export function applyPotEffect(pot, item, ml, nameFn = null, dg = null, p = null) {
   const _in = resolveItemName(item, nameFn);
   const _pn = resolveItemName(pot, nameFn);
   const pe = pot.potEffect;
+  /* 壺の効果でアイテムが変化する場合は、変化の代わりにひとくいばこが出現する。
+     変化しない壺（保存・強欲・対象外・既に同じ状態）では化けたまま収納される。 */
+  if (item?._hitokuibako) {
+    const _plusType = item.type === "weapon" || item.type === "armor"
+      || (item.type === "ring" && ["power_ring", "defense_ring", "life_ring", "niebelung_ring"].includes(item.effect));
+    const _wouldChange =
+      pe === "hagen_dazs"
+      || ((pe === "enhance" || pe === "weaken") && _plusType)
+      || (pe === "bless_pot" && item.type !== "gold_nugget"
+        && (item.type === "pot" || !(item.blessed && !item.cursed)))
+      || (pe === "curse_pot" && item.type !== "gold_nugget" && item.type !== "arrow"
+        && (item.type === "pot" ? ((item.capacity ?? 1) > 0 || item.blessed || item.cursed) : !(item.cursed && !item.blessed)))
+      || (pe === "smoke" && item.type === "food" && !item.smoked)
+      || (OIL_POT_EFFECTS.has(pe) && (item.type === "weapon" || item.type === "armor") && !hasAbility(item, OIL_PROOF_ABILITY))
+      || (!!POT_FOOD_PREFIX[pe] && item.type === "food" && !(item.potFlavors || []).includes(pe));
+    if (_wouldChange) {
+      const _res = revealHitokuibakoOnItemChange(dg, item, p, ml, { nameFn });
+      if (_res === "spawned") return "hitokuibako";
+      if (_res === "identified") return "hitokuibako_identified";
+    }
+  }
   if (pe === "imprison") { ml.push(`${_pn}にはアイテムは入れられない。`); return; }
   if (pe === "none" || pe === "greed") { ml.push(`${_in}を${_pn}に入れた。`); return; }
   if (pe === "hagen_dazs") {
@@ -1388,6 +1424,11 @@ export function getPotInputTargets(player, dungeon) {
 /* 容量不足の判定を道具・閉じ込め敵で共通化する。通常の道具は従来どおり床へ出す。 */
 export function reducePotCapacity(pot, amount, dg, p, ml, nameFn = null) {
   const next = Math.max(0, (pot.capacity ?? 1) - amount);
+  /* 容量減少・破壊が起きる壺がひとくいばこなら、変化の代わりに出現する。 */
+  if (pot?._hitokuibako && (next !== (pot.capacity ?? 1) || potOccupancyCount(pot) > next)
+    && revealHitokuibakoOnItemChange(dg, pot, p, ml, { nameFn })) {
+    return { broken: false, removedAt: -1, hitokuibako: true };
+  }
   pot.capacity = next;
   if (potOccupancyCount(pot) <= next) return { broken: false, removedAt: -1 };
   const name = resolveItemName(pot, nameFn);
@@ -2040,6 +2081,7 @@ export function detonateNitroBox(bb, dg, p, ml, luFn, nameFn = null, center = nu
   stageBigbox(bb);
   dg.bigboxes = (dg.bigboxes || []).filter((b) => b !== bb);
   for (const item of contents) {
+    if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x, y, nameFn })) continue;
     ml.push(`${resolveItemName(item, nameFn)}がニトロ箱の爆発で消滅した！`);
   }
   doGunpowderExplosion(x, y, dg, p, ml, luFn, "ニトロ箱", killerMon, context);
@@ -2047,9 +2089,12 @@ export function detonateNitroBox(bb, dg, p, ml, luFn, nameFn = null, center = nu
 }
 
 /** 換金の大箱：中身を売値相当の金貨に変える。所持金は増やさない。キーアイテムは対象外。 */
-export function convertGreedBoxItem(bb, item, uidFn = uid) {
+export function convertGreedBoxItem(bb, item, uidFn = uid, dg = null, p = null, ml = null, nameFn = null) {
   if (!bb || !item || item.type === "goal") return null;
   if (item.type === "gold") return { converted: false, gold: item };
+  if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x: bb.x, y: bb.y, container: bb, nameFn })) {
+    return { converted: false, hitokuibako: true };
+  }
   const goldValue = Math.max(1, itemPrice(item));
   const gold = { name: "金貨", type: "gold", value: goldValue, tile: 22, id: uidFn() };
   const idx = bb.contents?.indexOf(item) ?? -1;
@@ -2074,12 +2119,24 @@ export function breakBigboxContents(bb, dg, ml, nameFn = null, dropX = null, dro
     dg.bigboxes = (dg.bigboxes || []).filter((b) => b !== bb);
     const depth = Math.max(0, (options.player?.depth ?? 1) - 1);
     const _bbPool = resolveRuntimeSpawnPoolFloor(dg, (options.player?.depth ?? depth + 1));
-    const spawned = contents.length > 0
-      ? spawnMonsters(dg, contents.length, depth, x, y, options.player || null, { aware: true, immediateAct: true, poolFloor: _bbPool })
+    /* ひとくいばこが化けていた中身は、ランダムな敵ではなく正体を現す。 */
+    let _hitokuSpawned = 0;
+    const _normalContents = [];
+    for (const item of contents) {
+      if (item?._hitokuibako) {
+        const _before = dg.monsters?.length || 0;
+        revealHitokuibakoOnItemChange(dg, item, options.player || null, ml, { x, y, nameFn });
+        if ((dg.monsters?.length || 0) > _before) _hitokuSpawned++;
+      } else {
+        _normalContents.push(item);
+      }
+    }
+    const spawned = _normalContents.length > 0
+      ? spawnMonsters(dg, _normalContents.length, depth, x, y, options.player || null, { aware: true, immediateAct: true, poolFloor: _bbPool })
       : 0;
     if (contents.length > 0) {
-      ml.push(`${resolveItemName(bb, nameFn)}が壊れ、中身が${spawned}体の敵に変わった！`);
-      if (spawned < contents.length) ml.push(`${contents.length - spawned}体は出現場所がなく消滅した。`);
+      ml.push(`${resolveItemName(bb, nameFn)}が壊れ、中身が${spawned + _hitokuSpawned}体の敵に変わった！`);
+      if (spawned + _hitokuSpawned < contents.length) ml.push(`${contents.length - spawned - _hitokuSpawned}体は出現場所がなく消滅した。`);
     } else {
       ml.push(`${resolveItemName(bb, nameFn)}が壊れた！（中は空だった）`);
     }
@@ -2188,6 +2245,9 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
   if (pot.confinedMonsters?.length) releaseConfinedMonstersFromPot(pot, dg, px, py, p, ml);
   /* 回復の壺：命中した対象を回復（アンデッドはダメージ） */
   if (pot.potEffect === "heal_pot") {
+    for (const item of [...(pot.contents || [])]) {
+      revealHitokuibakoOnItemChange(dg, item, p, ml, { x: px, y: py, container: pot, nameFn });
+    }
     const _hpAmt = Math.max(0, (pot.capacity ?? 3) - occupied) * 100;
     ml.push(`${_pn}が割れた！`);
     if (_hpAmt > 0) {
@@ -2223,6 +2283,9 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
   }
   /* 火薬壺は割れると爆発（中身も消える） */
   if (pot.potEffect === "gunpowder") {
+    for (const item of [...(pot.contents || [])]) {
+      revealHitokuibakoOnItemChange(dg, item, p, ml, { x: px, y: py, container: pot, nameFn });
+    }
     doGunpowderExplosion(px, py, dg, p, ml, luFn, _pn, context.killerMon || null, context);
     return;
   }
@@ -2369,8 +2432,10 @@ export function extractPotContents(pot, dg, px, py, p, ml, luFn, blessed, cursed
     ml.push(`${resolveItemName(pot)}は空だった。`);
   }
   if (blessed) {
-    pot.capacity = (pot.capacity ?? 1) + 1;
-    ml.push(`${resolveItemName(pot)}の容量が1増えた！(${pot.capacity})【祝】`);
+    if (!revealHitokuibakoOnItemChange(dg, pot, p, ml, { x: px, y: py })) {
+      pot.capacity = (pot.capacity ?? 1) + 1;
+      ml.push(`${resolveItemName(pot)}の容量が1増えた！(${pot.capacity})【祝】`);
+    }
   }
   return { potRemovedAt: null };
 }
@@ -2567,7 +2632,10 @@ function _explosionBreakPot(pot, x, y, dg, p, ml, luFn, nameFn, blasted) {
   } else if (contents.length > 0) {
     ml.push(`壺「${name}」が爆発で割れ、中身が飛び出した！`);
     const ft = new Set();
-    for (const item of contents) placeItemAt(dg, x, y, item, ml, ft, 0, p);
+    for (const item of contents) {
+      if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x, y })) placeItemAt(dg, x, y, item, ml, ft, 0, p); }
+      else placeItemAt(dg, x, y, item, ml, ft, 0, p);
+    }
   } else {
     ml.push(`壺「${name}」が爆発で割れた！`);
   }
@@ -2895,6 +2963,8 @@ function _doExplosionInner(cx, cy, dg, p, ml, nameFn = null, srcLabel = "爆発"
         if (floorChanged()) break;
         if (!dg.items.includes(it)) continue;
         if (isItemProtected(it)) { ml.push(`${resolveItemName(it, nameFn)}は加護の力で爆発から守られた！`); continue; }
+        if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
+          && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: ax, y: ay, nameFn })) continue;
         if (it.shopPrice) chargeShopItem(it, dg, ml, p);
         if (it.type === "scroll") {
           blasted.add(it); ml.push(`巻物「${resolveItemName(it, nameFn)}」が燃えてなくなった！`);
@@ -3107,6 +3177,8 @@ function _doGunpowderExplosionInner(cx, cy, dg, p, ml, luFn, srcLabel = "火薬�
       if (Math.max(Math.abs(it.x - cx), Math.abs(it.y - cy)) > 2) continue;
       if (isItemProtected(it)) { ml.push(`${resolveItemName(it)}は加護の力で爆発から守られた！`); continue; }
       if (it.type === "pot" && it.potEffect === "gunpowder") continue; /* 火薬壺は後で連鎖処理 */
+      if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
+        && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: it.x, y: it.y })) continue;
       if (it.shopPrice) chargeShopItem(it, dg, ml, p);
       if (it.type === "scroll" || it.type === "spellbook") {
         _blasted.add(it); ml.push(`巻物「${resolveItemName(it)}」が爆風で燃えてなくなった！`);
@@ -3160,6 +3232,7 @@ function _doGunpowderExplosionInner(cx, cy, dg, p, ml, luFn, srcLabel = "火薬�
       for (const _gp of _chainPots) {
         if (floorChanged()) return;
         if (!dg.items.includes(_gp)) continue;
+        if (revealHitokuibakoOnItemChange(dg, _gp, p, ml, { x: _gp.x, y: _gp.y })) continue;
         removeFloorItem(dg, _gp);
         doGunpowderExplosion(_gp.x, _gp.y, dg, p, ml, luFn, resolveItemName(_gp), killerMon, context);
       }
@@ -3320,6 +3393,8 @@ function _doTimeBombExplosionInner(cx, cy, dg, p, ml, luFn, nameFn = null, optio
         if (!dg.items.includes(it)) continue;
         if (isItemProtected(it)) { ml.push(`${resolveItemName(it, nameFn)}は加護の力で爆発から守られた！`); continue; }
         if (it.type === "pot" && it.potEffect === "gunpowder") continue; /* 後で連鎖 */
+        if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
+          && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: ax, y: ay, nameFn })) continue;
         if (it.shopPrice) chargeShopItem(it, dg, ml, p);
         if (it.type === "scroll") {
           blasted.add(it); ml.push(`巻物「${resolveItemName(it, nameFn)}」が燃えてなくなった！`);
@@ -3383,8 +3458,11 @@ function _doTimeBombExplosionInner(cx, cy, dg, p, ml, luFn, nameFn = null, optio
     Math.max(Math.abs(it.x - cx), Math.abs(it.y - cy)) <= R
   );
   if (_chainPots.length > 0) {
-    dg.items = dg.items.filter(i => !_chainPots.includes(i));
-    for (const _gp of _chainPots) doGunpowderExplosion(_gp.x, _gp.y, dg, p, ml, luFn, resolveItemName(_gp));
+    dg.items = dg.items.filter(i => !_chainPots.includes(i) || i._hitokuibako);
+    for (const _gp of _chainPots) {
+      if (revealHitokuibakoOnItemChange(dg, _gp, p, ml, { x: _gp.x, y: _gp.y })) continue;
+      doGunpowderExplosion(_gp.x, _gp.y, dg, p, ml, luFn, resolveItemName(_gp));
+    }
   }
   /* 他の爆発と同じく、時限爆弾同士を含む地雷系を連鎖爆発 */
   chainExplosionHazards(cx, cy, R, dg, p, ml, luFn, nameFn, options);
@@ -3766,6 +3844,12 @@ export function convertRoomFloorItemsToMonsters(dg, cx, cy, p, ml) {
   const poolFloor = resolveRuntimeSpawnPoolFloor(dg, (typeof p?.depth === "number" ? p.depth : depth + 1));
   let n = 0;
   for (const it of items) {
+    if (it._hitokuibako) {
+      const _before = dg.monsters?.length || 0;
+      revealHitokuibakoOnItemChange(dg, it, p, ml, { x: it.x, y: it.y });
+      if ((dg.monsters?.length || 0) > _before) n++;
+      continue;
+    }
     const picked = pickMonsterDef(depth, dg.dungeonType, false, { excludeItemMimic: true, excludeLarge: true, poolFloor });
     if (!picked?.base) continue;
     const mon = makeMonsterFromBase(picked.base, picked.spawnLevel, it.x, it.y, {
@@ -4140,12 +4224,17 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
   };
   switch (trap.effect) {
     case "explode": {
-      ml.push(`${trap.name}が発動！${resolveItemName(item, nameFn)}は爆発で消し飛んだ！`);
+      ml.push(item?._hitokuibako
+        ? `${trap.name}が発動！`
+        : `${trap.name}が発動！${resolveItemName(item, nameFn)}は爆発で消し飛んだ！`);
       withDeferredExplosionLoot(dg, () => {
         doExplosion(tx, ty, dg, p, ml, nameFn, trap.name, item, luFn, true, false, true, true, { chainExcludeTrap: trap });
         /* 地雷を直接起動したアイテムは爆発で消費する。
-           重力などの内部トリガーと、罠を別の罠へ移す処理では対象外にする。 */
-        if (item && item !== trap && !item._ephemeralTrapTrigger && Array.isArray(dg.items)) {
+           重力などの内部トリガーと、罠を別の罠へ移す処理では対象外にする。
+           ひとくいばこは消滅の代わりに出現する。 */
+        if (item?._hitokuibako && item !== trap && !item._ephemeralTrapTrigger) {
+          revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty, nameFn });
+        } else if (item && item !== trap && !item._ephemeralTrapTrigger && Array.isArray(dg.items)) {
           dg.items = dg.items.filter(it => it !== item);
         }
         maybeBreakTrapAfterStep(trap, dg, ml, { p });
@@ -4178,6 +4267,9 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
         if (_pitfallBag) {
           _pitfallBag.push({ kind: isBigboxEntity(item) ? 'bigbox' : 'item', entity: item });
           ml.push(`${trap.name}が発動！${resolveItemName(item, nameFn)}は穴に落ちて次の階へ落下した！`);
+        } else if (item._hitokuibako) {
+          ml.push(`${trap.name}が発動！`);
+          revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty, nameFn });
         } else {
           ml.push(`${trap.name}が発動！${resolveItemName(item, nameFn)}は穴に落ちて消えた！`);
         }
@@ -4194,7 +4286,10 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
       return "destroyed";
     }
     case "rust": {
-      if (item.type === "weapon" || item.type === "armor") {
+      if ((item.type === "weapon" || item.type === "armor") && item._hitokuibako && !hasAbility(item, "no_degrade")) {
+        ml.push(`${trap.name}が発動！`);
+        revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty, nameFn });
+      } else if (item.type === "weapon" || item.type === "armor") {
         const _guard = consumeItemDegradeProtection(item);
         if (_guard) {
           const _guardMsg = _guard.kind === "permanent"
@@ -4217,7 +4312,9 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
       }
       if (canAffectPlayerOnTrap()) {
         const _peq = p.weapon || p.armor;
-        if (_peq) {
+        if (_peq?._hitokuibako && !hasAbility(_peq, "no_degrade")) {
+          revealHitokuibakoOnItemChange(dg, _peq, p, ml, { x: tx, y: ty, nameFn });
+        } else if (_peq) {
           const _guard = consumeItemDegradeProtection(_peq);
           if (_guard) {
             const _guardMsg = _guard.kind === "permanent"
@@ -4242,10 +4339,15 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
       ml.push(`${trap.name}が発動！`);
       if (!item || item._ephemeralTrapTrigger) return "restart";
       if (item.bombArrow || item.specialProjectile === "crawling_bomb") {
+        if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty, nameFn })) return "destroyed";
         ml.push(`${resolveItemName(item, nameFn)}は水鉄砲で消火された！`);
         return "destroyed";
       }
       if (!isItemProtected(item)) {
+        if (item._hitokuibako && wouldWaterGunChangeItem(item)) {
+          revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty, nameFn });
+          return "destroyed";
+        }
         if (crumbleFloorYabaiFood(item, "水", dg, p, ml, nameFn)) return "destroyed";
         if (item.iceCream) {
           ml.push(`${resolveItemName(item, nameFn)}は水を浴びて溶けた！`);
@@ -4413,10 +4515,12 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
           const _stFt = new Set([...(ft || [])]);
           if (trap.id != null) _stFt.add(trap.id);
           const _stPos = pickRandomFloorInRooms(dg) || { x: tx, y: ty };
-          const _stFinal = maybeKatanaToSoboro(_stItem);
-          placeItemAt(dg, _stPos.x, _stPos.y, _stFinal, ml, _stFt, 0, p);
-          const _soboro = _stFinal !== _stItem && _stFinal?.name === "ソボロ助広";
-          ml.push(`${resolveItemName(_stItem, nameFn)}がどこかへ飛んでいった！${_soboro ? "なぜかソボロ助広に変化した…！" : ""}`);
+          const _stFinal = maybeKatanaToSoboro(_stItem, { dg, p, ml, x: tx, y: ty, nameFn });
+          if (_stFinal) {
+            placeItemAt(dg, _stPos.x, _stPos.y, _stFinal, ml, _stFt, 0, p);
+            const _soboro = _stFinal !== _stItem && _stFinal?.name === "ソボロ助広";
+            ml.push(`${resolveItemName(_stItem, nameFn)}がどこかへ飛んでいった！${_soboro ? "なぜかソボロ助広に変化した…！" : ""}`);
+          }
         }
       }
       /* 起動したアイテム自体もフロアのどこかへ飛ばす（内部トリガーは除く） */
@@ -4424,10 +4528,12 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
         const _stFt2 = new Set([...(ft || [])]);
         if (trap.id != null) _stFt2.add(trap.id);
         const _stPos2 = pickRandomFloorInRooms(dg) || { x: tx, y: ty };
-        const _stFinal2 = maybeKatanaToSoboro(item);
-        placeItemAt(dg, _stPos2.x, _stPos2.y, _stFinal2, ml, _stFt2, 0, p);
-        const _soboro2 = _stFinal2 !== item && _stFinal2?.name === "ソボロ助広";
-        ml.push(`${resolveItemName(item, nameFn)}がどこかへ飛んでいった！${_soboro2 ? "なぜかソボロ助広に変化した…！" : ""}`);
+        const _stFinal2 = maybeKatanaToSoboro(item, { dg, p, ml, x: tx, y: ty, nameFn });
+        if (_stFinal2) {
+          placeItemAt(dg, _stPos2.x, _stPos2.y, _stFinal2, ml, _stFt2, 0, p);
+          const _soboro2 = _stFinal2 !== item && _stFinal2?.name === "ソボロ助広";
+          ml.push(`${resolveItemName(item, nameFn)}がどこかへ飛んでいった！${_soboro2 ? "なぜかソボロ助広に変化した…！" : ""}`);
+        }
         return "destroyed";
       }
       return "restart";
@@ -4796,11 +4902,14 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
     }
     case "rot_trap": {
       ml.push(`${trap.name}が発動！`);
-      /* 踏んだアイテム自体が食料なら腐らせる（既に腐っていればヤバイに） */
-      const crumbled = crumbleFloorYabaiFood(item, "腐敗", dg, p, ml, nameFn);
-      if (item?.type === "food" && isItemProtected(item)) {
+      /* 踏んだアイテム自体が食料なら腐らせる（既に腐っていればヤバイに）。
+         ひとくいばこは変化の代わりに出現する（加護・アイスクリームは変化なし）。 */
+      const _rotHitoku = !!(item?._hitokuibako && item.type === "food" && !item.iceCream && !isItemProtected(item)
+        && revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty, nameFn }));
+      const crumbled = _rotHitoku ? true : crumbleFloorYabaiFood(item, "腐敗", dg, p, ml, nameFn);
+      if (!_rotHitoku && item?.type === "food" && isItemProtected(item)) {
         ml.push(`${item.name}は加護の力で腐敗から守られた！`);
-      } else if (!crumbled && item?.type === "food" && !item.iceCream) {
+      } else if (!_rotHitoku && !crumbled && item?.type === "food" && !item.iceCream) {
         const _itOrigName = item.name;
         const _itResult = rotFood(item);
         if (_itResult === "yabai") ml.push(`${_itOrigName}がヤバイことになった！`);
@@ -4839,7 +4948,7 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
           ml.push(`${_rtm.name}が腐敗に飲み込まれ${_rotFoodItem.name}に変わった！`);
         }
       }
-      if (canAffectPlayerOnTrap() && p.inventory) applyRotTrapToInventory(p, ml);
+      if (canAffectPlayerOnTrap() && p.inventory) applyRotTrapToInventory(p, ml, "", dg);
       return crumbled ? "destroyed" : "restart";
     }
     case "trap_trap": {
@@ -4871,7 +4980,9 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
     }
     case "bone": {
       /* 吹き飛ばした骨が何かにぶつかった時のダメージ */
-      if (item) ml.push(`${resolveItemName(item, nameFn)}は骨にぶつかって消えた。`);
+      if (item?._hitokuibako) {
+        revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty, nameFn });
+      } else if (item) ml.push(`${resolveItemName(item, nameFn)}は骨にぶつかって消えた。`);
       const _boneM = monsterOnTrap();
       if (_boneM && !consumeBarrier(_boneM, ml)) {
         const _boneDmg = rng(5, 12);
@@ -6943,12 +7054,28 @@ export function crumbleFloorYabaiFood(item, cause, dg, p, ml, nameFn = null) {
   return true;
 }
 
-export function applyPotionToItem(eff, val, item, dg, ml, cursed = false, dnFn = null, blessed = false) {
+export function applyPotionToItem(eff, val, item, dg, ml, cursed = false, dnFn = null, blessed = false, p = null) {
   const _dn = dnFn ? dnFn(item) : resolveItemName(item);
   if (isItemProtected(item)) {
     ml.push(`${_dn}は加護の力で守られた！`);
     return;
   }
+  /* 薬液で変化・消滅する品がひとくいばこなら、変化の代わりに出現する。 */
+  const _wouldChange = (() => {
+    if ((eff === "water" || eff === "fire") && item.type === "food" && item.yabai) return true;
+    if (item.iceCream && (eff === "water" || eff === "fire")) return true;
+    if (item.type === "pot" && item.potEffect === "gunpowder" && eff === "fire") return true;
+    if (item.type === "spellbook") return eff === "fire" || !!item.spell;
+    if (item.type === "scroll") return eff === "fire" || item.effect !== "blank";
+    if (item.type !== "food") return false;
+    if (eff === "fire") return true;
+    const _foodEff = (eff === "heal_big" || eff === "superheal") ? "heal" : eff;
+    if (_foodEff === "sake") return !(item.potionEffects || []).includes(blessed ? "sake_blessed" : "sake");
+    if (_foodEff === "milk" && !cursed) return !(item.potionEffects || []).includes("milk");
+    const key = cursed ? `c_${_foodEff}` : _foodEff;
+    return !!POTION_FOOD_PREFIX[key] && !(item.potionEffects || []).includes(key);
+  })();
+  if (_wouldChange && revealHitokuibakoOnItemChange(dg, item, p, ml, { nameFn: dnFn })) return "hitokuibako";
   if ((eff === "water" || eff === "fire") && crumbleYabaiFood(item, eff === "water" ? "水" : "炎", ml, dnFn)) return "burn";
   if (item.iceCream && (eff === "water" || eff === "fire")) {
     ml.push(`${_dn}が${eff === "water" ? "水" : "炎"}の影響で溶けて消滅した！`);
@@ -7129,7 +7256,7 @@ export function splashPotion(dg, cx, cy, eff, val, p, ml, luFn, blessed = false,
     }
     const it = itemAt(dg, x, y);
     if (it) {
-      const br = applyPotionToItem(eff, val, it, dg, ml, cursed, dnFn, blessed);
+      const br = applyPotionToItem(eff, val, it, dg, ml, cursed, dnFn, blessed, p);
       if (br === "burn") {
         removeFloorItem(dg, it);
         chargeShopItem(it, dg, ml, p);
@@ -7202,6 +7329,13 @@ export function applyWaterSplash(dg, cx, cy, blessed, cursed, ml, p = null, luFn
     if (!monsterAt(dg, cx, cy) && !(p && p.x === cx && p.y === cy)) ml.push("着弾点にアイテムがなかった…");
   } else if (isItemProtected(it)) {
     ml.push(`${resolveItemName(it, dnFn)}は加護の力で水から守られた！`);
+  } else if (it._hitokuibako && (
+    (it.type === "food" && it.yabai) || it.iceCream
+    || (it.type === "pot" && (blessed || (it.capacity ?? 1) > 0 || potOccupancyCount(it) > 0))
+    || (it.type !== "pot" && it.type !== "gold" && it.type !== "gold_nugget" && it.type !== "arrow"
+      && (blessed ? !(it.blessed && !it.cursed) : !(it.cursed && !it.blessed)))
+  ) && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: cx, y: cy, nameFn: dnFn })) {
+    /* 祝福/呪いの水で変化する代わりに出現した。 */
   } else if (crumbleFloorYabaiFood(it, "水", dg, p, ml, dnFn)) {
     /* 水の影響を受けた道具は消滅済み。 */
   } else if (it.iceCream) {
@@ -7302,6 +7436,39 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
   let consumedCapacity = false;
   let wishTriggered = false;
   let itemEjected = null;
+
+  /* 泉で変化・消滅するはずだったひとくいばこは、変化の代わりに出現する。
+     変化せず泉に収まる物（白紙・通常の指輪・永久不錆の装備等）は化けたまま収納される。
+     確率変化（武器の特殊変化・呪い指輪）は、実際に変化が起きる場合だけ出現する。 */
+  if (item?._hitokuibako) {
+    const _permanent = hasAbility(item, "no_degrade");
+    const _specialWeapon = item.type === "weapon"
+      && ["ロングソード", "カタナ", "短剣", "バトルアクス", "戦神の斧"].includes(item.name);
+    let _wouldChange = false;
+    if (item.type === "food" && item.yabai) _wouldChange = !isItemProtected(item);
+    else if (item.iceCream || item.type === "gold" || item.type === "gold_nugget" || item.type === "bottle") _wouldChange = true;
+    else if (item.type === "weapon" || item.type === "armor") {
+      if (!_permanent) _wouldChange = true;
+      else if (_specialWeapon) {
+        const _chance = (item.name === "バトルアクス" || item.name === "戦神の斧") ? 0.50 : 0.05;
+        _wouldChange = Math.random() < _chance;
+      }
+    }
+    else if (item.type === "scroll") _wouldChange = item.effect !== "blank";
+    else if (item.type === "spellbook") _wouldChange = !!item.spell;
+    else if (item.type === "ring") _wouldChange = !!item.cursed && Math.random() < 0.05;
+    else if (item.type === "pot" && item.potEffect === "gunpowder") _wouldChange = true;
+    if (_wouldChange) {
+      const _res = revealHitokuibakoOnItemChange(dg, item, pl, ml, { x: spr.x, y: spr.y, nameFn: dnFn });
+      if (_res === "identified") {
+        spr.contents.push(item);
+        const overflowed = spr.contents.length > spr.capacity;
+        if (dg && overflowed) _drySpring(spr, dg, ml, pl);
+        return { wish: false, dried: dg ? overflowed : false, itemEjected: null, hitokuibako: true };
+      }
+      return { wish: false, dried: false, itemEjected: null, hitokuibako: true };
+    }
+  }
 
   if (crumbleYabaiFood(item, "泉の水", ml, dnFn)) {
     if (dg) chargeShopItem(item, dg, ml, pl);
@@ -7513,6 +7680,17 @@ export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = n
     ml?.push(`${resolveItemName(item)}は床に落ちると消えてしまった！`);
     return false;
   }
+  if (dg.map[ty]?.[tx] === T.WATER && item?._hitokuibako
+    && ((item.type === "food" && item.yabai && !isItemProtected(item)) || item.iceCream)) {
+    if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty }) === "spawned") return false;
+    /* 出現場所がなければ判明したまま沈む（変化は起きない） */
+    dg.waterItems = dg.waterItems || [];
+    if (!dg.waterItems.some(wi => wi.x === tx && wi.y === ty)) {
+      dg.waterItems.push({ x: tx, y: ty, item: { ...item, x: tx, y: ty } });
+      ml.push(`${resolveItemName(item)}が水に沈んだ！`);
+      return false;
+    }
+  }
   if (dg.map[ty]?.[tx] === T.WATER) {
     if (crumbleFloorYabaiFood(item, "水", dg, p, ml)) return false;
     if (item?.iceCream) {
@@ -7520,7 +7698,10 @@ export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = n
       return false;
     }
   }
-  if (dep > 30) { ml.push(`${resolveItemName(item)}は消えてしまった！`); return false; }
+  if (dep > 30) {
+    if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty })) return false;
+    ml.push(`${resolveItemName(item)}は消えてしまった！`); return false;
+  }
   /* ポータルの魔方陣：着地点がポータルなら次のポータルへ転送（再帰防止に _fromPortal フラグ）
      キーアイテム自体はポータルを通過させない */
   if (!_fromPortal && item.type !== "goal") {
@@ -7536,7 +7717,15 @@ export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = n
   if (!_isBigbox && dg.map[ty]?.[tx] === T.WATER) {
     dg.waterItems = dg.waterItems || [];
     if (!dg.waterItems.some(wi => wi.x === tx && wi.y === ty)) {
-      const sunk = soakItem({ ...item, x: tx, y: ty });
+      const _wouldBlank = (item.type === "scroll" && item.effect !== "blank")
+        || (item.type === "spellbook" && !!item.spell);
+      if (item._hitokuibako && _wouldBlank
+        && revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty }) === "spawned") {
+        return false;
+      }
+      const sunk = (item._hitokuibako && _wouldBlank)
+        ? { ...item, x: tx, y: ty }
+        : soakItem({ ...item, x: tx, y: ty });
       markItemIdentifiedForDungeon(sunk, dg);
       dg.waterItems.push({ x: tx, y: ty, item: sunk });
       ml.push(sunk.name !== item.name ? `${resolveItemName(item)}が水に濡れて白紙になった！` : `${resolveItemName(item)}が水に沈んだ！`);
@@ -7553,6 +7742,15 @@ export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = n
     /* 水タイルに落ちる場合：同マスに既に沈没アイテムがなければ沈没 */
     if (dg.map[cy][cx] === T.WATER) {
       if (_isBigbox) continue;
+      if (item._hitokuibako
+        && ((item.type === "food" && item.yabai && !isItemProtected(item)) || item.iceCream)) {
+        if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x: cx, y: cy }) === "spawned") return false;
+        dg.waterItems = dg.waterItems || [];
+        if (dg.waterItems.some(wi => wi.x === cx && wi.y === cy)) continue;
+        dg.waterItems.push({ x: cx, y: cy, item: { ...item, x: cx, y: cy } });
+        ml.push(`${resolveItemName(item)}が水に沈んだ！`);
+        return false;
+      }
       if (crumbleFloorYabaiFood(item, "水", dg, p, ml)) return false;
       if (item.iceCream) {
         ml?.push(`${resolveItemName(item)}が水に落ちて溶けて消滅した！`);
@@ -7560,7 +7758,15 @@ export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = n
       }
       dg.waterItems = dg.waterItems || [];
       if (dg.waterItems.some(wi => wi.x === cx && wi.y === cy)) continue;
-      const sunk = soakItem({ ...item, x: cx, y: cy });
+      const _wouldBlank2 = (item.type === "scroll" && item.effect !== "blank")
+        || (item.type === "spellbook" && !!item.spell);
+      if (item._hitokuibako && _wouldBlank2
+        && revealHitokuibakoOnItemChange(dg, item, p, ml, { x: cx, y: cy }) === "spawned") {
+        return false;
+      }
+      const sunk = (item._hitokuibako && _wouldBlank2)
+        ? { ...item, x: cx, y: cy }
+        : soakItem({ ...item, x: cx, y: cy });
       markItemIdentifiedForDungeon(sunk, dg);
       dg.waterItems.push({ x: cx, y: cy, item: sunk });
       ml.push(sunk.name !== item.name ? `${resolveItemName(item)}が水に濡れて白紙になった！` : `${resolveItemName(item)}が水に沈んだ！`);
@@ -7649,6 +7855,13 @@ export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = n
         }
       }
     }
+    return true;
+  }
+  if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x: tx, y: ty }) === "spawned") return false;
+  if (item?._hitokuibako) {
+    /* 出現場所も置き場所もない場合は判明したまま足元に残す */
+    item.x = p?.x ?? tx; item.y = p?.y ?? ty;
+    dg.items.push(item);
     return true;
   }
   ml.push(`${resolveItemName(item)}は消えてしまった！`);
@@ -8117,6 +8330,8 @@ function _triggerExplosionPentacle(mx, my, dg, p, ml, luFn) {
         for (const it of [...dg.items.filter(i => i.x === ax && i.y === ay)]) {
           if (!dg.items.includes(it)) continue;
           if (isItemProtected(it)) { ml.push(`${resolveItemName(it)}は加護の力で爆発から守られた！`); continue; }
+          if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
+            && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: ax, y: ay })) continue;
           if (it.shopPrice) chargeShopItem(it, dg, ml, p);
           if (it.type === "scroll") { blasted.add(it); ml.push(`巻物「${resolveItemName(it)}」が燃えてなくなった！`); }
           else if (it.type === "potion") fireBreakFloorPotion(it, ax, ay, dg, p, ml, luFn, null, null);
@@ -9446,12 +9661,25 @@ export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
   if (p?.inventory) {
     const idx = p.inventory.indexOf(item);
     if (idx !== -1) p.inventory.splice(idx, 1);
+    unequipPlayerItem(p, item);
   }
   if (dg.items) {
     dg.items = dg.items.filter(i => i !== item);
   }
   if (opts.pot?.contents) {
     opts.pot.contents = opts.pot.contents.filter(i => i !== item);
+  }
+  if (opts.container?.contents) {
+    opts.container.contents = opts.container.contents.filter(i => i !== item);
+  }
+  for (const bb of dg.bigboxes || []) {
+    if (bb.contents?.includes(item)) bb.contents = bb.contents.filter(i => i !== item);
+  }
+  for (const spr of dg.springs || []) {
+    if (spr.contents?.includes(item)) spr.contents = spr.contents.filter(i => i !== item);
+  }
+  if (dg.waterItems) {
+    dg.waterItems = dg.waterItems.filter(wi => wi.item !== item);
   }
   refundShopItemCharge(item, dg);
   opts.cancelShopCharge?.();
@@ -9475,7 +9703,41 @@ export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
   dg.monsters.push(mon);
   const label = opts.beforeName ? `${opts.beforeName}は${mon.name}だった！` : `${mon.name}が正体を現した！`;
   ml?.push(label);
+  /* 壺に化けていた場合は中身が散らばる（中身のひとくいばこも出現する） */
+  if (item.type === "pot" && item.contents?.length) {
+    const _contents = [...item.contents];
+    item.contents = [];
+    const _ft = new Set();
+    for (const _ci of _contents) {
+      if (_ci?._hitokuibako) {
+        if (!revealHitokuibakoItem(dg, _ci, p, ml, { x: cell.x, y: cell.y })) {
+          placeItemAt(dg, cell.x, cell.y, _ci, ml, _ft, 0, p);
+        }
+      } else {
+        placeItemAt(dg, cell.x, cell.y, _ci, ml, _ft, 0, p);
+      }
+    }
+  }
   return mon;
+}
+
+/**
+ * アイテム自体が変化・破壊・消滅するはずだった場合に、その変化の代わりに
+ * ひとくいばことして出現させる。呼び出し側は「変化するか」を既存条件で判定し、
+ * 変化する場合にだけこれを呼ぶこと。true を返したら変化処理は行わない
+ * （出現場所が無く判明して残る場合も true）。
+ * 変化しない場合（加護で防がれる・既に同じ状態・対象外の種別など）は呼ばない。
+ */
+export function revealHitokuibakoOnItemChange(dg, item, p, ml = null, opts = {}) {
+  if (!item?._hitokuibako) return false;
+  const beforeName = opts.beforeName
+    ?? (item._hitokuibako.identified ? undefined : resolveItemName(item, opts.nameFn));
+  if (!dg) {
+    identifyHitokuibakoItem(item, beforeName);
+    ml?.push(`${beforeName ? `${beforeName}は` : ""}${item._hitokuibako.name || "ひとくいばこ"}だった！`);
+    return "identified";
+  }
+  return revealHitokuibakoItem(dg, item, p, ml, { ...opts, beforeName }) ? "spawned" : "identified";
 }
 
 /**
@@ -10661,8 +10923,12 @@ export function applyFireSpellBlast(dg, p, landing, ml, luFn, level = 1) {
   const multiplier = getSpellPowerMultiplier(level);
   pushExplosionAnim(landing.x, landing.y);
   if (landing.hitType !== "void") ml.push("爆発！");
-  for (const item of dg.items || []) {
+  for (const item of [...(dg.items || [])]) {
     if (item.wallEmbedded || Math.max(Math.abs(item.x - landing.x), Math.abs(item.y - landing.y)) > 1) continue;
+    if (item._hitokuibako && item.type === "food" && item.yabai && !isItemProtected(item)) {
+      revealHitokuibakoOnItemChange(dg, item, p, ml, { x: item.x, y: item.y });
+      continue;
+    }
     crumbleFloorYabaiFood(item, "炎", dg, p, ml);
   }
   if (Math.max(Math.abs(p.x - landing.x), Math.abs(p.y - landing.y)) <= 1) {
@@ -10885,7 +11151,14 @@ export function applyGedoBook(player, { blessed = false, cursed = false } = {}, 
   return { requested, count: entries.length, entries, target: null, blessed, cursed };
 }
 
-export function burnInventorySpellbooks(p,ml){const burned=p.inventory.filter(i=>i.type==="spellbook"&&!isItemProtected(i)&&Math.random()<0.5);if(burned.length>0){p.inventory=p.inventory.filter(i=>!burned.includes(i));burned.forEach(b=>ml.push(`所持していた「${b.name}」が燃えてなくなった！`));}}
+export function burnInventorySpellbooks(p, ml, dg = null) {
+  const burned = p.inventory.filter(i => i.type === "spellbook" && !isItemProtected(i) && Math.random() < 0.5);
+  for (const b of burned) {
+    if (revealHitokuibakoOnItemChange(dg, b, p, ml)) continue;
+    p.inventory = p.inventory.filter(i => i !== b);
+    ml.push(`所持していた「${b.name}」が燃えてなくなった！`);
+  }
+}
 
 /** 防具の耐火（個別耐火・万能耐性）— 所持品破損防止用 */
 export function hasFireResist(p) {
@@ -10993,7 +11266,17 @@ export function blankScrollOrSpellbook(item, ml = null, nameFn = null) {
 }
 
 /* 道具を消費しない水濡れ効果。床と所持品の両方で使う。 */
-function applyWaterGunToItem(item, ml, nameFn) {
+/** 水鉄砲でこのアイテムが実際に変化するか（変化しない場合はひとくいばこも出現しない）。 */
+export function wouldWaterGunChangeItem(item) {
+  if (!item) return false;
+  if (item.type === "food" && (item.yabai || item.iceCream)) return !isItemProtected(item);
+  if (item.type === "charged_fuzzball") return true;
+  if (item.bombArrow || item.specialProjectile === "crawling_bomb") return true;
+  const clone = { ...item };
+  return !!applyWaterGunToItem(clone, null, null);
+}
+
+export function applyWaterGunToItem(item, ml, nameFn = null) {
   if (item.type === "food") return shrinkFoodOneStep(item, ml, nameFn);
   if (item.type === "pen" && (item.charges ?? 0) > 0) {
     const name = resolveItemName(item, nameFn);
@@ -11024,7 +11307,7 @@ function applyWaterGunToItem(item, ml, nameFn) {
  * 巻物/魔法書→白紙、食料→サイズ-1（ヤバイは消滅）、ペン→インク-1、帯電毛玉→消滅。耐水で無効。
  * @returns {boolean} 何か影響が出たか
  */
-export function applyWaterGunToInventory(p, ml, nameFn = null) {
+export function applyWaterGunToInventory(p, ml, nameFn = null, dg = null) {
   if (!p?.inventory?.length) return false;
   if (hasWaterProof(p)) {
     if (ml) ml.push("防具が水を弾いた！所持品は無事だ。(耐水)");
@@ -11037,6 +11320,18 @@ export function applyWaterGunToInventory(p, ml, nameFn = null) {
     if (ml) ml.push(`水を浴びたが「${_dn}」は加護の力で守られた！`);
     return false;
   }
+  /* 水で変化・消滅する品がひとくいばこなら出現する。変化しない品は化けたまま。 */
+  const _wouldChange = !!(
+    (victim.type === "food" && victim.yabai)
+    || (victim.type === "food" && victim.iceCream)
+    || victim.type === "charged_fuzzball"
+    || (victim.type === "arrow" && (victim.bombArrow || victim.specialProjectile === "crawling_bomb"))
+    || (victim.type === "food" && shrinkFoodOneStep({ ...victim }, null))
+    || (victim.type === "pen" && (victim.charges ?? 0) > 0)
+    || (victim.type === "pot" && victim.potEffect === "gunpowder")
+    || blankScrollOrSpellbook({ ...victim }, null)
+  );
+  if (_wouldChange && revealHitokuibakoOnItemChange(dg, victim, p, ml, { nameFn })) return true;
   if (crumbleYabaiFood(victim, "水", ml, nameFn)) {
     p.inventory = p.inventory.filter(it => it !== victim);
     return true;
@@ -11385,6 +11680,12 @@ export function applyLightningToInventory(p, dg, ml, luFn, nameFn = null, isFire
       : `所持していた「${dn(victim)}」は加護の力で雷から守られた！`);
     return;
   }
+  /* 炎・雷で変化・破壊される品がひとくいばこなら、変化の代わりに出現する。
+     雷で無事な品（巻物・食料・武器など）は化けたまま残る。 */
+  const _wouldChange = isFireContext
+    ? !!(victim.iceChunk || ["pot", "potion", "bottle", "scroll", "spellbook", "charged_fuzzball", "food"].includes(victim.type))
+    : victim.type === "pot" || victim.type === "potion";
+  if (_wouldChange && revealHitokuibakoOnItemChange(dg, victim, p, ml, { nameFn })) return;
   const idx = p.inventory.indexOf(victim);
   const removeVictim = () => { p.inventory = p.inventory.filter((_, i) => i !== idx); };
   if (isFireContext && victim.iceChunk) {
@@ -11711,9 +12012,11 @@ export function applySpellEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, lv 
         if (target.hp <= 0) killMonster(target, dg, p, ml, luFn);
       }
       if (kind === "item" && target.type === "pot" && target.potEffect === "gunpowder") {
-        removeFloorItem(dg, target);
-        ml.push(`炎の魔法が${target.name}に当たり誘爆した！`);
-        doGunpowderExplosion(target.x, target.y, dg, p, ml, luFn, target.name);
+        if (!revealHitokuibakoOnItemChange(dg, target, p, ml, { x: target.x, y: target.y })) {
+          removeFloorItem(dg, target);
+          ml.push(`炎の魔法が${target.name}に当たり誘爆した！`);
+          doGunpowderExplosion(target.x, target.y, dg, p, ml, luFn, target.name);
+        }
       } break;
     }
     case "ice_bolt": {
@@ -11785,10 +12088,16 @@ export function applySpellEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, lv 
       }
       if (kind === "item") {
         if (target.type === "pot" && target.potEffect === "gunpowder") {
-          removeFloorItem(dg, target);
-          ml.push(`雷の魔法が${target.name}に当たり誘爆した！`);
-          doGunpowderExplosion(target.x, target.y, dg, p, ml, luFn, target.name);
-        } else if (target.type === "potion" || target.type === "scroll" || target.type === "spellbook") { removeFloorItem(dg, target); ml.push(`${target.name}は雷の魔法で焼けた！`); }
+          if (!revealHitokuibakoOnItemChange(dg, target, p, ml, { x: target.x, y: target.y })) {
+            removeFloorItem(dg, target);
+            ml.push(`雷の魔法が${target.name}に当たり誘爆した！`);
+            doGunpowderExplosion(target.x, target.y, dg, p, ml, luFn, target.name);
+          }
+        } else if (target.type === "potion" || target.type === "scroll" || target.type === "spellbook") {
+          if (!revealHitokuibakoOnItemChange(dg, target, p, ml, { x: target.x, y: target.y })) {
+            removeFloorItem(dg, target); ml.push(`${target.name}は雷の魔法で焼けた！`);
+          }
+        }
       } break;
     }
     case "sleep_bolt": {
@@ -12386,6 +12695,10 @@ function breakTripDroppedItem(item, dg, p, ml, luFn = null, nameFn = null) {
   const floorItem = dg.items?.find((it) => it === item || (item.id != null && it.id === item.id));
   if (!floorItem) return false;
   const { x, y } = floorItem;
+  if (floorItem._hitokuibako) {
+    revealHitokuibakoOnItemChange(dg, floorItem, p, ml, { x, y, nameFn });
+    return true;
+  }
   removeFloorItem(dg, floorItem);
   if (floorItem.type === "pot") {
     scatterPotContents(floorItem, dg, x, y, p, ml, luFn, nameFn);
@@ -12745,13 +13058,14 @@ export function rotFood(item) {
   return true;
 }
 
-export function applyRotTrapToInventory(p, ml, prefix = "") {
+export function applyRotTrapToInventory(p, ml, prefix = "", dg = null) {
   const foods = (p.inventory || []).filter(item => item.type === "food" && !item.iceCream && !isItemProtected(item));
   if (foods.length === 0) {
     ml.push(`${prefix}腐らせるものがなかった。`);
     return;
   }
   const target = pick(foods);
+  if (revealHitokuibakoOnItemChange(dg, target, p, ml)) return;
   const messages = [];
   if (crumbleYabaiFood(target, "腐敗", messages)) {
     p.inventory = p.inventory.filter(item => item !== target);

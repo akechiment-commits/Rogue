@@ -1,5 +1,5 @@
 import { rng, T, MW, MH, uid, clamp, monsterAt, removeMonster, hasAbility, rollAntiSteal, hasGravityPentacle, randomPlayerTeleportDest, getDodgePentacleMode, consumeBarrier, clampDmgFixed } from "./utils.js";
-import { resolveItemName, ARROW_T, makeArrow, makePoisonArrow, placeItemAt, doExplosion, hasCursedExplosionPentacle, hasCursedTeleportPentacle, hasRingEffect, isPlayerFloating, applyFallImpactDamage, doTimeBombExplosion, applyRotTrapToInventory, genFood, applyRockfallEffect, mineExplosionPending, fireTrapArrowFromFacing, multiplyRoomMonsters, unidentPlayerItems, applyWaterGunToInventory, applySoakedStatus, hasWaterProof, getFixtureItemDeps, applyPlayerTrip, applyPlayerLevelDown, blockPlayerStatus, maybeKatanaToSoboro, pickRandomFloorInRooms, consumeItemDegradeProtection, maybeBreakTrapAfterStep, scatterNewTrapsOnFloor, convertRoomFloorItemsToMonsters, applyHasteTrap, applyUnequipTrapToPlayer, monsterDrop, killMonsterByTrap, markShopkeeperHostileToPlayer, canStealInventoryItem } from "./items.js";
+import { resolveItemName, ARROW_T, makeArrow, makePoisonArrow, placeItemAt, doExplosion, hasCursedExplosionPentacle, hasCursedTeleportPentacle, hasRingEffect, isPlayerFloating, applyFallImpactDamage, doTimeBombExplosion, applyRotTrapToInventory, genFood, applyRockfallEffect, mineExplosionPending, fireTrapArrowFromFacing, multiplyRoomMonsters, unidentPlayerItems, applyWaterGunToInventory, applySoakedStatus, hasWaterProof, getFixtureItemDeps, applyPlayerTrip, applyPlayerLevelDown, blockPlayerStatus, maybeKatanaToSoboro, pickRandomFloorInRooms, consumeItemDegradeProtection, maybeBreakTrapAfterStep, scatterNewTrapsOnFloor, convertRoomFloorItemsToMonsters, applyHasteTrap, applyUnequipTrapToPlayer, monsterDrop, killMonsterByTrap, markShopkeeperHostileToPlayer, canStealInventoryItem, revealHitokuibakoOnItemChange } from "./items.js";
 import { MONS, spawnMonsters } from "./monsters.js";
 import { materializeFakeStair, hitStatueWithAction } from "./fixtures.js";
 import { statueAt } from "./fixtureQueries.js";
@@ -60,7 +60,10 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
       if (p.weapon && !hasAbility(p.weapon, "no_degrade")) _rustCands.push(p.weapon);
       if (p.armor  && !hasAbility(p.armor,  "no_degrade")) _rustCands.push(p.armor);
       const _eq = _rustCands[0];
-      if (_eq) {
+      if (_eq?._hitokuibako
+        && revealHitokuibakoOnItemChange(dg, _eq, p, ml, { nameFn })) {
+        ml.push(`${trap.name}が発動！`);
+      } else if (_eq) {
         const _guard = consumeItemDegradeProtection(_eq);
         if (_guard) {
           const _guardMsg = _guard.kind === "permanent"
@@ -190,10 +193,14 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
         p.inventory.splice(_stIdx, 1);
         const _stFt = new Set([trap.id]);
         const _stPos = pickRandomFloorInRooms(dg) || { x: p.x, y: p.y };
-        const _stFinal = maybeKatanaToSoboro(_stItem);
-        placeItemAt(dg, _stPos.x, _stPos.y, _stFinal, ml, _stFt);
-        const _soboro = _stFinal !== _stItem && _stFinal?.name === "ソボロ助広";
-        ml.push(`${trap.name}が発動！${resolveItemName(_stItem, nameFn)}がどこかへ飛んでいった！${_soboro ? "なぜかソボロ助広に変化した…！" : ""}`);
+        const _stFinal = maybeKatanaToSoboro(_stItem, { dg, p, ml, x: p.x, y: p.y, nameFn });
+        if (_stFinal) {
+          placeItemAt(dg, _stPos.x, _stPos.y, _stFinal, ml, _stFt, 0, p);
+          const _soboro = _stFinal !== _stItem && _stFinal?.name === "ソボロ助広";
+          ml.push(`${trap.name}が発動！${resolveItemName(_stItem, nameFn)}がどこかへ飛んでいった！${_soboro ? "なぜかソボロ助広に変化した…！" : ""}`);
+        } else {
+          ml.push(`${trap.name}が発動！`);
+        }
       } else {
         ml.push(`${trap.name}が発動！しかし何も盗まれなかった。`);
       }
@@ -292,12 +299,12 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
       } else {
         ml.push(`${trap.name}が発動！水鉄砲を浴びた！`);
         applySoakedStatus(p, ml, 10, "ずぶ濡れになった！(10ターン)");
-        applyWaterGunToInventory(p, ml, nameFn);
+        applyWaterGunToInventory(p, ml, nameFn, dg);
       }
       break;
     }
     case "rot_trap": {
-      applyRotTrapToInventory(p, ml, `${trap.name}が発動！`);
+      applyRotTrapToInventory(p, ml, `${trap.name}が発動！`, dg);
       break;
     }
     case "blowback_trap": {

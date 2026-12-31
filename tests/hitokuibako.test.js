@@ -28,6 +28,10 @@ import {
   freezeWaterTile,
   soakItemIntoSpring,
   wallBreakDrop,
+  applyWaterGunToInventory,
+  applyLightningToInventory,
+  applyItemProtect,
+  applyWaterSplash,
 } from "../items.js";
 import { itemDisplayName } from "../render.js";
 import { isScrollTargetCandidate } from "../scrollTargetRules.js";
@@ -164,6 +168,7 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
   });
 
   it("投擲で敵に命中すると本来の効果を出さず正体を現し、外れて床に落ちた時はアイテムのまま", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
     const p = makePlayer({ x: 2, y: 5 });
     const targetMon = { id: "m-1", name: "スライム", hp: 30, maxHp: 30, def: 2, x: 5, y: 5 };
     const dg = makeEmptyDg({ monsters: [targetMon] });
@@ -362,5 +367,126 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(synth._hitokuibako).toBeUndefined();
     const synthArrow = markHitokuibakoSafe(makeArrow(3));
     expect(itemTextColor(synthArrow, new Set())).toBe("#ccc");
+  });
+  it("水・炎・雷でアイテムが変化する場合のみ出現し、変化しない場合は化けたまま残る", () => {
+    const mimic = (item) => {
+      item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      return item;
+    };
+    const scroll = () => ({ ...ITEMS.find((i) => i.type === "scroll" && i.effect !== "blank") });
+    const potion = () => ({ ...ITEMS.find((i) => i.effect === "heal") });
+    const weapon = () => ({ type: "weapon", name: "短剣", atk: 3, plus: 0 });
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    // 水で白紙化する巻物は、白紙化の代わりに出現する
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic(scroll());
+      const effect = item.effect;
+      p.inventory.push(item);
+      expect(applyWaterGunToInventory(p, [], null, dg)).toBe(true);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+      expect(p.inventory).not.toContain(item);
+      expect(item.effect).toBe(effect);
+    }
+    // 壺に普通の水がかかっても変化しないので出現しない
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic({ ...POTS.find((x) => x.potEffect === "preservation"), capacity: 3, contents: [] });
+      p.inventory.push(item);
+      expect(applyWaterGunToInventory(p, [], null, dg)).toBe(false);
+      expect(dg.monsters).toHaveLength(0);
+      expect(p.inventory).toContain(item);
+      expect(item._hitokuibako).toBeDefined();
+    }
+    // 炎で燃える巻物は出現し、炎で変化しない武器は化けたまま
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic(scroll());
+      p.inventory.push(item);
+      applyLightningToInventory(p, dg, [], null, null, true);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+      expect(p.inventory).not.toContain(item);
+    }
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic(weapon());
+      p.inventory.push(item);
+      applyLightningToInventory(p, dg, [], null, null, true);
+      expect(dg.monsters).toHaveLength(0);
+      expect(p.inventory).toContain(item);
+      expect(item._hitokuibako).toBeDefined();
+    }
+    // 炎・雷で薬が割れる代わりに出現し、薬の効果は出ない
+    for (const isFire of [true, false]) {
+      const p = makePlayer({ x: 5, y: 5, hp: 1, maxHp: 100 });
+      const dg = makeEmptyDg();
+      const item = mimic(potion());
+      p.inventory.push(item);
+      const ml = [];
+      applyLightningToInventory(p, dg, ml, null, null, isFire);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+      expect(p.inventory).not.toContain(item);
+      expect(p.hp).toBe(1);
+      expect(ml.join("")).not.toContain("割れた");
+    }
+    // 雷で変化しない武器は化けたまま
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic(weapon());
+      p.inventory.push(item);
+      applyLightningToInventory(p, dg, [], null, null, false);
+      expect(dg.monsters).toHaveLength(0);
+      expect(p.inventory).toContain(item);
+    }
+    // 既に祝福されている品への祝福の水は変化しないので出現しない
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic({ ...scroll(), x: 6, y: 5, blessed: true, cursed: false, bcKnown: true });
+      dg.items.push(item);
+      applyWaterSplash(dg, 6, 5, true, false, [], p);
+      expect(dg.monsters).toHaveLength(0);
+      expect(dg.items).toContain(item);
+      expect(item._hitokuibako).toBeDefined();
+    }
+    // 呪い解除の願いでも、変化する品は出現する
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic({ ...potion(), cursed: true });
+      p.inventory.push(item);
+      expect(grantWish({ kind: "preset", id: "uncurse_all" }, { player: p, dungeon: dg, ml: [] }).ok).toBe(true);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+      expect(p.inventory).not.toContain(item);
+      expect(item.cursed).toBe(true);
+    }
+  });
+
+  it("加護を付与すると出現せず、化けていた本物のアイテムに代わる", () => {
+    const item = { ...ITEMS.find((i) => i.effect === "heal"), id: "protect-mimic" };
+    item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+    const ml = [];
+    expect(applyItemProtect(item, ml)).toBe(true);
+    expect(item.protected).toBe(true);
+    expect(item._hitokuibako).toBeUndefined();
+    expect(item._hitokuRolled).toBe(true);
+    expect(item._hitokuVerified).toBe(true);
+    expect(ml.join("")).toContain("加護の力で、ひとくいばこは");
+    expect(ml.join("")).toContain("になった！");
+    // 本物化した後は再び加護付与しても何も起きない
+    expect(applyItemProtect(item, ml)).toBe(false);
+
+    const normal = { ...ITEMS.find((i) => i.effect === "heal"), id: "protect-normal" };
+    const ml2 = [];
+    expect(applyItemProtect(normal, ml2)).toBe(true);
+    expect(normal.protected).toBe(true);
+    expect(normal._hitokuibako).toBeUndefined();
+    expect(ml2).toHaveLength(0);
   });
 });

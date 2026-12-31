@@ -11,7 +11,7 @@ import { synchronizeFloorArrival } from "./floorArrival.js";
 import { calcShopBuyPrice, makeFreshDuplicate, makeScrollTransformedItem, ITEMS, POTS, BB_TYPES, SPELLS, SPELLBOOKS, TRAPS, WANDS, RINGS, WEAPON_ABILITIES, ARMOR_ABILITIES, itemPrice, bigboxSellBaseValue, getIdentKey, isBcInstanceType, getFavoriteFoodBase, placeItemAt, applySpellEffect, extractPotContents, scatterPotContents, potOccupancyCount, isPotStorableItem, getPotInputTargets, canTakeFromPot, canShowPotTakeAction, KATANA_T, MURAMASA_T, SILVER_AXE_T, CAT_CLAW_T, SOBURO_T, EXCALIBUR_T, GOLDEN_AXE_T, TRIELEM_SWORD_T, FLAMBERGE_T, ICESWORD_T, CHIDORI_T, ULTIMA_SWORD_T, ALLBANE_SWORD_T, IRONMASS_T, SNIPER_T, GODBANE_SWORD_T, TRIELEM_ARMOR_T, MITHRIL_ARMOR_T, STOMACH_ARMOR_T, DIVINE_SHIELD_T, GODSPARKWAND_T, GOBLIN_BAT_T, ONI_CLUB_T, ARROW_T, STONE_T, RIGHT_STONE_T, MAGIC_STONE_T, ICE_CHUNK_T, EMPTY_BOTTLE, WATER_BOTTLE, BLANK_SCROLL, MAGIC_MARKER, RAW_FOODS, COOKED_FOODS, FOOD_DESCS, FOOD_DESCRIPTIONS, gemSellPrice, moveShopkeeperHome, pickLootFromPool, getShopItemCharge, clearShopItemTags, formatSoldItemMessage, declareFloorExitTheft } from "./items.js";
 import { CHARGED_FUZZBALL_T, FAKE_GOLD_NUGGET_T, GEM_TYPES, GOLD_NUGGET_T, MAGIC_BANE_T, releaseConfinedMonstersFromPot } from "./items.js";
 import { inMagicSealRoom, sellInventoryItemsToShop, shopResaleListPrice } from "./items.js";
-import { reducePotCapacity, identifyHitokuibakoItem, maybeDisguiseGeneratedItem, itemTextColor } from "./items.js";
+import { reducePotCapacity, identifyHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, itemTextColor } from "./items.js";
 import { MONS, MON_LEVELS, BOSSES, INTERMEDIATE_BOSSES, SPECIAL_BOSSES } from "./monsters.js";
 import { T, TI, uid, rng, refreshFOV, getShops, playerFloorTeleportDest, resolveBlessedTeleportSelection, getVisitedFloors } from "./utils.js";
 import { TILE_NAMES, TILE_RENDER, customTileImages, itemDisplayName } from "./render.js";
@@ -1475,10 +1475,18 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       const _target = sr.current.player.inventory[mode.abilityTargetIndex];
       const _targetDN = _target ? itemDisplayName(_target, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames) : "装備";
       const _ability = _forgeAbilityDefs_ui.find((entry) => entry.id === _selIt.abilityId);
-      const _removed = removeForgeAbility(_target, _selIt.abilityId);
-      const _msgResult = _removed
-        ? `${_targetDN}から「${_ability?.name || _selIt.abilityId}」が消えた！【呪】`
-        : "消す能力が見つからなかった。巻物は消えた。【呪】";
+      const _hitokuMsgs = [];
+      const _removed = _target?._hitokuibako
+        && getRemovableForgeAbilityIds(_target).includes(_selIt.abilityId)
+        ? revealHitokuibakoOnItemChange(sr.current.dungeon, _target, sr.current.player, _hitokuMsgs, {
+            nameFn: (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames),
+          })
+        : removeForgeAbility(_target, _selIt.abilityId);
+      const _msgResult = _hitokuMsgs.length > 0
+        ? _hitokuMsgs
+        : _removed
+          ? `${_targetDN}から「${_ability?.name || _selIt.abilityId}」が消えた！【呪】`
+          : "消す能力が見つからなかった。巻物は消えた。【呪】";
       if (mode.identKey && sr.current) {
         const _wasUnknown = !sr.current.ident.has(mode.identKey);
         sr.current.ident.add(mode.identKey);
@@ -1493,7 +1501,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       const _turnMsgs = [];
       endTurn(sr.current, sr.current.player, _turnMsgs);
       setMode(null);
-      setMsgs((prev) => [...prev.slice(-80), ...(mode.spellMsg ? [mode.spellMsg] : []), _msgResult, ..._turnMsgs]);
+      setMsgs((prev) => [...prev.slice(-80), ...(mode.spellMsg ? [mode.spellMsg] : []), ...(Array.isArray(_msgResult) ? _msgResult : [_msgResult]), ..._turnMsgs]);
       sr.current = { ...sr.current }; setGs({ ...sr.current });
       return;
     }
@@ -1516,6 +1524,15 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
             releaseConfinedMonstersFromPot(_bb, sr.current.dungeon, _bb.x, _bb.y, sr.current.player, _bbEffectMsgs);
           }
         };
+        /* 大箱が消える・中身が消える効果では、中身のひとくいばこは出現する */
+        const _revealBbContents = () => {
+          for (const _ci of [...(_bb.contents || [])]) {
+            revealHitokuibakoOnItemChange(sr.current.dungeon, _ci, sr.current.player, _bbEffectMsgs, {
+              x: _bb.x, y: _bb.y, container: _bb,
+              nameFn: (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames),
+            });
+          }
+        };
         if (mode.mode === 'identify') {
           if (mode.cursed) {
             if (isBigboxKindIdentified(_bb, sr.current)) {
@@ -1535,6 +1552,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
           _bbMsg = `大箱「${_bbDN}」の識別が失われた...【呪】`;
         } else if (mode.mode === 'duplicate') {
           if (mode.cursed) {
+            _revealBbContents();
             _releaseBbConfined();
             sr.current.dungeon.bigboxes = sr.current.dungeon.bigboxes.filter(b => b.id !== _bb.id);
             _bbMsg = `${_bbDN}が消えてしまった！【呪】`;
@@ -1556,6 +1574,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
           const _baseG = bigboxSellBaseValue(_bbT) * _remaining;
           const _earnedG = mode.blessed ? _baseG * 2 : mode.cursed ? Math.floor(_baseG / 2) : _baseG;
           sr.current.player.gold = (sr.current.player.gold || 0) + _earnedG;
+          _revealBbContents();
           _releaseBbConfined();
           sr.current.dungeon.bigboxes = sr.current.dungeon.bigboxes.filter(b => b.id !== _bb.id);
           _bbMsg = mode.blessed ? `${_bbDN}を${_earnedG}Gで換金した！（2倍）【祝】`
@@ -1565,6 +1584,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
           const _otherBbs = BB_TYPES.filter(t => t.kind !== _bb.kind);
           const _newBbT = _otherBbs[Math.floor(Math.random() * _otherBbs.length)];
           if (_newBbT) {
+            _revealBbContents();
             const _oldBbName = _bbDN;
             _bb.kind = _newBbT.kind; _bb.name = _newBbT.name; _bb.capacity = _newBbT.cap(); _bb.contents = []; _bb.revealed = mode.blessed || isBigboxKindIdentified(_bb, sr.current);
             if (mode.blessed) markBigboxKindIdentified(sr.current, _bb);
@@ -1617,8 +1637,44 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       }
     }
     if (mode.revMsg) setMsgs((prev) => [...prev.slice(-80), mode.revMsg]);
-    let _msgResult;
-    if (mode.mode === 'sell_item') {
+        let _msgResult;
+        /* 対象アイテムが変化・消滅する巻物では、変化の代わりにひとくいばこが出現する。
+           変化しない場合（種別不一致・既に同じ祝呪・通常複製・売却・識別）は化けたまま。
+           吸い出しは extractPotContents 側で中身を出してから判定する。 */
+        let _hitokuMsgs = null;
+        if (_selIt._hitokuibako) {
+          let _wouldChange = false;
+          if (mode.mode === 'transform_item') {
+            _wouldChange = !!makeScrollTransformedItem(_selIt, mode, Math.random, { floor: sr.current?.player?.depth });
+          } else if (mode.mode === 'forge_item') {
+            const _clone = { ..._selIt };
+            const _before = JSON.stringify(_clone);
+            applyEquipmentForgeScroll(_clone, mode, "");
+            _wouldChange = JSON.stringify(_clone) !== _before;
+          } else if (mode.mode === 'weapon_up' || mode.mode === 'armor_up') {
+            const _clone = { ..._selIt };
+            const _before = JSON.stringify(_clone);
+            applyEquipmentUpgradeScroll(null, _clone, mode, "");
+            _wouldChange = JSON.stringify(_clone) !== _before;
+          } else if (mode.mode === 'bless') {
+            _wouldChange = _selIt.type === 'pot' || !(_selIt.blessed && !_selIt.cursed);
+          } else if (mode.mode === 'curse') {
+            _wouldChange = _selIt.type === 'pot'
+              ? ((_selIt.capacity ?? 1) > 0 || !!_selIt.blessed || !!_selIt.cursed)
+              : !(_selIt.cursed && !_selIt.blessed);
+          } else if (mode.mode === 'duplicate') {
+            _wouldChange = !!mode.cursed && _selIt.type !== "goal";
+          }
+          if (_wouldChange) {
+            _hitokuMsgs = [];
+            revealHitokuibakoOnItemChange(sr.current.dungeon, _selIt, sr.current.player, _hitokuMsgs, {
+              nameFn: (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames),
+            });
+          }
+        }
+        if (_hitokuMsgs) {
+          _msgResult = _hitokuMsgs;
+        } else if (mode.mode === 'sell_item') {
       /* ===== 売却の巻物 ===== */
       const _p_sell = sr.current.player;
       const _baseGold = itemPrice(_selIt);
