@@ -12,7 +12,7 @@ import { itemDisplayName } from "./render.js";
 import {
   makeFreshDuplicate, makeScrollTransformedItem, maybeDisguiseGeneratedItem, markHitokuibakoSafe, ITEMS, SPELLBOOKS, SPELLS, WANDS, POTS, BB_TYPES,
   WEAPON_ABILITIES, ARMOR_ABILITIES,
-  itemPrice, formatSoldItemMessage, bigboxSellBaseValue, placeItemAt, applySpellEffect, inMagicSealRoom,
+  itemPrice, formatSoldItemMessage, bigboxSellValue, placeItemAt, applySpellEffect, inMagicSealRoom,
   getIdentKey, isBcInstanceType, randPotCapacity, gemSellPrice,
   extractPotContents, scatterPotContents, reducePotCapacity, isPotStorableItem, getPotInputTargets, canShowPotTakeAction,
   declareFloorExitTheft, releaseConfinedMonstersFromPot, identifyHitokuibakoItem, revealHitokuibakoOnItemChange,
@@ -399,9 +399,7 @@ export function useKeyHandler({
                   }
                 }
               } else if (identifyMode.mode === 'sell_item') {
-                const _remaining = Math.max(1, (_bb.capacity ?? 1) - (_bb.contents?.length || 0));
-                const _baseG = bigboxSellBaseValue(_bbT) * _remaining;
-                const _earnedG = identifyMode.blessed ? _baseG * 2 : identifyMode.cursed ? Math.floor(_baseG / 2) : _baseG;
+                const _earnedG = bigboxSellValue(_bb, _bbT, { blessed: identifyMode.blessed, cursed: identifyMode.cursed });
                 sr.current.player.gold = (sr.current.player.gold || 0) + _earnedG;
                 _revealBbContents();
                 _releaseBbConfined();

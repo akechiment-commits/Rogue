@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BB_TYPES, ITEMS, RARITY_RANK, RARITY_WEIGHT, breakBigboxContents, convertGreedBoxItem, detonateNitroBox, pickBigboxType, itemPrice } from "../items.js";
+import { BB_TYPES, ITEMS, RARITY_RANK, RARITY_WEIGHT, breakBigboxContents, convertGreedBoxItem, detonateNitroBox, pickBigboxType, itemPrice, bigboxSellValue } from "../items.js";
 import "../monsters.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 
@@ -80,6 +80,23 @@ describe("追加大箱", () => {
     expect(dg.bigboxes).not.toContain(bb);
     expect(p.gold).toBe(100);
     expect(dg.items.some((it) => it.type === "gold" && it.value === itemPrice(stone))).toBe(true);
+  });
+
+  it("大箱の換金額はレア度基準額＋残り容量×100G", () => {
+    // 空っぽ容量10のゴミ箱（C）: 600 + 10×100
+    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents: [] })).toBe(1600);
+    // 容量1の分裂の大箱（B）: 1500 + 1×100
+    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] })).toBe(1600);
+    // D（合成）容量2: 300 + 2×100
+    expect(bigboxSellValue({ kind: "synthesis", capacity: 2, contents: [] })).toBe(500);
+    // 中身が入っている分だけ残り容量が減る
+    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents: [{}, {}, {}] })).toBe(1300);
+    // 満杯・容量ゼロでも基準額のみ（0円にはしない）
+    expect(bigboxSellValue({ kind: "trash", capacity: 2, contents: [{}, {}] })).toBe(600);
+    expect(bigboxSellValue({ kind: "trash", capacity: 0, contents: [] })).toBe(600);
+    // 祝福2倍・呪い半額
+    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] }, null, { blessed: true })).toBe(3200);
+    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] }, null, { cursed: true })).toBe(800);
   });
 
   it("魔物の大箱を壊すと中身の個数だけ敵に変わる", () => {

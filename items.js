@@ -966,9 +966,14 @@ export function isBigboxEntity(entity) {
   return !!entity && Array.isArray(entity.contents) && BB_TYPES.some(template => template.kind === entity.kind);
 }
 
-/** 大箱を巻物などで換金したときの容量1個あたりの基準額。 */
-export function bigboxSellBaseValue(bb) {
-  return isRarityAtLeast(bb, "B") ? 3000 : 500;
+/** 大箱を売却の巻物などで換金したときの金額。レア度基準額＋残り容量×100G。 */
+const BIGBOX_SELL_BASE_BY_RARITY = { E: 150, D: 300, C: 600, B: 1500, A: 3000 };
+export function bigboxSellValue(bb, template = null, { blessed = false, cursed = false } = {}) {
+  const rarity = template?.rarity ?? bb?.rarity ?? BB_TYPES.find((t) => t.kind === bb?.kind)?.rarity;
+  const base = BIGBOX_SELL_BASE_BY_RARITY[rarity] ?? (isRarityAtLeast({ rarity }, "A") ? 3000 : 150);
+  const remaining = Math.max(0, (bb?.capacity ?? 1) - (bb?.contents?.length || 0));
+  const value = base + remaining * 100;
+  return blessed ? value * 2 : cursed ? Math.floor(value / 2) : value;
 }
 
 /** 大箱の巻物用。祝福・呪いでは半分の確率でレア度帯を絞る。 */
