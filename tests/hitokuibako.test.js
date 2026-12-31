@@ -23,6 +23,7 @@ import { isScrollTargetCandidate } from "../scrollTargetRules.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { takeDueActions } from "../actionClock.js";
 import { T } from "../utils.js";
+import { grantWish } from "../wish.js";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -226,9 +227,12 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(drop._hitokuibako).toBeDefined();
     expect(dg.items).toContain(drop);
 
-    const wished = { ...ITEMS.find((i) => i.effect === "heal"), id: "wished" };
-    expect(maybeDisguiseGeneratedItem(wished, dg, p)).toBe(true);
-    expect(wished._hitokuibako).toBeDefined();
+    const healTmpl = ITEMS.find((i) => i.effect === "heal");
+    expect(grantWish({ kind: "item", template: healTmpl }, { player: p, dungeon: dg, ml: [] }).ok).toBe(true);
+    const wished = p.inventory[p.inventory.length - 1];
+    expect(wished._hitokuibako).toBeUndefined();
+    expect(wished._hitokuRolled).toBe(true);
+    expect(maybeDisguiseGeneratedItem(wished, dg, p)).toBe(false);
 
     const safe = { ...ITEMS.find((i) => i.effect === "heal"), id: "rolled-safe", _hitokuRolled: true };
     expect(maybeDisguiseGeneratedItem(safe, dg, p)).toBe(false);

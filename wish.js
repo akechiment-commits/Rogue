@@ -13,7 +13,7 @@ import {
   BOMB_ARROW_T, STONE_T, RIGHT_STONE_T, MAGIC_STONE_T, ICE_CHUNK_T,
   MAGIC_MARKER, WATER_BOTTLE, BLANK_SCROLL,
   getIdentKey, placeItemAt, killMonster, applyGeneratedRingPlus, revealAllFloorTraps,
-  rollGeneratedWandCharges, penInitialCharges, maybeDisguiseGeneratedItem,
+  rollGeneratedWandCharges, penInitialCharges,
 } from "./items.js";
 import { trackBigbox, trackItem, trackTrap, filterIdentifiedRunDiscoveries } from "./DiscoveryTracker.js";
 import { uid, MW, MH, T, TI, DRO, rng, advanceNextExp } from "./utils.js";
@@ -589,7 +589,7 @@ export function grantWish(wish, ctx) {
       return ok ? { ok: true } : { ok: false, message: "大箱を置けなかった…" };
     }
     const it = makeWishedItem(tmpl, { blessed: !!wish.blessed || !!tmpl._wishBlessed });
-    maybeDisguiseGeneratedItem(it, dg, p);
+    it._hitokuRolled = true; // 願いアイテムは人食い箱の擬態判定外
     giveItemToPlayer(p, dg, it, ml, ident || ctx.identSet);
     return { ok: true };
   }
