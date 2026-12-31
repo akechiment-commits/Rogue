@@ -377,20 +377,28 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     const synthArrow = markHitokuibakoSafe(makeArrow(3));
     expect(itemTextColor(synthArrow, new Set())).toBe("#ccc");
   });
-  it("複製コピーと祭壇返礼は必ず本物で、冒険者・行商人・ガチャは化けるまま", () => {
+  it("複製コピーは元の擬態状態を引き継ぎ、祭壇返礼は必ず本物で、冒険者・行商人・ガチャは化けるまま", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
-    // 複製の巻物: 元がひとくいばこでもコピーは本物、元はそのまま
+    // 複製の巻物: 元がひとくいばこならコピーもひとくいばこ（状態を引き継ぐ）
     const source = { ...ITEMS.find((i) => i.effect === "heal"), id: "dup-src" };
     source._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
     const copy = makeFreshDuplicate(source);
-    expect(copy._hitokuibako).toBeUndefined();
+    expect(copy._hitokuibako).toEqual(source._hitokuibako);
+    expect(copy._hitokuibako).not.toBe(source._hitokuibako);
     expect(copy._hitokuRolled).toBe(true);
-    expect(copy._hitokuVerified).toBe(true);
-    expect(maybeDisguiseAsHitokuibako(copy, 44, "legend", 1)).toBe(false);
+    expect(copy._hitokuVerified).toBeUndefined();
     expect(source._hitokuibako).toBeDefined();
+    // 元が本物ならコピーは必ず本物で、新規抽選で化けない
+    const realSource = { ...ITEMS.find((i) => i.effect === "heal"), id: "dup-real" };
+    const realCopy = makeFreshDuplicate(realSource);
+    expect(realCopy._hitokuibako).toBeUndefined();
+    expect(realCopy._hitokuRolled).toBe(true);
+    expect(realCopy._hitokuVerified).toBe(true);
+    expect(maybeDisguiseAsHitokuibako(realCopy, 44, "legend", 1)).toBe(false);
     // 分裂の大箱と祭壇返礼は Game.jsx 内処理のため、配線をソースで固定する
     const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
-    expect(gameSrc).toContain("delete _clone._hitokuibako;");
+    expect(gameSrc).toContain("_clone._hitokuibako = { ..._clone._hitokuibako };");
+    expect(gameSrc).not.toContain("delete _clone._hitokuibako;");
     expect(gameSrc).not.toContain("maybeDisguiseGeneratedItem(_clone");
     expect(gameSrc).toContain("markHitokuibakoSafe(reward)");
     expect(gameSrc).not.toContain("maybeDisguiseGeneratedItem(reward");

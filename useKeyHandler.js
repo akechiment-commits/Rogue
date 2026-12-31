@@ -562,7 +562,7 @@ export function useKeyHandler({
               }
             } else {
               /* 同種の新品アイテムを生成（チャージ・中身・強化値は複製元と無関係） */
-              const _newIt = makeFreshDuplicate(_selIt); /* 複製コピーは必ず本物 */
+              const _newIt = makeFreshDuplicate(_selIt); /* 複製コピーは元の擬態状態を引き継ぐ */
               delete _newIt._encyclopediaTracked;
               if (identifyMode.blessed) {
                 if (_newIt.type === "pot") {

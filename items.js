@@ -1311,7 +1311,13 @@ export function makeFreshDuplicate(source) {
     copy.capacity = randPotCapacity(copy.potEffect);
   }
   if (copy.type === "arrow") copy.count = template?.count ?? 1;
-  /* 複製で生まれたコピーは必ず本物。元がひとくいばこでもコピーは化けない。 */
+  /* 複製コピーは元の擬態状態を引き継ぐ。元がひとくいばこならコピーもひとくいばこ、
+     元が本物ならコピーは必ず本物で、新規抽選で化けることはない。 */
+  if (source._hitokuibako) {
+    copy._hitokuibako = { ...source._hitokuibako };
+    copy._hitokuRolled = true;
+    return copy;
+  }
   return markHitokuibakoSafe(copy);
 }
 

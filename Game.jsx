@@ -5219,10 +5219,15 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         } else {
           const _clone = { ...item, id: uid() };
           delete _clone._encyclopediaTracked;
-          /* 分裂で生まれたコピーは必ず本物。元がひとくいばこでもコピーは化けず、元はそのまま残る。 */
-          delete _clone._hitokuibako;
+          /* 分裂コピーは元の擬態状態を引き継ぐ。元がひとくいばこならコピーもひとくいばこ、
+             元が本物ならコピーは必ず本物で、新規抽選で化けることはない。 */
+          if (_clone._hitokuibako) {
+            _clone._hitokuibako = { ..._clone._hitokuibako };
+            delete _clone._hitokuVerified;
+          } else {
+            _clone._hitokuVerified = true;
+          }
           _clone._hitokuRolled = true;
-          _clone._hitokuVerified = true;
           if (_clone.abilities) _clone.abilities = [..._clone.abilities];
           if (_clone.contents) _clone.contents = [..._clone.contents];
           /* 中身や閉じ込めた敵入りの壺：クローンは空にする */

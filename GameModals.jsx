@@ -1759,7 +1759,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
           _msgResult = `${_selItDN}が消えてしまった！【呪】`;
         }
       } else {
-        const _newItM = makeFreshDuplicate(_selIt); /* 複製コピーは必ず本物 */
+        const _newItM = makeFreshDuplicate(_selIt); /* 複製コピーは元の擬態状態を引き継ぐ */
         delete _newItM._encyclopediaTracked;
         if (mode.blessed) {
           if (_newItM.type === "pot") {
