@@ -966,13 +966,17 @@ export function isBigboxEntity(entity) {
   return !!entity && Array.isArray(entity.contents) && BB_TYPES.some(template => template.kind === entity.kind);
 }
 
-/** 大箱を売却の巻物などで換金したときの金額。レア度基準額＋残り容量×100G。 */
-const BIGBOX_SELL_BASE_BY_RARITY = { E: 150, D: 300, C: 600, B: 1500, A: 3000 };
+/** 大箱を売却の巻物などで換金したときの金額。種類別ベース額＋残り容量×ベース額の10%（壺の容量加算と同じ考え方）。 */
+const BIGBOX_SELL_BASE_BY_KIND = {
+  split: 2500, synthesis: 1500, bless: 1200, protect: 1200, enhance: 1000,
+  refill: 800, curse: 800, change: 800, identify: 600, reverse: 600,
+  greed: 600, satiety: 500, nitro: 500, scatter: 300, monster: 300, trash: 200,
+};
 export function bigboxSellValue(bb, template = null, { blessed = false, cursed = false } = {}) {
-  const rarity = template?.rarity ?? bb?.rarity ?? BB_TYPES.find((t) => t.kind === bb?.kind)?.rarity;
-  const base = BIGBOX_SELL_BASE_BY_RARITY[rarity] ?? (isRarityAtLeast({ rarity }, "A") ? 3000 : 150);
+  const kind = bb?.kind ?? template?.kind;
+  const base = BIGBOX_SELL_BASE_BY_KIND[kind] ?? 500;
   const remaining = Math.max(0, (bb?.capacity ?? 1) - (bb?.contents?.length || 0));
-  const value = base + remaining * 100;
+  const value = base + remaining * Math.floor(base * 0.1);
   return blessed ? value * 2 : cursed ? Math.floor(value / 2) : value;
 }
 

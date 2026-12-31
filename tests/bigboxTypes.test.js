@@ -82,21 +82,21 @@ describe("追加大箱", () => {
     expect(dg.items.some((it) => it.type === "gold" && it.value === itemPrice(stone))).toBe(true);
   });
 
-  it("大箱の換金額はレア度基準額＋残り容量×100G", () => {
-    // 空っぽ容量10のゴミ箱（C）: 600 + 10×100
-    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents: [] })).toBe(1600);
-    // 容量1の分裂の大箱（B）: 1500 + 1×100
-    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] })).toBe(1600);
-    // D（合成）容量2: 300 + 2×100
-    expect(bigboxSellValue({ kind: "synthesis", capacity: 2, contents: [] })).toBe(500);
+  it("大箱の換金額は種類別ベース額＋残り容量×ベース額の10%", () => {
+    // 空っぽ: 合成1500+2×150 / ゴミ箱200+10×20 / 分裂2500+250
+    expect(bigboxSellValue({ kind: "synthesis", capacity: 2, contents: [] })).toBe(1800);
+    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents: [] })).toBe(400);
+    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] })).toBe(2750);
     // 中身が入っている分だけ残り容量が減る
-    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents: [{}, {}, {}] })).toBe(1300);
-    // 満杯・容量ゼロでも基準額のみ（0円にはしない）
-    expect(bigboxSellValue({ kind: "trash", capacity: 2, contents: [{}, {}] })).toBe(600);
-    expect(bigboxSellValue({ kind: "trash", capacity: 0, contents: [] })).toBe(600);
+    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents: [{}, {}, {}] })).toBe(340);
+    // 満杯・容量ゼロでもベース額のみで0円にはならない
+    expect(bigboxSellValue({ kind: "trash", capacity: 2, contents: [{}, {}] })).toBe(200);
+    expect(bigboxSellValue({ kind: "trash", capacity: 0, contents: [] })).toBe(200);
     // 祝福2倍・呪い半額
-    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] }, null, { blessed: true })).toBe(3200);
-    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] }, null, { cursed: true })).toBe(800);
+    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] }, null, { blessed: true })).toBe(5500);
+    expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] }, null, { cursed: true })).toBe(1375);
+    // 未知のkindはベース500G
+    expect(bigboxSellValue({ kind: "unknown_kind", capacity: 2, contents: [] })).toBe(600);
   });
 
   it("魔物の大箱を壊すと中身の個数だけ敵に変わる", () => {
