@@ -3479,6 +3479,7 @@ export function placeWanderingMerchant(dg, depth, randomFn = Math.random) {
   const cell = pick(allCells, randomFn);
   const merchantId = uid();
   const shop = { id: uid(), merchantId, merchant: true, stock: makeMerchantStock(depth, dg.dungeonType) };
+  for (const stockItem of shop.stock) maybeDisguiseAsHitokuibako(stockItem, depth, dg.dungeonType, 0.04);
   const merchant = {
     id: merchantId,
     name: "行商人",

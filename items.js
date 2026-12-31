@@ -48,7 +48,7 @@ import { beginNpcRetaliation, clearNpcRetaliation } from "./npcRetaliation.js";
 import { isFloorOccupancyBlocked } from './floorObjectPlacement.js';
 import { clearArmorBreathBuff, clearDiamondWeaponBuff } from './monsterBuffs.js';
 import { interruptPlayerSleep, applyPlayerVomit } from './turnUpkeep.js';
-import { grantPlayerHaste, hasteDurationLabel, playerHasteStage, worldTickDamageTurnForCurrentAction } from './actionClock.js';
+import { ACTION_TIME_BASE, grantPlayerHaste, hasteDurationLabel, playerHasteStage, worldTickDamageTurnForCurrentAction } from './actionClock.js';
 import { isMpRecoveryBlocked, mpRecoveryBlockTurns } from './mpRules.js';
 import { isGachaMachine, isInsideGachaShop, pickGachaTemplate, drawFromGachaBox } from './gachaRules.js';
 import { convertToIceCream } from './iceCreamData.js';
@@ -80,6 +80,7 @@ export function getFixtureItemDeps() {
     applyGeneratedRingPlus,
     randPotCapacity,
     genFood,
+    maybeDisguiseGeneratedItem,
   };
 }
 
@@ -1246,7 +1247,7 @@ export function makeFreshDuplicate(source) {
   const template = catalog.find(item => item.type === source.type && item.name === source.name);
   const copy = { ...structuredClone(template || source), id: uid() };
   for (const key of ["blessed", "cursed", "bcKnown", "fullIdent", "plus", "protected", "_encyclopediaTracked",
-    "shopPrice", "_shopId", "_shopCharge", "_origCharges", "_origCount", "x", "y", "wallEmbedded"]) delete copy[key];
+    "shopPrice", "_shopId", "_shopCharge", "_origCharges", "_origCount", "x", "y", "wallEmbedded", "_hitokuibako", "_hitokuRolled"]) delete copy[key];
   if (template?.abilities) copy.abilities = [...template.abilities];
   else delete copy.abilities;
   if (!template) delete copy.ability;
@@ -1284,6 +1285,7 @@ export function makeScrollTransformedItem(source, mode, random = Math.random, op
   const template = pickLootFromPool(pool, "change", random) || pickLootFromPool(fallback, "change", random);
   if (!template) return null;
   const item = { ...template, id: uid() };
+  delete item._hitokuibako; delete item._hitokuRolled;
   if (template.type === "wand") item.charges = rollGeneratedWandCharges(template);
   if (template.type === "pen") item.charges = penInitialCharges(template, random);
   if (template.type === "arrow") item.count = template.count ?? 1;
@@ -2155,7 +2157,7 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
     if (pot.confinedMonsters?.length) releaseConfinedMonstersFromPot(pot, dg, px, py, p, ml);
     const ft = new Set();
     for (const item of (pot.contents || [])) {
-      if (item?._hitokuibako) revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py });
+      if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py })) placeItemAt(dg, px, py, item, ml, ft, 0, p); }
       else placeItemAt(dg, px, py, item, ml, ft, 0, p);
     }
     if (_remaining > 0) {
@@ -2274,7 +2276,7 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
     if (pot.contents?.length > 0) {
       const ft = new Set();
       for (const item of pot.contents) {
-        if (item?._hitokuibako) revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py });
+        if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py })) placeItemAt(dg, px, py, item, ml, ft, 0, p); }
         else placeItemAt(dg, px, py, item, ml, ft, 0, p);
       }
     }
@@ -2287,7 +2289,7 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
   ml.push(`${_pn}が割れて中身が飛び出した！`);
   const ft = new Set();
   for (const item of pot.contents) {
-    if (item?._hitokuibako) revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py });
+    if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py })) placeItemAt(dg, px, py, item, ml, ft, 0, p); }
     else placeItemAt(dg, px, py, item, ml, ft, 0, p);
   }
 }
@@ -7474,6 +7476,7 @@ function soakItem(item) {
 
 export function placeItemAt(dg, tx, ty, item, ml, ft, dep = 0, p = null, _ox = null, _oy = null, _fromPortal = false, _avoidOriginSpring = false) {
   const _isBigbox = isBigboxEntity(item);
+  if (dep === 0 && !_isBigbox) maybeDisguiseGeneratedItem(item, dg, p);
   if (item?._ephemeralTrapTrigger) return false;
   /* 帯電毛玉は所持品または箱・壺の中にだけ存在できる。破壊・散乱などで
      床へ出る経路は、罠や泉などの床効果を発生させず、その場で消滅させる。 */
@@ -8881,7 +8884,9 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
   if (res.swallowed) return res;
   if (item?._hitokuibako && (res._hitokuibakoHit || res.hitStatue)) {
     res.consumed = true;
-    revealHitokuibakoItem(dg, item, p, ml, { x: res.x, y: res.y, beforeName: _itemName });
+    if (!revealHitokuibakoItem(dg, item, p, ml, { x: res.x, y: res.y, beforeName: _itemName })) {
+      placeItemAt(dg, res.x, res.y, item, ml, new Set(), 0, p);
+    }
     return res;
   }
   if (res.missedPlayer && !res.consumed && !_isPotion && !_isPot) {
@@ -9242,7 +9247,7 @@ export function isIdentifiedHitokuibako(item) {
 
 export function canDisguiseAsHitokuibako(item) {
   if (!item) return false;
-  if (item.type === "goal" || item.type === "sign" || item.type === "gold" || item.type === "gold_nugget") return false;
+  if (item.type === "goal" || item.type === "sign" || item.type === "gold" || item.type === "gold_nugget" || item.type === "charged_fuzzball") return false;
   if (item.effect === "blank") return false;
   if (item.wallEmbedded || item.iceCream || item.itemMimicId || item._hitokuibako) return false;
   return true;
@@ -9275,7 +9280,9 @@ function hitokuibakoLevelForFloor(def, floor, dungeonType = null) {
   return level;
 }
 
-export function maybeDisguiseAsHitokuibako(item, depth, dungeonType = null, chance = 0.10) {
+export function maybeDisguiseAsHitokuibako(item, depth, dungeonType = null, chance = 0.04) {
+  if (!item || item._hitokuRolled) return false;
+  item._hitokuRolled = true;
   if (!canDisguiseAsHitokuibako(item)) return false;
   let catalog;
   try { catalog = getMonsterCatalog(); } catch { return false; }
@@ -9293,6 +9300,12 @@ export function maybeDisguiseAsHitokuibako(item, depth, dungeonType = null, chan
     identified: false,
   };
   return true;
+}
+
+export function maybeDisguiseGeneratedItem(item, dg, p = null) {
+  if (!item || item._hitokuRolled || !dg?.dungeonType) return false;
+  const depth = Number.isFinite(dg.depth) ? dg.depth : (Number.isFinite(p?.depth) ? p.depth - 1 : 0);
+  return maybeDisguiseAsHitokuibako(item, depth, dg.dungeonType, 0.04);
 }
 
 export function identifyHitokuibakoItem(item, beforeName = null) {
@@ -9327,6 +9340,14 @@ function findHitokuibakoSpawnCell(dg, startX, startY, p) {
 
 export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
   if (!item?._hitokuibako || !dg) return null;
+  const tx = opts.x ?? p?.x ?? item.x ?? 1;
+  const ty = opts.y ?? p?.y ?? item.y ?? 1;
+  const cell = findHitokuibakoSpawnCell(dg, tx, ty, p);
+  if (!cell) {
+    identifyHitokuibakoItem(item, opts.beforeName);
+    ml?.push(`${opts.beforeName ? `${opts.beforeName}\u306f` : ""}${item._hitokuibako.name || "\u3072\u3068\u304f\u3044\u3070\u3053"}\u3060\u3063\u305f\u304c\u51fa\u73fe\u5834\u6240\u304c\u306a\u304b\u3063\u305f\uff01`);
+    return null;
+  }
   if (p?.inventory) {
     const idx = p.inventory.indexOf(item);
     if (idx !== -1) p.inventory.splice(idx, 1);
@@ -9348,18 +9369,13 @@ export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
     hp: 20, atk: 40, def: 10, exp: 150, speed: 1, tile: 267,
     kind: "material", baseKind: "hitokuibako", subtype: "hitokuibako",
   };
-  const tx = opts.x ?? p?.x ?? item.x ?? 1;
-  const ty = opts.y ?? p?.y ?? item.y ?? 1;
-  const cell = findHitokuibakoSpawnCell(dg, tx, ty, p);
-  if (!cell) {
-    ml?.push(`${opts.beforeName ? `${opts.beforeName}は` : ""}${fallbackDef.name}だったが出現場所がなかった！`);
-    return null;
-  }
   const mon = makeMonsterFromBase(fallbackDef, monLevel, cell.x, cell.y, {
     aware: true,
     lastPx: p?.x ?? cell.x,
     lastPy: p?.y ?? cell.y,
   });
+  mon.actionTime = (Number(p?.actionTime) || 0) + ACTION_TIME_BASE;
+  mon.turnAccum = -(mon.speed ?? 1);
   dg.monsters = dg.monsters || [];
   dg.monsters.push(mon);
   const label = opts.beforeName ? `${opts.beforeName}は${mon.name}だった！` : `${mon.name}が正体を現した！`;
@@ -11796,6 +11812,7 @@ export function applySpellEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, lv 
           placeItemAt(dg, p.x, p.y, _food, ml, new Set(), 0, p, p.x, p.y);
         } else {
           const _food = { ...genFood(), id: uid() };
+          maybeDisguiseGeneratedItem(_food, dg, p);
           trackItem(_food);
           p.inventory.push(_food);
           ml.push(`食料生成の魔法を唱えた！「${_food.name}」が現れた！`);

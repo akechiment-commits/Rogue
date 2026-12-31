@@ -11,7 +11,7 @@ import { synchronizeFloorArrival } from "./floorArrival.js";
 import { calcShopBuyPrice, makeFreshDuplicate, makeScrollTransformedItem, ITEMS, POTS, BB_TYPES, SPELLS, SPELLBOOKS, TRAPS, WANDS, RINGS, WEAPON_ABILITIES, ARMOR_ABILITIES, itemPrice, bigboxSellBaseValue, getIdentKey, isBcInstanceType, getFavoriteFoodBase, placeItemAt, applySpellEffect, extractPotContents, scatterPotContents, potOccupancyCount, isPotStorableItem, getPotInputTargets, canTakeFromPot, canShowPotTakeAction, KATANA_T, MURAMASA_T, SILVER_AXE_T, CAT_CLAW_T, SOBURO_T, EXCALIBUR_T, GOLDEN_AXE_T, TRIELEM_SWORD_T, FLAMBERGE_T, ICESWORD_T, CHIDORI_T, ULTIMA_SWORD_T, ALLBANE_SWORD_T, IRONMASS_T, SNIPER_T, GODBANE_SWORD_T, TRIELEM_ARMOR_T, MITHRIL_ARMOR_T, STOMACH_ARMOR_T, DIVINE_SHIELD_T, GODSPARKWAND_T, GOBLIN_BAT_T, ONI_CLUB_T, ARROW_T, STONE_T, RIGHT_STONE_T, MAGIC_STONE_T, ICE_CHUNK_T, EMPTY_BOTTLE, WATER_BOTTLE, BLANK_SCROLL, MAGIC_MARKER, RAW_FOODS, COOKED_FOODS, FOOD_DESCS, FOOD_DESCRIPTIONS, gemSellPrice, moveShopkeeperHome, pickLootFromPool, getShopItemCharge, clearShopItemTags, formatSoldItemMessage, declareFloorExitTheft } from "./items.js";
 import { CHARGED_FUZZBALL_T, FAKE_GOLD_NUGGET_T, GEM_TYPES, GOLD_NUGGET_T, MAGIC_BANE_T, releaseConfinedMonstersFromPot } from "./items.js";
 import { inMagicSealRoom, sellInventoryItemsToShop, shopResaleListPrice } from "./items.js";
-import { reducePotCapacity, identifyHitokuibakoItem } from "./items.js";
+import { reducePotCapacity, identifyHitokuibakoItem, maybeDisguiseGeneratedItem } from "./items.js";
 import { MONS, MON_LEVELS, BOSSES, INTERMEDIATE_BOSSES, SPECIAL_BOSSES } from "./monsters.js";
 import { T, TI, uid, rng, refreshFOV, getShops, playerFloorTeleportDest, resolveBlessedTeleportSelection, getVisitedFloors } from "./utils.js";
 import { TILE_NAMES, TILE_RENDER, customTileImages, itemDisplayName } from "./render.js";
@@ -1637,6 +1637,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       /* ===== 変換の巻物 ===== */
       const _p_tsf = sr.current.player;
       const _newIt = makeScrollTransformedItem(_selIt, mode, Math.random, { floor: _p_tsf.depth });
+      if (_newIt) maybeDisguiseGeneratedItem(_newIt, sr.current.dungeon, _p_tsf);
       if (_newIt) {
         const _rmIdx_tsf = _p_tsf.inventory.indexOf(_selIt);
         if (_rmIdx_tsf !== -1) {
@@ -1704,6 +1705,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
         }
       } else {
         const _newItM = makeFreshDuplicate(_selIt);
+        maybeDisguiseGeneratedItem(_newItM, sr.current.dungeon, sr.current.player);
         delete _newItM._encyclopediaTracked;
         if (mode.blessed) {
           if (_newItM.type === "pot") {
@@ -1755,6 +1757,10 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
             ? `${_knownName}の正体が判明した！`
             : ((_isBcOnly || _wasAlreadyNamed) ? `${_selIt.name}の祝呪が判明した！` : `${_selIt.name}と判明した！`);
         }
+      } else if (_selIt._hitokuibako) {
+        _selIt._hitokuibako.identified = false;
+        _selIt.fullIdent = false; _selIt.bcKnown = false;
+        _msgResult = `${_selIt._hitokuibako.name || "ひとくいばこ"}の識別が失われた...`;
       } else {
         if (_selKey) sr.current.ident.delete(_selKey);
         _selIt.fullIdent = false; _selIt.bcKnown = false;

@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -934,6 +934,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     }
     /* 持ち込み装備を優先して自動装備。装備品がなければ短剣・革の鎧を補給する。 */
     grantDungeonStarterGear(p);
+    const _markHitokuRolled = (it) => { if (!it) return; it._hitokuRolled = true; (it.contents || []).forEach(_markHitokuRolled); };
+    p.inventory.forEach(_markHitokuRolled);
+    [p.weapon, p.armor, p.arrow, ...(p.rings || [])].forEach(_markHitokuRolled);
     /* 持ち込み品・補給装備も、この冒険で手に入った個体として記録する。 */
     p.inventory.forEach(trackItem);
     refreshFOV(d, p);
@@ -1004,6 +1007,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       /* DiscoveryTracker に前回の発見データを復元 */
       restoreDiscoveries(resumeState.discoveries);
       const _resumePlayer = resumeState.player;
+    const _markResumeHitokuRolled = (it) => { if (!it) return; it._hitokuRolled = true; (it.contents || []).forEach(_markResumeHitokuRolled); };
+      (_resumePlayer.inventory || []).forEach(_markResumeHitokuRolled);
+      [_resumePlayer.weapon, _resumePlayer.armor, _resumePlayer.arrow, ...(_resumePlayer.rings || [])].forEach(_markResumeHitokuRolled);
       delete _resumePlayer.priestServiceCount;
       if (resumeState.dungeonType === "debug") {
         const _debugItemSpells = ["debug_get_blessed_item", "debug_get_cursed_item", "debug_goto_special"];
@@ -4079,6 +4085,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 Number.isFinite(p.depth) ? p.depth : 1,
               );
               if (gift) {
+                maybeDisguiseGeneratedItem(gift, dg, p);
                 const giftName = itemDisplayName(gift, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
                 if (p.inventory.length < (p.maxInventory || 30)) {
                   p.inventory.push(gift);
@@ -6270,6 +6277,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     if (reward?.type === "wand") reward.charges = rollGeneratedWandCharges(reward);
     if (reward?.type === "pen") reward.charges = penInitialCharges(reward);
     applyGeneratedRingPlus(reward);
+    if (reward) maybeDisguiseGeneratedItem(reward, s.dungeon, p);
     const ml = [`${itemDisplayName(food, s.fakeNames, s.ident, s.nicknames)}を祭壇に捧げた。（${altar.offerCount}回目）`];
     if (reward) {
       if (p.inventory.length < (p.maxInventory || 30)) {

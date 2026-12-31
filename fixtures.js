@@ -348,6 +348,7 @@ export function breakStatue(statue, dg, p, ml, luFn = null, depth = 1, opts = {}
     applyGeneratedRingPlus: initRingPlus,
     randPotCapacity: initPotCap,
     genFood: makeFood,
+    maybeDisguiseGeneratedItem: maybeDisguise,
   } = opts.itemDeps;
   const spawnItem = opts.spawnItem !== false;
   const spawnMonster = opts.spawnMonster !== false;
@@ -382,6 +383,7 @@ export function breakStatue(statue, dg, p, ml, luFn = null, depth = 1, opts = {}
         it.charges = initPenCharges(it);
       }
       /* placeItemAt を使うと items↔fixtures 循環になるため直接配置 */
+      if (maybeDisguise) maybeDisguise(it, dg, p);
       if (!dg.items) dg.items = [];
       dg.items.push(it);
       /* 未識別名を使う（render 循環回避のため nameFn / グローバルを参照） */

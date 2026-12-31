@@ -10,7 +10,7 @@ import { synchronizeFloorArrival } from "./floorArrival.js";
 import { MW, MH, T, rng, uid, refreshFOV, getShops, getVisitedFloors, playerFloorTeleportDest, resolveBlessedTeleportSelection } from "./utils.js";
 import { itemDisplayName } from "./render.js";
 import {
-  makeFreshDuplicate, makeScrollTransformedItem, ITEMS, SPELLBOOKS, SPELLS, WANDS, POTS, BB_TYPES,
+  makeFreshDuplicate, makeScrollTransformedItem, maybeDisguiseGeneratedItem, ITEMS, SPELLBOOKS, SPELLS, WANDS, POTS, BB_TYPES,
   WEAPON_ABILITIES, ARMOR_ABILITIES,
   itemPrice, formatSoldItemMessage, bigboxSellBaseValue, placeItemAt, applySpellEffect, inMagicSealRoom,
   getIdentKey, isBcInstanceType, randPotCapacity, gemSellPrice,
@@ -461,6 +461,7 @@ export function useKeyHandler({
           } else if (identifyMode.mode === 'transform_item') {
             /* ===== 変換の巻物 ===== */
             const _newIt = makeScrollTransformedItem(_selIt, identifyMode, Math.random, { floor: sr.current?.player?.depth });
+            if (_newIt) maybeDisguiseGeneratedItem(_newIt, sr.current.dungeon, _p_id);
             if (_newIt) {
               unequipPlayerItem(_p_id, _selIt);
               const _rmIdx_tsf = _p_id.inventory.indexOf(_selIt);
@@ -515,6 +516,7 @@ export function useKeyHandler({
             } else {
               /* 同種の新品アイテムを生成（チャージ・中身・強化値は複製元と無関係） */
               const _newIt = makeFreshDuplicate(_selIt);
+              maybeDisguiseGeneratedItem(_newIt, sr.current.dungeon, _p_id);
               delete _newIt._encyclopediaTracked;
               if (identifyMode.blessed) {
                 if (_newIt.type === "pot") {
@@ -579,6 +581,10 @@ export function useKeyHandler({
                   ? `${_knownName}の正体が判明した！`
                   : ((_isBcOnly || _wasAlreadyNamed) ? `${_selIt.name}の祝呪が判明した！` : `${_selIt.name}と判明した！`);
               }
+            } else if (_selIt._hitokuibako) {
+              _selIt._hitokuibako.identified = false;
+              _selIt.fullIdent = false; _selIt.bcKnown = false;
+              _msgResult = `${_selIt._hitokuibako.name || "ひとくいばこ"}の識別が失われた...`;
             } else {
               if (_selKey) sr.current.ident.delete(_selKey);
               _selIt.fullIdent = false; _selIt.bcKnown = false;

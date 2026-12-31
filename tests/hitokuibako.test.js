@@ -12,6 +12,8 @@ import {
   makePot,
   makeStone,
   maybeDisguiseAsHitokuibako,
+  maybeDisguiseGeneratedItem,
+  placeItemAt,
   revealHitokuibakoItem,
   scatterPotContents,
   throwItemAlongLine,
@@ -19,6 +21,8 @@ import {
 import { itemDisplayName } from "../render.js";
 import { isScrollTargetCandidate } from "../scrollTargetRules.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
+import { takeDueActions } from "../actionClock.js";
+import { T } from "../utils.js";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -41,12 +45,14 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
 
   it("上級11F以降・伝説6F以降の通常アイテムに4%で擬態でき、初心者・中級や白紙・金貨には化けない", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
-    const potion = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-1" };
-    expect(maybeDisguiseAsHitokuibako(potion, 10, "beginner", 0.04)).toBe(false);
-    expect(maybeDisguiseAsHitokuibako(potion, 10, "intermediate", 0.04)).toBe(false);
-    expect(maybeDisguiseAsHitokuibako(potion, 9, "advanced", 0.04)).toBe(false);
-    expect(maybeDisguiseAsHitokuibako(potion, 4, "legend", 0.04)).toBe(false);
+    const fresh = (id) => ({ ...ITEMS.find((i) => i.effect === "heal"), id });
+    expect(maybeDisguiseAsHitokuibako(fresh("p-b"), 10, "beginner", 0.04)).toBe(false);
+    expect(maybeDisguiseAsHitokuibako(fresh("p-i"), 10, "intermediate", 0.04)).toBe(false);
+    expect(maybeDisguiseAsHitokuibako(fresh("p-a9"), 9, "advanced", 0.04)).toBe(false);
+    expect(maybeDisguiseAsHitokuibako(fresh("p-l4"), 4, "legend", 0.04)).toBe(false);
+    const potion = fresh("p-1");
     expect(maybeDisguiseAsHitokuibako(potion, 10, "advanced", 0.04)).toBe(true);
+    expect(maybeDisguiseAsHitokuibako(potion, 10, "advanced", 0.04)).toBe(false);
     expect(potion._hitokuibako).toEqual({
       baseKind: "hitokuibako",
       monLevel: 1,
@@ -180,5 +186,52 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     scatterPotContents(pot, dg, 6, 5, p, ml, () => {});
     expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
     expect(dg.items).not.toContain(inside);
+  });
+
+  it("出現ターンは行動せず、次ターンから動ける", () => {
+    const p = makePlayer({ x: 5, y: 5, actionTime: 24 });
+    const dg = makeEmptyDg();
+    const item = { ...ITEMS.find((i) => i.effect === "heal"), id: "spawn-turn" };
+    item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+    p.inventory.push(item);
+    const mon = revealHitokuibakoItem(dg, item, p, [], { beforeName: "青い薬" });
+    expect(mon.actionTime).toBe(36);
+    expect(takeDueActions(mon, 36, 1)).toBe(0);
+    expect(takeDueActions(mon, 48, 1)).toBe(1);
+  });
+
+  it("出現場所が埋まっていると正体が判明してアイテム欄に残る", () => {
+    const p = makePlayer({ x: 10, y: 10, actionTime: 0 });
+    const dg = makeEmptyDg();
+    for (let y = 6; y <= 14; y++) for (let x = 6; x <= 14; x++) dg.map[y][x] = T.WALL;
+    dg.map[10][10] = T.FLOOR;
+    const item = { ...ITEMS.find((i) => i.effect === "heal"), id: "no-cell", shopPrice: 200, _shopId: "s1", _shopCharge: 200 };
+    item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+    p.inventory.push(item);
+    const ml = [];
+    const mon = revealHitokuibakoItem(dg, item, p, ml, { beforeName: "青い薬" });
+    expect(mon).toBeNull();
+    expect(p.inventory).toContain(item);
+    expect(item._hitokuibako.identified).toBe(true);
+    expect(dg.monsters).toHaveLength(0);
+    expect(ml.join("")).toContain("出現場所がなかった");
+  });
+
+  it("後から生まれたアイテムにも擬態が付き、再抽選はしない", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const p = makePlayer({ x: 5, y: 5, depth: 11 });
+    const dg = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    const drop = { ...ITEMS.find((i) => i.effect === "heal"), id: "enemy-drop" };
+    placeItemAt(dg, 6, 5, drop, [], new Set(), 0, p);
+    expect(drop._hitokuibako).toBeDefined();
+    expect(dg.items).toContain(drop);
+
+    const wished = { ...ITEMS.find((i) => i.effect === "heal"), id: "wished" };
+    expect(maybeDisguiseGeneratedItem(wished, dg, p)).toBe(true);
+    expect(wished._hitokuibako).toBeDefined();
+
+    const safe = { ...ITEMS.find((i) => i.effect === "heal"), id: "rolled-safe", _hitokuRolled: true };
+    expect(maybeDisguiseGeneratedItem(safe, dg, p)).toBe(false);
+    expect(safe._hitokuibako).toBeUndefined();
   });
 });
