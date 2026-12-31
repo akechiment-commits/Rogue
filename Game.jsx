@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, isUnverifiedHitokuItem,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -1461,7 +1461,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         }
       } else if (it.type === "goal") {
         clearDimensionalVaultItemCounter(it);
-        delete it.wallEmbedded;
+        uncoverWallEmbeddedItem(it, dg, p);
         p.inventory.push(it);
         showFirstEncounterTip("goal_item");
         purgeFlockBosses(sr.current);
@@ -1474,7 +1474,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       } else if (p.inventory.length < (p.maxInventory || 30)) {
         if (sr.current.allBcKnown) { it.fullIdent = true; it.bcKnown = true; }
         clearDimensionalVaultItemCounter(it);
-        delete it.wallEmbedded;
+        uncoverWallEmbeddedItem(it, dg, p);
         p.inventory.push(it);
         maybeTipForItem(it);
         {
@@ -3909,7 +3909,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               if (sr.current.allBcKnown) { _grIt.fullIdent = true; _grIt.bcKnown = true; }
               clearDimensionalVaultItemCounter(_grIt);
               trackItem(_grIt);
-              delete _grIt.wallEmbedded;
+              uncoverWallEmbeddedItem(_grIt, dg, p);
               p.inventory.push(_grIt);
               if (_grIt.type === "goal") {
                 showFirstEncounterTip("goal_item");
@@ -6573,7 +6573,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     _dg.items = _dg.items.filter(i => i !== item);
     clearDimensionalVaultItemCounter(item);
     trackItem(item);
-    delete item.wallEmbedded;
+    uncoverWallEmbeddedItem(item, _dg, _p);
     if (item.type === "gold" && !item.name?.includes("枚")) {
       item.name = `${item.value}枚の金貨`;
     }
@@ -6750,7 +6750,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     const cancelShopCharge = _chargeShopFloorItem(item, _p, _dg, s);
     const wasWallEmbedded = !!item.wallEmbedded;
     const { vaultTurnsLeft, dimensionalVaultId } = item;
-    delete item.wallEmbedded;
+    uncoverWallEmbeddedItem(item, _dg, _p);
     _dg.items = _dg.items.filter(i => i !== item);
     clearDimensionalVaultItemCounter(item);
     const _idx = _p.inventory.length;
@@ -6811,7 +6811,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     _dg.items = _dg.items.filter(i => i !== item);
     clearDimensionalVaultItemCounter(item);
     const _idx = _p.inventory.length;
-    delete item.wallEmbedded;
+    uncoverWallEmbeddedItem(item, _dg, _p);
     trackItem(item);
     _p.inventory.push(item);
     floorWandRef.current = item;
@@ -6828,7 +6828,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     _dg.items = _dg.items.filter(i => i !== item);
     clearDimensionalVaultItemCounter(item);
     const _idx = _p.inventory.length;
-    delete item.wallEmbedded;
+    uncoverWallEmbeddedItem(item, _dg, _p);
     trackItem(item);
     _p.inventory.push(item);
     floorPenDropRef.current = item;
@@ -6949,7 +6949,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     }
     _dg.items = _dg.items.filter(entry => entry !== item);
     clearDimensionalVaultItemCounter(item);
-    delete item.wallEmbedded;
+    uncoverWallEmbeddedItem(item, _dg, _p);
     if (item.type !== "gold") trackItem(item);
     const itemIdx = _p.inventory.length;
     _p.inventory.push(item);

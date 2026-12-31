@@ -35,6 +35,8 @@ import {
   convertGreedBoxItem,
   makeScrollTransformedItem,
   revealHitokuibakoSynthesisMaterials,
+  uncoverWallEmbeddedItem,
+  makeGoldNugget,
 } from "../items.js";
 import { applyWandEffect } from "../wands.js";
 import { itemDisplayName } from "../render.js";
@@ -566,4 +568,73 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
       expect(dg.monsters).toHaveLength(0);
     }
   });
+
+  it("金塊・偽物の金塊と壁埋蔵品にも擬態が混ざる", () => {
+    const p = makePlayer({ x: 5, y: 5, depth: 11 });
+
+    // 金塊・偽物の金塊は未鑑定（黄文字）の間は化け、鑑定済みには化けない
+    expect(canDisguiseAsHitokuibako(makeGoldNugget(false))).toBe(true);
+    expect(canDisguiseAsHitokuibako(makeGoldNugget(true))).toBe(true);
+    expect(canDisguiseAsHitokuibako({ ...makeGoldNugget(false), fullIdent: true, bcKnown: true })).toBe(false);
+
+    // 壁破壊ドロップの金塊・偽物の金塊に擬態が付く
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const dg1 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    Math.random.mockReturnValueOnce(0).mockReturnValueOnce(0);
+    wallBreakDrop(dg1, 6, 5);
+    expect(dg1.items[0].type).toBe("gold_nugget");
+    expect(dg1.items[0].isFake).toBeFalsy();
+    expect(dg1.items[0]._hitokuibako).toBeDefined();
+    const dg2 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    Math.random.mockReturnValueOnce(0.007).mockReturnValueOnce(0);
+    wallBreakDrop(dg2, 6, 5);
+    expect(dg2.items[0].type).toBe("gold_nugget");
+    expect(dg2.items[0].isFake).toBe(true);
+    expect(dg2.items[0]._hitokuibako).toBeDefined();
+
+    // 壁埋蔵品は壁の中では抽選を消費せず、掘り出した時点で判定される
+    const dg3 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    const buried = { ...ITEMS.find((i) => i.effect === "heal"), id: "buried-1", x: 6, y: 5, wallEmbedded: true };
+    expect(maybeDisguiseGeneratedItem(buried, dg3, p)).toBe(false);
+    expect(buried._hitokuRolled).toBeUndefined();
+    expect(buried._hitokuibako).toBeUndefined();
+    uncoverWallEmbeddedItem(buried, dg3, p);
+    expect(buried.wallEmbedded).toBeUndefined();
+    expect(buried.discovered).toBe(true);
+    expect(buried._hitokuibako).toBeDefined();
+    // 掘り出し直しで再抽選はしない
+    const rolled = buried._hitokuibako;
+    uncoverWallEmbeddedItem(buried, dg3, p);
+    expect(buried._hitokuibako).toBe(rolled);
+
+    // 壁埋蔵の金貨は対象外のまま
+    const buriedGold = { name: "金貨", type: "gold", value: 200, id: "buried-gold", x: 6, y: 5, wallEmbedded: true };
+    uncoverWallEmbeddedItem(buriedGold, dg3, p);
+    expect(buriedGold.wallEmbedded).toBeUndefined();
+    expect(buriedGold._hitokuibako).toBeUndefined();
+
+    // 金塊に化けたひとくいばこを泉に入れると、願いではなく出現する
+    const dg4 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    const spr = { id: "spr-nugget", x: 6, y: 5, contents: [], capacity: 3 };
+    dg4.springs = [spr];
+    const nugget = makeGoldNugget(false);
+    nugget._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+    const springRes = soakItemIntoSpring(spr, nugget, [], dg4, null, p, { allowWish: true, rngFn: () => 0 });
+    expect(springRes.wish).toBe(false);
+    expect(springRes.hitokuibako).toBe(true);
+    expect(dg4.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    expect(spr.contents).not.toContain(nugget);
+
+    // 金塊に化けたひとくいばこを敵に投げ当てると出現する
+    Math.random.mockReturnValue(0.99);
+    const targetMon = { id: "m-nugget", name: "スライム", hp: 30, maxHp: 30, def: 2, x: 8, y: 5 };
+    const dg5 = makeEmptyDg({ monsters: [targetMon] });
+    const thrown = makeGoldNugget(false);
+    thrown._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+    const hitRes = throwItemAlongLine(p, dg5, thrown, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+    expect(hitRes.consumed).toBe(true);
+    expect(targetMon.hp).toBe(30);
+    expect(dg5.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+  });
 });
+

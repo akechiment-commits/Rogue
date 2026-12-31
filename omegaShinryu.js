@@ -13,7 +13,7 @@ import {
   killMonster, pushEntity, removeTraps,
   blankScrollOrSpellbook, crumbleFloorYabaiFood, reduceWaterDamage, waterResistDamageLabel,
   reduceLightningDamage, hasLightningResist, lightningResistDamageLabel,
-  applyLightningToInventory, wallBreakDrop, revealHitokuibakoOnItemChange, isItemProtected,
+  applyLightningToInventory, wallBreakDrop, revealHitokuibakoOnItemChange, isItemProtected, uncoverWallEmbeddedItem,
 } from "./items.js";
 import { monElementDamageMultiplier, monHasElementWeakness, monScaleOutgoingDamage } from "./monTraits.js";
 import { blockLargeMonsterStatus, startLargeMonsterStatusCooldown } from "./largeMonsterStatus.js";
@@ -246,8 +246,7 @@ function destroyWaveWalls(dungeon, attack, messages) {
         cell.y <= 0 || cell.y >= MH - 1) continue;
     const embeddedItem = dungeon.items?.find(item => item.x === cell.x && item.y === cell.y && item.wallEmbedded);
     if (embeddedItem) {
-      delete embeddedItem.wallEmbedded;
-      embeddedItem.discovered = true;
+      uncoverWallEmbeddedItem(embeddedItem, dungeon);
     }
     dungeon.map[cell.y][cell.x] = T.FLOOR;
     if (dungeon.explored?.[cell.y]?.[cell.x] !== undefined) dungeon.explored[cell.y][cell.x] = true;

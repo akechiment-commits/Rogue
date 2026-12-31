@@ -15,7 +15,7 @@ import {
   fireResistDamageLabel, iceResistDamageLabel, lightningResistDamageLabel,
   pickLootFromPool, makeChangeBoxItem, makeIceChunk, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, getFixtureItemDeps,
   setWandBreakEffectHandler, addPitfallBagEntry, reducePotCapacity, releaseConfinedMonstersFromPot, isItemProtected,
-  revealAllFloorTraps, maybeDisguiseGeneratedItem,
+  revealAllFloorTraps, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem,
   revealHitokuibakoOnItemChange, identifyHitokuibakoItem, markHitokuibakoSafe,
 } from "./items.js";
 import { fireTrapPlayer } from './traps.js';
@@ -2569,7 +2569,7 @@ export function fireWandBolt(p, dg, eff, dx, dy, ml, luFn, bbFn, blMult = 1, nam
         while (dug < _digMax && cx > 0 && cx < MW - 1 && cy > 0 && cy < MH - 1 && (dg.map[cy][cx] === T.WALL || dg.map[cy][cx] === T.BWALL)) {
           /* 壁埋めアイテムを解放 */
           const _wi = dg.items.find(i => i.x === cx && i.y === cy && i.wallEmbedded);
-          if (_wi) { delete _wi.wallEmbedded; _wi.discovered = true; }
+          if (_wi) uncoverWallEmbeddedItem(_wi, dg);
           dg.map[cy][cx] = T.FLOOR;
           wallBreakDrop(dg, cx, cy);
           dug++; cx += _fdx; cy += _fdy;
@@ -3229,7 +3229,7 @@ export function breakWandAoE(p, dg, eff, ml, luFn, blMult = 1, center = null, sa
       const wx = cx + adx, wy = cy + ady;
       if (wx > 0 && wx < MW - 1 && wy > 0 && wy < MH - 1 && (dg.map[wy][wx] === T.WALL || dg.map[wy][wx] === T.BWALL)) {
         const _wi2 = dg.items.find(i => i.x === wx && i.y === wy && i.wallEmbedded);
-        if (_wi2) { delete _wi2.wallEmbedded; _wi2.discovered = true; }
+        if (_wi2) uncoverWallEmbeddedItem(_wi2, dg);
         dg.map[wy][wx] = T.FLOOR;
       }
     }

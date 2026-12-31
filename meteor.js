@@ -1,6 +1,6 @@
 import { uid, consumeBarrier, playerHpEffectLabel, withEnemyDamageContext, calcAtkDefDmg, calcPlayerDefense, T } from './utils.js';
 import { monsterAreaTargets, monsterOccupiesCell } from './monsterGeometry.js';
-import { killMonster, multiplyCursedMagicDamage, inMagicSealRoom, withParalysisHit, wallBreakDrop, removeTraps } from './items.js';
+import { killMonster, multiplyCursedMagicDamage, inMagicSealRoom, withParalysisHit, wallBreakDrop, removeTraps, uncoverWallEmbeddedItem } from './items.js';
 import { monEffectiveAttack, monEffectiveMagicImmune, monScaleOutgoingDamage } from './monTraits.js';
 import { beginNpcRetaliation } from './npcRetaliation.js';
 import { resolveParalysisHit } from './statusDuration.js';
@@ -37,8 +37,7 @@ function destroyMeteorTerrain(dungeon, meteor, messages) {
       if (row[x] === T.WALL || row[x] === T.BWALL) {
         const embeddedItem = dungeon.items?.find(item => item.x === x && item.y === y && item.wallEmbedded);
         if (embeddedItem) {
-          delete embeddedItem.wallEmbedded;
-          embeddedItem.discovered = true;
+          uncoverWallEmbeddedItem(embeddedItem, dungeon);
         }
         row[x] = T.FLOOR;
         if (dungeon.explored?.[y]?.[x] !== undefined) dungeon.explored[y][x] = true;

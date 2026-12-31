@@ -4,7 +4,7 @@ const effects = vi.hoisted(() => []);
 vi.mock("react", () => ({ useCallback: fn => fn, useRef: current => ({ current }), useEffect: fn => effects.push(fn) }));
 import { useItemActions } from "../useItemActions.js";
 import { useKeyHandler } from "../useKeyHandler.js";
-import { applyShopUnpaidCharge, checkShopTheft, shopPriceNote } from "../items.js";
+import { applyShopUnpaidCharge, checkShopTheft, shopPriceNote, uncoverWallEmbeddedItem } from "../items.js";
 import { itemDisplayName } from "../render.js";
 import { hasForcedTurn } from "../turnUpkeep.js";
 import { getShops, clearDimensionalVaultItemCounter, MH, MW } from "../utils.js";
@@ -51,7 +51,7 @@ function floorActionFixture({ debt = 0, precharged = false, bargain = false, eff
   const start = source.indexOf("  const _chargeShopFloorItem =");
   const end = source.indexOf("  const _doFloorPen =", start);
   const deps = { sr, ...setters, hasForcedTurn, getShops, applyShopUnpaidCharge, shopPriceNote, itemDisplayName,
-    clearDimensionalVaultItemCounter, trackItem: noop, identifyCancelRef, modalTypeRef, throwModeRef, floorThrowReturnRef,
+    clearDimensionalVaultItemCounter, trackItem: noop, uncoverWallEmbeddedItem, identifyCancelRef, modalTypeRef, throwModeRef, floorThrowReturnRef,
     floorWandRef: { current: null }, doWaveWand: actions.doWaveWand };
   const floorActions = new Function(...Object.keys(deps), `${source.slice(start, end)}; return {
     floorItemAction: _doFloorItemAction, floorWaveWand: _doFloorWaveWand,

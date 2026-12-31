@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hasForcedTurn } from "../turnUpkeep.js";
-import { canAcceptPotItem, isPotStorableItem } from "../items.js";
+import { canAcceptPotItem, isPotStorableItem, uncoverWallEmbeddedItem } from "../items.js";
 import { MONS, makeMonsterFromBase, monsterAI, revealItemMimicAt } from "../monsters.js";
 import { clearDimensionalVaultItemCounter, ensureItemMimicFloorItems } from "../utils.js";
 import { floorEntryRole } from "../floorInventory.js";
@@ -31,7 +31,7 @@ function setup(effect, floorPot) {
     expect(player.hp).toBe(hpAfterReveal);
   });
   const deps = { sr, ...setters, doPutItem, endTurn, hasForcedTurn, canAcceptPotItem, isPotStorableItem,
-    floorEntryRole, revealItemMimicAt, clearDimensionalVaultItemCounter, trackItem, lu: vi.fn() };
+    floorEntryRole, revealItemMimicAt, clearDimensionalVaultItemCounter, trackItem, uncoverWallEmbeddedItem, lu: vi.fn() };
   const source = fs.readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
   const start = source.indexOf("  const _doPutFloorItem = (item, target) => {");
   const end = source.indexOf("  /* 保存の壺から直接アイテムを操作する際の一時退避・復元管理", start);

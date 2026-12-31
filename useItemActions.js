@@ -27,7 +27,7 @@ import {
   applyPlayerSeal, curePlayerSealWithCursedPotion, cureBlessedHealAilments,
   applyShopUnpaidCharge, shopPriceNote, hasLightningResist, reduceLightningDamage, lightningResistDamageLabel,
   revealAllFloorTraps,
-  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem,
 } from "./items.js";
 import { applyWandEffect, breakWandAoE, fireWandBolt, triggerWandBreakEffect, takeRandomSageInventoryItems } from "./wands.js";
 import { _itemPickupSuffix, itemDisplayName } from "./render.js";
@@ -1879,7 +1879,7 @@ export function useItemActions({
               _goldTotal += gi.value;
             } else if (!gi.itemMimicId && p.inventory.length < (p.maxInventory || 30)) {
               dg.items = dg.items.filter(item => item !== gi);
-              delete gi.wallEmbedded;
+              uncoverWallEmbeddedItem(gi, dg, p);
               trackItem(gi);
               p.inventory.push(gi);
               _picked++;
@@ -3009,7 +3009,7 @@ export function useItemActions({
     dg.items = dg.items.filter(item => item !== floorIt);
     clearDimensionalVaultItemCounter(floorIt);
     trackItem(floorIt);
-    delete floorIt.wallEmbedded;
+    uncoverWallEmbeddedItem(floorIt, dg, p);
     if (floorIt.type === "gold" && !floorIt.name?.includes("枚")) {
       floorIt.name = `${floorIt.value}枚の金貨`;
     }

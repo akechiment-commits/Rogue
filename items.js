@@ -2874,7 +2874,7 @@ function _doExplosionInner(cx, cy, dg, p, ml, nameFn = null, srcLabel = "爆発"
       if ((dg.map[ay][ax] === T.BWALL || dg.map[ay][ax] === T.WALL) &&
           ax > 0 && ax < MW - 1 && ay > 0 && ay < MH - 1) {
         const _wi = dg.items.find(i => i.x === ax && i.y === ay && i.wallEmbedded);
-        if (_wi) { delete _wi.wallEmbedded; _wi.discovered = true; }
+        if (_wi) uncoverWallEmbeddedItem(_wi, dg);
         dg.map[ay][ax] = T.FLOOR;
         if (dg.explored?.[ay]?.[ax] !== undefined) dg.explored[ay][ax] = true;
         if (dg.visible?.[ay]?.[ax] !== undefined) dg.visible[ay][ax] = true;
@@ -3098,7 +3098,7 @@ function _doGunpowderExplosionInner(cx, cy, dg, p, ml, luFn, srcLabel = "火薬�
         if ((dg.map[ay][ax] === T.BWALL || dg.map[ay][ax] === T.WALL) &&
             ax > 0 && ax < MW - 1 && ay > 0 && ay < MH - 1) {
           const _wi = dg.items.find(i => i.x === ax && i.y === ay && i.wallEmbedded);
-          if (_wi) { delete _wi.wallEmbedded; _wi.discovered = true; }
+          if (_wi) uncoverWallEmbeddedItem(_wi, dg);
           dg.map[ay][ax] = T.FLOOR;
           if (dg.explored?.[ay]?.[ax] !== undefined) dg.explored[ay][ax] = true;
           if (dg.visible?.[ay]?.[ax] !== undefined) dg.visible[ay][ax] = true;
@@ -3320,7 +3320,7 @@ function _doTimeBombExplosionInner(cx, cy, dg, p, ml, luFn, nameFn = null, optio
       if ((dg.map[ay][ax] === T.BWALL || dg.map[ay][ax] === T.WALL) &&
           ax > 0 && ax < MW - 1 && ay > 0 && ay < MH - 1) {
         const _wi = dg.items.find(i => i.x === ax && i.y === ay && i.wallEmbedded);
-        if (_wi) { delete _wi.wallEmbedded; _wi.discovered = true; }
+        if (_wi) uncoverWallEmbeddedItem(_wi, dg);
         dg.map[ay][ax] = T.FLOOR;
         if (dg.explored?.[ay]?.[ax] !== undefined) dg.explored[ay][ax] = true;
         if (dg.visible?.[ay]?.[ax] !== undefined) dg.visible[ay][ax] = true;
@@ -8270,7 +8270,7 @@ function _triggerExplosionPentacle(mx, my, dg, p, ml, luFn) {
         /* 壁の破壊 */
         if ((dg.map[ay][ax] === T.BWALL || dg.map[ay][ax] === T.WALL) && ax > 0 && ax < MW-1 && ay > 0 && ay < MH-1) {
           const _wi = dg.items.find(i => i.x === ax && i.y === ay && i.wallEmbedded);
-          if (_wi) { delete _wi.wallEmbedded; _wi.discovered = true; }
+          if (_wi) uncoverWallEmbeddedItem(_wi, dg);
           dg.map[ay][ax] = T.FLOOR;
           if (dg.explored?.[ay]?.[ax] !== undefined) dg.explored[ay][ax] = true;
           if (dg.visible?.[ay]?.[ax] !== undefined) dg.visible[ay][ax] = true;
@@ -9524,7 +9524,7 @@ export function verifyHitokuibakoSafe(item) {
 
 export function canDisguiseAsHitokuibako(item) {
   if (!item) return false;
-  if (item.type === "goal" || item.type === "sign" || item.type === "gold" || item.type === "gold_nugget" || item.type === "charged_fuzzball") return false;
+  if (item.type === "goal" || item.type === "sign" || item.type === "gold" || item.type === "charged_fuzzball") return false;
   if (item.effect === "blank") return false;
   if (item.wallEmbedded || item.iceCream || item.itemMimicId || item._hitokuibako) return false;
   // 白文字保証: 完全判明品（fullIdent/bcKnown）と確認済み品には化けない。
@@ -9600,7 +9600,8 @@ function hitokuibakoLevelForFloor(def, floor, dungeonType = null) {
 }
 
 export function maybeDisguiseAsHitokuibako(item, depth, dungeonType = null, chance = 0.04) {
-  if (!item || item._hitokuRolled) return false;
+  /* 壁に埋まっている間は抽選を消費せず、掘り出した時点で判定する */
+  if (!item || item._hitokuRolled || item.wallEmbedded) return false;
   item._hitokuRolled = true;
   if (!canDisguiseAsHitokuibako(item)) return false;
   let catalog;
@@ -9625,6 +9626,22 @@ export function maybeDisguiseGeneratedItem(item, dg, p = null) {
   if (!item || item._hitokuRolled || !dg?.dungeonType) return false;
   const depth = Number.isFinite(dg.depth) ? dg.depth : (Number.isFinite(p?.depth) ? p.depth - 1 : 0);
   return maybeDisguiseAsHitokuibako(item, depth, dg.dungeonType, 0.04);
+}
+
+/**
+ * 壁埋蔵品を掘り出す。壁の中では擬態抽選をせず、掘り出した時点で
+ * 通常の黄色アイテムとして抽選する（金貨等の対象外はそのまま）。
+ */
+export function uncoverWallEmbeddedItem(item, dg, p = null) {
+  if (!item) return item;
+  const wasEmbedded = !!item.wallEmbedded;
+  delete item.wallEmbedded;
+  if (wasEmbedded) {
+    item.discovered = true;
+    markItemIdentifiedForDungeon(item, dg);
+    maybeDisguiseGeneratedItem(item, dg, p);
+  }
+  return item;
 }
 
 export function identifyHitokuibakoItem(item, beforeName = null) {
@@ -11796,7 +11813,7 @@ export function gatherFloorItems(dungeon, player, items, messages, { scatter = f
     // 安全な空き床への転送なので、落下による破壊・設備への投入は発生させない。
     item.x = spot.x;
     item.y = spot.y;
-    delete item.wallEmbedded;
+    uncoverWallEmbeddedItem(item, dungeon, player);
     markItemIdentifiedForDungeon(item, dungeon);
     if (item.itemMimicId) ensureItemMimicFloorItems(dungeon);
     if (nearby) gathered++;
@@ -12297,7 +12314,7 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
         while (_dug < 10 && _dx > 0 && _dx < MW - 1 && _dy > 0 && _dy < MH - 1 &&
                (dg.map[_dy][_dx] === T.WALL || dg.map[_dy][_dx] === T.BWALL)) {
           const _wi = dg.items.find((item) => item.x === _dx && item.y === _dy && item.wallEmbedded);
-          if (_wi) { delete _wi.wallEmbedded; _wi.discovered = true; }
+          if (_wi) uncoverWallEmbeddedItem(_wi, dg);
           dg.map[_dy][_dx] = T.FLOOR;
           wallBreakDrop(dg, _dx, _dy);
           _dug++;
