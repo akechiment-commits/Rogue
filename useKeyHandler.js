@@ -562,8 +562,7 @@ export function useKeyHandler({
               }
             } else {
               /* 同種の新品アイテムを生成（チャージ・中身・強化値は複製元と無関係） */
-              const _newIt = makeFreshDuplicate(_selIt);
-              maybeDisguiseGeneratedItem(_newIt, sr.current.dungeon, _p_id);
+              const _newIt = makeFreshDuplicate(_selIt); /* 複製コピーは必ず本物 */
               delete _newIt._encyclopediaTracked;
               if (identifyMode.blessed) {
                 if (_newIt.type === "pot") {

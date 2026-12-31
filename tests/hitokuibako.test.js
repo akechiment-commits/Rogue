@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { MONS, pickMonsterDef } from "../monsters.js";
 import {
   BLANK_SCROLL,
@@ -37,6 +38,8 @@ import {
   revealHitokuibakoSynthesisMaterials,
   uncoverWallEmbeddedItem,
   makeGoldNugget,
+  makeFreshDuplicate,
+  makeGachaPrize,
 } from "../items.js";
 import { applyWandEffect } from "../wands.js";
 import { itemDisplayName } from "../render.js";
@@ -373,6 +376,34 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(synth._hitokuibako).toBeUndefined();
     const synthArrow = markHitokuibakoSafe(makeArrow(3));
     expect(itemTextColor(synthArrow, new Set())).toBe("#ccc");
+  });
+  it("複製コピーと祭壇返礼は必ず本物で、冒険者・行商人・ガチャは化けるまま", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    // 複製の巻物: 元がひとくいばこでもコピーは本物、元はそのまま
+    const source = { ...ITEMS.find((i) => i.effect === "heal"), id: "dup-src" };
+    source._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+    const copy = makeFreshDuplicate(source);
+    expect(copy._hitokuibako).toBeUndefined();
+    expect(copy._hitokuRolled).toBe(true);
+    expect(copy._hitokuVerified).toBe(true);
+    expect(maybeDisguiseAsHitokuibako(copy, 44, "legend", 1)).toBe(false);
+    expect(source._hitokuibako).toBeDefined();
+    // 分裂の大箱と祭壇返礼は Game.jsx 内処理のため、配線をソースで固定する
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain("delete _clone._hitokuibako;");
+    expect(gameSrc).not.toContain("maybeDisguiseGeneratedItem(_clone");
+    expect(gameSrc).toContain("markHitokuibakoSafe(reward)");
+    expect(gameSrc).not.toContain("maybeDisguiseGeneratedItem(reward");
+    // 冒険者の贈り物・行商人の在庫・ガチャ景品は抽選対象のまま
+    const gift = { ...ITEMS.find((i) => i.effect === "heal"), id: "gift-1" };
+    expect(maybeDisguiseAsHitokuibako(gift, 44, "legend", 1)).toBe(true);
+    const stock = { ...ITEMS.find((i) => i.effect === "heal"), id: "stock-1" };
+    expect(maybeDisguiseAsHitokuibako(stock, 44, "legend", 1)).toBe(true);
+    for (let i = 0; i < 20; i++) {
+      const prize = makeGachaPrize("C", 20);
+      expect(prize._hitokuRolled).toBeUndefined();
+      expect(prize._hitokuVerified).toBeUndefined();
+    }
   });
   it("水・炎・雷でアイテムが変化する場合のみ出現し、変化しない場合は化けたまま残る", () => {
     const mimic = (item) => {

@@ -5219,7 +5219,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         } else {
           const _clone = { ...item, id: uid() };
           delete _clone._encyclopediaTracked;
-          if (!_clone._hitokuibako) { delete _clone._hitokuRolled; maybeDisguiseGeneratedItem(_clone, dg, sr.current?.player); }
+          /* 分裂で生まれたコピーは必ず本物。元がひとくいばこでもコピーは化けず、元はそのまま残る。 */
+          delete _clone._hitokuibako;
+          _clone._hitokuRolled = true;
+          _clone._hitokuVerified = true;
           if (_clone.abilities) _clone.abilities = [..._clone.abilities];
           if (_clone.contents) _clone.contents = [..._clone.contents];
           /* 中身や閉じ込めた敵入りの壺：クローンは空にする */
@@ -6395,7 +6398,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     if (reward?.type === "wand") reward.charges = rollGeneratedWandCharges(reward);
     if (reward?.type === "pen") reward.charges = penInitialCharges(reward);
     applyGeneratedRingPlus(reward);
-    if (reward) maybeDisguiseGeneratedItem(reward, s.dungeon, p);
+    if (reward) markHitokuibakoSafe(reward); /* 祭壇の返礼は必ず本物 */
     const ml = [`${itemDisplayName(food, s.fakeNames, s.ident, s.nicknames)}を祭壇に捧げた。（${altar.offerCount}回目）`];
     if (reward) {
       if (p.inventory.length < (p.maxInventory || 30)) {
