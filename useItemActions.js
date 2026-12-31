@@ -3798,14 +3798,13 @@ export function useItemActions({
       p.inventory.splice(itemIdx, 1);
       if (!activePutMode.floorPot && itemIdx < activePutMode.potIdx) activePutMode.potIdx--;
       const ml = installPlayerHpMessageHook([], p);
-      /* 加熱・回復・クライン・願いの壺で消滅・変化する品がひとくいばこなら、
-         変化の代わりに出現し、壺の容量も効果も発生しない。
-         出現場所がなければ判明したまま壺に収まる。 */
-      const _wouldChangeInPot = ["heal_pot", "klein", "wish_pot"].includes(pot.potEffect)
-        || (pot.potEffect === "boil" && (
-          ["potion", "scroll", "spellbook"].includes(it.type)
-          || (it.type === "food" && !(it.yabai && it.protected))
-        ));
+      /* 回復・クライン・願いの壺など入れると物が消える壺では、ひとくいばこでも
+         正体を現さずそのまま効果を発揮して消滅する。
+         加熱の壺で薬・巻物・魔法書・食料が変化／焼失する場合のみ出現する。 */
+      const _wouldChangeInPot = pot.potEffect === "boil" && (
+        ["potion", "scroll", "spellbook"].includes(it.type)
+        || (it.type === "food" && !(it.yabai && it.protected))
+      );
       let _hitokuHandled = false;
       if (it._hitokuibako && _wouldChangeInPot) {
         const _res = revealHitokuibakoOnItemChange(dg, it, p, ml, { nameFn: dnameRef });

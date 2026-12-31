@@ -213,18 +213,74 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(dg2.items).toContain(missedItem);
   });
 
-  it("保存の壺に入った状態で壺が割れると中から飛び出す", () => {
-    const p = makePlayer({ x: 5, y: 5 });
-    const dg = makeEmptyDg();
-    const pot = { ...POTS.find((x) => x.potEffect === "preservation"), id: "pot-1", capacity: 3, contents: [], confinedMonsters: [] };
-    const inside = { ...ITEMS.find((i) => i.effect === "heal"), id: "in-pot" };
-    inside._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
-    pot.contents = [inside];
+  it("壺が割れても中のひとくいばこは化けたまま床に落ち、壺自体がひとくいばこなら出現する", () => {
+    const makeMimicItem = (id) => {
+      const it = { ...ITEMS.find((i) => i.effect === "heal"), id };
+      it._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      return it;
+    };
 
-    const ml = [];
-    scatterPotContents(pot, dg, 6, 5, p, ml, () => {});
-    expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
-    expect(dg.items).not.toContain(inside);
+    // 保存・強欲・油系の壺が割れても中のひとくいばこは出現せず、化けたまま床に落ちる
+    for (const potEffect of ["preservation", "greed", "olive"]) {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const basePot = POTS.find((x) => x.potEffect === potEffect) || POTS.find((x) => x.potEffect === "none");
+      const pot = { ...basePot, id: `pot-${potEffect}`, capacity: 3, contents: [], confinedMonsters: [] };
+      const inside = makeMimicItem(`in-${potEffect}`);
+      pot.contents = [inside];
+
+      scatterPotContents(pot, dg, 6, 5, p, [], () => {});
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+      expect(dg.items).toContain(inside);
+      expect(inside._hitokuibako).toBeDefined();
+      expect(inside._hitokuibako.identified).toBe(false);
+    }
+
+    // 爆発で床の壺が割れても中のひとくいばこは出現せず、化けたまま床に落ちる
+    {
+      const p = makePlayer({ x: 2, y: 2 });
+      const dg = makeEmptyDg();
+      const basePot = POTS.find((x) => x.potEffect === "none");
+      const inside = makeMimicItem("in-explode");
+      const pot = { ...basePot, id: "pot-explode", x: 6, y: 5, capacity: 3, contents: [inside], confinedMonsters: [] };
+      dg.items.push(pot);
+
+      doExplosion(6, 5, dg, p, [], () => {});
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+      expect(dg.items).toContain(inside);
+      expect(inside._hitokuibako).toBeDefined();
+    }
+
+    // 回復の壺・火薬壺が割れた場合も中身からひとくいばこは出現しない
+    for (const potEffect of ["heal_pot", "gunpowder"]) {
+      const p = makePlayer({ x: 2, y: 2 });
+      const dg = makeEmptyDg();
+      const basePot = POTS.find((x) => x.potEffect === potEffect);
+      const pot = { ...basePot, id: `pot-${potEffect}`, capacity: 3, contents: [makeMimicItem(`in-${potEffect}`)], confinedMonsters: [] };
+
+      scatterPotContents(pot, dg, 6, 5, p, [], () => {});
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+    }
+
+    // 壺自体がひとくいばこの場合、割ると出現し、中身（別のひとくいばこ）は化けたまま床に落ちる
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const basePot = POTS.find((x) => x.potEffect === "none");
+      const inside = makeMimicItem("in-mimic-pot");
+      const mimicPot = { ...basePot, id: "pot-self-mimic", capacity: 3, contents: [inside], confinedMonsters: [] };
+      mimicPot._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+
+      scatterPotContents(mimicPot, dg, 6, 5, p, [], () => {});
+      expect(dg.monsters.filter((m) => m.baseKind === "hitokuibako")).toHaveLength(1);
+      expect(dg.items).toContain(inside);
+      expect(inside._hitokuibako).toBeDefined();
+    }
+
+    // 回復・クライン・願いの壺への投入では出現させず、そのまま消費して効果を発揮する（加熱の壺は従来どおりチェック）
+    const useItemSrc = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    expect(useItemSrc).not.toContain('["heal_pot", "klein", "wish_pot"].includes(pot.potEffect)');
+    expect(useItemSrc).toContain('const _wouldChangeInPot = pot.potEffect === "boil" && (');
   });
 
   it("出現ターンは行動せず、次ターンから動ける", () => {

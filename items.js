@@ -2237,8 +2237,7 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
     if (pot.confinedMonsters?.length) releaseConfinedMonstersFromPot(pot, dg, px, py, p, ml);
     const ft = new Set();
     for (const item of (pot.contents || [])) {
-      if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py })) placeItemAt(dg, px, py, item, ml, ft, 0, p); }
-      else placeItemAt(dg, px, py, item, ml, ft, 0, p);
+      placeItemAt(dg, px, py, item, ml, ft, 0, p);
     }
     if (_remaining > 0) {
       ml.push(`${_remaining}個のランダムなアイテムが飛び出した！`);
@@ -2268,9 +2267,6 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
   if (pot.confinedMonsters?.length) releaseConfinedMonstersFromPot(pot, dg, px, py, p, ml);
   /* 回復の壺：命中した対象を回復（アンデッドはダメージ） */
   if (pot.potEffect === "heal_pot") {
-    for (const item of [...(pot.contents || [])]) {
-      revealHitokuibakoOnItemChange(dg, item, p, ml, { x: px, y: py, container: pot, nameFn });
-    }
     const _hpAmt = Math.max(0, (pot.capacity ?? 3) - occupied) * 100;
     ml.push(`${_pn}が割れた！`);
     if (_hpAmt > 0) {
@@ -2306,9 +2302,6 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
   }
   /* 火薬壺は割れると爆発（中身も消える） */
   if (pot.potEffect === "gunpowder") {
-    for (const item of [...(pot.contents || [])]) {
-      revealHitokuibakoOnItemChange(dg, item, p, ml, { x: px, y: py, container: pot, nameFn });
-    }
     doGunpowderExplosion(px, py, dg, p, ml, luFn, _pn, context.killerMon || null, context);
     return;
   }
@@ -2362,8 +2355,7 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
     if (pot.contents?.length > 0) {
       const ft = new Set();
       for (const item of pot.contents) {
-        if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py })) placeItemAt(dg, px, py, item, ml, ft, 0, p); }
-        else placeItemAt(dg, px, py, item, ml, ft, 0, p);
+        placeItemAt(dg, px, py, item, ml, ft, 0, p);
       }
     }
     return;
@@ -2375,8 +2367,7 @@ export function scatterPotContents(pot, dg, px, py, p, ml, luFn, nameFn = null, 
   ml.push(`${_pn}が割れて中身が飛び出した！`);
   const ft = new Set();
   for (const item of pot.contents) {
-    if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x: px, y: py })) placeItemAt(dg, px, py, item, ml, ft, 0, p); }
-    else placeItemAt(dg, px, py, item, ml, ft, 0, p);
+    placeItemAt(dg, px, py, item, ml, ft, 0, p);
   }
 }
 
@@ -2656,8 +2647,7 @@ function _explosionBreakPot(pot, x, y, dg, p, ml, luFn, nameFn, blasted) {
     ml.push(`壺「${name}」が爆発で割れ、中身が飛び出した！`);
     const ft = new Set();
     for (const item of contents) {
-      if (item?._hitokuibako) { if (!revealHitokuibakoItem(dg, item, p, ml, { x, y })) placeItemAt(dg, x, y, item, ml, ft, 0, p); }
-      else placeItemAt(dg, x, y, item, ml, ft, 0, p);
+      placeItemAt(dg, x, y, item, ml, ft, 0, p);
     }
   } else {
     ml.push(`壺「${name}」が爆発で割れた！`);
@@ -9813,19 +9803,13 @@ export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
   const label = opts.beforeName ? `${opts.beforeName}は${mon.name}だった！` : `${mon.name}が正体を現した！`;
   ml?.push(label);
   drownMonsterIfNeeded(mon, dg, p, ml, opts.luFn || null);
-  /* 壺に化けていた場合は中身が散らばる（中身のひとくいばこも出現する） */
+  /* 壺に化けていた場合は中身が散らばる（中身のひとくいばこは化けたまま床へ落ちる） */
   if (item.type === "pot" && item.contents?.length) {
     const _contents = [...item.contents];
     item.contents = [];
     const _ft = new Set();
     for (const _ci of _contents) {
-      if (_ci?._hitokuibako) {
-        if (!revealHitokuibakoItem(dg, _ci, p, ml, { x: cell.x, y: cell.y })) {
-          placeItemAt(dg, cell.x, cell.y, _ci, ml, _ft, 0, p);
-        }
-      } else {
-        placeItemAt(dg, cell.x, cell.y, _ci, ml, _ft, 0, p);
-      }
+      placeItemAt(dg, cell.x, cell.y, _ci, ml, _ft, 0, p);
     }
   }
   return mon;
