@@ -9253,7 +9253,47 @@ export function canDisguiseAsHitokuibako(item) {
   if (item.type === "goal" || item.type === "sign" || item.type === "gold" || item.type === "gold_nugget" || item.type === "charged_fuzzball") return false;
   if (item.effect === "blank") return false;
   if (item.wallEmbedded || item.iceCream || item.itemMimicId || item._hitokuibako) return false;
+  // 白文字保証: 完全判明品（fullIdent/bcKnown）と、種別未識別も祝呪不明もない
+  // 常時白文字の品（矢・石・氷塊・空き瓶・魔法の筆・宝石等）には化けない。
+  if (item.fullIdent || item.bcKnown) return false;
+  if (!getIdentKey(item) && !isBcInstanceType(item)) return false;
   return true;
+}
+
+/**
+ * 所持品リストのアイテム名の文字色（白文字保証の判定基準）。
+ * 未識別=黄、種別判明で祝呪不明=緑、祝福判明=金、呪い判明=紫、完全判明=白。
+ * 未判明のひとくいばこは、白文字になる状態でも黄で表示し、白文字にはしない。
+ */
+export function itemTextColor(item, ident = null) {
+  if (!item) return "#ccc";
+  if (item.shopPrice) return "#ff8844";
+  const key = getIdentKey(item);
+  const unidentified = item.type === "gold_nugget"
+    ? !item.fullIdent && !item.bcKnown
+    : !!(key && ident && !ident.has(key));
+  if (unidentified) return "#ff8";
+  const bcUnknown = isBcInstanceType(item)
+    ? !item.fullIdent && !item.bcKnown
+    : !!(key && ident?.has(key) && !item.fullIdent && !item.bcKnown);
+  if (bcUnknown) return "#6d6";
+  if (item.blessed && item.bcKnown) return "#ffd060";
+  if (item.cursed && item.bcKnown) return "#cc88ff";
+  if (item._hitokuibako && !item._hitokuibako.identified) return "#ff8";
+  return "#ccc";
+}
+
+/** 白文字表示か（白文字なら未判明のひとくいばこではないことが保証される） */
+export function isWhiteTextItem(item, ident = null) {
+  return itemTextColor(item, ident) === "#ccc";
+}
+
+/** 合成結果など、ひとくいばこの擬態抽選をしない生成品に印を付ける */
+export function markHitokuibakoSafe(item) {
+  if (!item) return item;
+  item._hitokuRolled = true;
+  (item.contents || []).forEach(markHitokuibakoSafe);
+  return item;
 }
 
 function hitokuibakoLevelForFloor(def, floor, dungeonType = null) {

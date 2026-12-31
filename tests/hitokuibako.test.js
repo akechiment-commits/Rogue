@@ -8,6 +8,9 @@ import {
   addStonesInv,
   canDisguiseAsHitokuibako,
   identifyHitokuibakoItem,
+  isWhiteTextItem,
+  itemTextColor,
+  markHitokuibakoSafe,
   makeArrow,
   makePot,
   makeStone,
@@ -245,7 +248,7 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(safe._hitokuibako).toBeUndefined();
   });
 
-  it("空き瓶で敵を倒して残る薬・腐敗の罠の食料・壁破壊の石・凍結の氷塊・泉の水瓶にも擬態が付く", () => {
+  it("空き瓶で敵を倒して残る薬・腐敗の罠の食料・泉の水瓶には擬態が付き、白文字の石・氷塊には付かない", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const p = makePlayer({ x: 5, y: 5, depth: 11 });
 
@@ -267,19 +270,19 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     const rotFoodItem = dg2.items.find((i) => i.type === "food");
     expect(rotFoodItem?._hitokuibako).toBeDefined();
 
-    // 壁破壊ドロップの石（1回目は石抽選、2回目は擬態抽選）
+    // 壁破壊ドロップの石は白文字なので化けない
     const dg3 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
     Math.random.mockReturnValueOnce(0.05).mockReturnValueOnce(0);
     wallBreakDrop(dg3, 6, 5);
     expect(dg3.items).toHaveLength(1);
-    expect(dg3.items[0]._hitokuibako).toBeDefined();
+    expect(dg3.items[0]._hitokuibako).toBeUndefined();
 
-    // 泉を凍らせて出る氷塊
+    // 泉を凍らせて出る氷塊も白文字なので化けない
     const dg4 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
     dg4.springs = [{ id: "spr-1", x: 6, y: 5, contents: [], capacity: 3 }];
     freezeWaterTile(dg4, 6, 5, [], null, { player: p });
     const ice = dg4.items.find((i) => i.iceChunk);
-    expect(ice?._hitokuibako).toBeDefined();
+    expect(ice?._hitokuibako).toBeUndefined();
 
     // 空き瓶を泉に浸して水になる
     const dg5 = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
@@ -287,5 +290,41 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     dg5.springs = [spr];
     soakItemIntoSpring(spr, { ...EMPTY_BOTTLE, id: "bottle-2" }, [], dg5, null, p);
     expect(spr.contents[0]?._hitokuibako).toBeDefined();
+  });
+
+  it("白文字のものには化けず、合成結果も擬態抽選をしない", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const dg = makeEmptyDg({ dungeonType: "advanced", depth: 10 });
+    const p = makePlayer({ x: 5, y: 5, depth: 11 });
+
+    // 常時白文字の品（矢・空き瓶・魔法の筆）と完全判明品には化けない
+    expect(canDisguiseAsHitokuibako(makeArrow(3))).toBe(false);
+    expect(canDisguiseAsHitokuibako({ ...EMPTY_BOTTLE, id: "bottle-w" })).toBe(false);
+    expect(canDisguiseAsHitokuibako({ type: "marker", name: "魔法の筆", charges: 1 })).toBe(false);
+    const knownPotion = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-known", fullIdent: true, bcKnown: true };
+    expect(canDisguiseAsHitokuibako(knownPotion)).toBe(false);
+    expect(maybeDisguiseGeneratedItem(makeArrow(3), dg, p)).toBe(false);
+
+    // 未識別（黄）・祝呪不明（緑）の品には化ける
+    const potion = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-yellow" };
+    expect(itemTextColor(potion, new Set())).toBe("#ff8");
+    expect(isWhiteTextItem(potion, new Set())).toBe(false);
+    expect(canDisguiseAsHitokuibako(potion)).toBe(true);
+    const weapon = { type: "weapon", name: "短剣", atk: 3 };
+    expect(itemTextColor(weapon, new Set())).toBe("#6d6");
+    expect(canDisguiseAsHitokuibako(weapon)).toBe(true);
+
+    // 完全判明の状態になっても未判明のひとくいばこは白文字にならない
+    const mimic = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-mimic", fullIdent: true, bcKnown: true };
+    mimic._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+    expect(itemTextColor(mimic, new Set(["p:heal"]))).toBe("#ff8");
+    expect(isWhiteTextItem(mimic, new Set(["p:heal"]))).toBe(false);
+    const safe = { ...ITEMS.find((i) => i.effect === "heal"), id: "p-safe", fullIdent: true, bcKnown: true };
+    expect(isWhiteTextItem(safe, new Set(["p:heal"]))).toBe(true);
+
+    // 合成結果（markHitokuibakoSafe）は擬態抽選をしない
+    const synth = markHitokuibakoSafe({ ...ITEMS.find((i) => i.effect === "heal"), id: "synth-1" });
+    expect(maybeDisguiseGeneratedItem(synth, dg, p)).toBe(false);
+    expect(synth._hitokuibako).toBeUndefined();
   });
 });

@@ -11,7 +11,7 @@ import { synchronizeFloorArrival } from "./floorArrival.js";
 import { calcShopBuyPrice, makeFreshDuplicate, makeScrollTransformedItem, ITEMS, POTS, BB_TYPES, SPELLS, SPELLBOOKS, TRAPS, WANDS, RINGS, WEAPON_ABILITIES, ARMOR_ABILITIES, itemPrice, bigboxSellBaseValue, getIdentKey, isBcInstanceType, getFavoriteFoodBase, placeItemAt, applySpellEffect, extractPotContents, scatterPotContents, potOccupancyCount, isPotStorableItem, getPotInputTargets, canTakeFromPot, canShowPotTakeAction, KATANA_T, MURAMASA_T, SILVER_AXE_T, CAT_CLAW_T, SOBURO_T, EXCALIBUR_T, GOLDEN_AXE_T, TRIELEM_SWORD_T, FLAMBERGE_T, ICESWORD_T, CHIDORI_T, ULTIMA_SWORD_T, ALLBANE_SWORD_T, IRONMASS_T, SNIPER_T, GODBANE_SWORD_T, TRIELEM_ARMOR_T, MITHRIL_ARMOR_T, STOMACH_ARMOR_T, DIVINE_SHIELD_T, GODSPARKWAND_T, GOBLIN_BAT_T, ONI_CLUB_T, ARROW_T, STONE_T, RIGHT_STONE_T, MAGIC_STONE_T, ICE_CHUNK_T, EMPTY_BOTTLE, WATER_BOTTLE, BLANK_SCROLL, MAGIC_MARKER, RAW_FOODS, COOKED_FOODS, FOOD_DESCS, FOOD_DESCRIPTIONS, gemSellPrice, moveShopkeeperHome, pickLootFromPool, getShopItemCharge, clearShopItemTags, formatSoldItemMessage, declareFloorExitTheft } from "./items.js";
 import { CHARGED_FUZZBALL_T, FAKE_GOLD_NUGGET_T, GEM_TYPES, GOLD_NUGGET_T, MAGIC_BANE_T, releaseConfinedMonstersFromPot } from "./items.js";
 import { inMagicSealRoom, sellInventoryItemsToShop, shopResaleListPrice } from "./items.js";
-import { reducePotCapacity, identifyHitokuibakoItem, maybeDisguiseGeneratedItem } from "./items.js";
+import { reducePotCapacity, identifyHitokuibakoItem, maybeDisguiseGeneratedItem, itemTextColor } from "./items.js";
 import { MONS, MON_LEVELS, BOSSES, INTERMEDIATE_BOSSES, SPECIAL_BOSSES } from "./monsters.js";
 import { T, TI, uid, rng, refreshFOV, getShops, playerFloorTeleportDest, resolveBlessedTeleportSelection, getVisitedFloors } from "./utils.js";
 import { TILE_NAMES, TILE_RENDER, customTileImages, itemDisplayName } from "./render.js";
@@ -4440,7 +4440,7 @@ export function InventoryModal({
             const _fIsItem = _fRole === "item";
             const _fActs = _getFloorActs(entry);
             const _fLabel = floorEntryLabel(entry, _flItems, _flTraps, iLabel);
-            const _fColor = _fIsItem ? "#ccc"
+            const _fColor = _fIsItem ? itemTextColor(entry, gs?.ident)
               : _fRole === "trap" ? "#f86"
               : _fRole === "vent" ? "#8cf"
               : _fRole === "spring" ? "#6af"
@@ -4528,14 +4528,6 @@ export function InventoryModal({
               acts.push({ label: "名付ける", fn: () => { setNicknameMode({ identKey: _nik }); setNicknameInput(gs?.nicknames?.[_nik] || ''); setShowInv(false); setSelIdx(null); setShowDesc(null); setInvMenuSel(null); } });
             }
           }
-          const _isUnidentInv = (() => {
-            if (it.type === "gold_nugget") return !it.fullIdent && !it.bcKnown;
-            const _kk = getIdentKey(it); return !!(_kk && gs?.ident && !gs.ident.has(_kk));
-          })();
-          const _isIdentBCUnknown = (() => {
-            if (isBcInstanceType(it)) return !it.fullIdent && !it.bcKnown;
-            const _kk = getIdentKey(it); return !!(_kk && gs?.ident?.has(_kk) && !it.fullIdent && !it.bcKnown);
-          })();
           const _registerable = isRegisterableItem(it);
           const _isRegistered = registerMode && matchesRegistration(p.registeredItem, it, { allBcKnown: !!gs?.allBcKnown });
           return (
@@ -4552,7 +4544,7 @@ export function InventoryModal({
                 borderRadius: 4,
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 opacity: registerMode && !_registerable ? 0.45 : 1,
-                color: registerMode && !_registerable ? "#888" : it.shopPrice ? "#ff8844" : _isUnidentInv ? "#ff8" : _isIdentBCUnknown ? "#6d6" : (it.blessed && it.bcKnown) ? "#ffd060" : (it.cursed && it.bcKnown) ? "#cc88ff" : "#ccc",
+                color: registerMode && !_registerable ? "#888" : itemTextColor(it, gs?.ident),
               }}>
                 <span style={{ display: "flex", alignItems: "center" }}>
                   <TileIcon item={it} size={16} />

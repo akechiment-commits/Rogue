@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, maybeDisguiseGeneratedItem, markHitokuibakoSafe,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -4589,7 +4589,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   }, [lu]);
   const trySynthesize = useCallback(
     (bb, ml) => {
-      const _rollSynthNew = (it) => { if (it && !it._hitokuibako) { delete it._hitokuRolled; maybeDisguiseGeneratedItem(it, sr.current?.dungeon, sr.current?.player); } return it; };
+      // 合成結果はひとくいばこの擬態抽選をしない（材料の正体が引き継がれる場合を除く）
+      const _rollSynthNew = (it) => markHitokuibakoSafe(it);
       const _dn = (item) => itemDisplayName(
         item,
         sr.current?.fakeNames,
@@ -5116,6 +5117,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           ml.push(formatRefillMessage(_idn, "pen", 1, item.charges, _isIdentified));
         } else {
           ml.push(`${_idn}には効果がなかった。`);
+        }
+      } else if (bb.kind === "identify" && item._hitokuibako) {
+        if (item._hitokuibako.identified) {
+          ml.push(`${_idn}は既に正体が判明している。`);
+        } else {
+          const _res = identifyHitokuibakoItem(item, _idn);
+          ml.push(`${_idn}は${_res.monName}だと判明した！`);
         }
       } else if (bb.kind === "identify") {
         const _ik = getIdentKey(item);
