@@ -648,9 +648,10 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
       expect(item._hitokuibako).toBeDefined();
     }
 
-    // 反転の大箱・司祭の解呪も出現しない配線を確認
+    // 反転の大箱・呪いの大箱（壺容量-1のみ）・司祭の解呪も出現しない配線を確認
     const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
     expect(gameSrc).toContain('if (bb.kind === "reverse") {\n          /* 祝呪の反転だけでは出現しない */\n          _wouldChange = false;');
+    expect(gameSrc).toContain('} else if (bb.kind === "curse") {\n          /* 壺の容量-1のみ変化とみなす（食料含む通常呪いでは出現しない） */\n          _wouldChange = item.type === "pot" && (item.capacity ?? 1) > 0;');
     expect(gameSrc).toContain('if (!isStatusCure && service !== "remove_curse" && item?._hitokuibako)');
   });
 

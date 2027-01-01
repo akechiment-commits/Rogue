@@ -40,7 +40,7 @@ import {
   checkShopTheft, declareShopTheft, declareFloorExitTheft, chargeShopItem, calmShopkeeperIfFullyHealed, markShopkeeperHostileToPlayer, applyLightningToInventory,
   WEAPON_ABILITIES, ARMOR_ABILITIES, weaponCriticalRate, weaponCriticalDamageMultiplier, inMagicSealRoom, inCursedMagicSealRoom,
   monsterDrop, killMonster, checkPyrobolosBossReward, getIdentKey, generateFakeNames, ensureFakeNames, generateBbFakeNames,
-  hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
+  hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
   identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, markCarryInItemKnown, isUnverifiedHitokuItem, scatterHitokuibakoInRoom,
@@ -5052,12 +5052,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         } else if (bb.kind === "bless") {
           _wouldChange = item.type === "pot";
         } else if (bb.kind === "curse") {
-          if (!["goal", "gold", "gold_nugget"].includes(item.type)) {
-            if (item.type === "pot") _wouldChange = (item.capacity ?? 1) > 0;
-            else if (item.type === "food") {
-              _wouldChange = !item.iceCream && !item.rotten && !(item.yabai && item.protected);
-            }
-          }
+          /* 壺の容量-1のみ変化とみなす（食料含む通常呪いでは出現しない） */
+          _wouldChange = item.type === "pot" && (item.capacity ?? 1) > 0;
         } else if (bb.kind === "trash") {
           _wouldChange = true;
         }
@@ -5268,18 +5264,6 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           const _newCap = Math.max(0, (item.capacity ?? 1) - 1);
           item.capacity = _newCap;
           ml.push(`${_idn}の容量が1減った！(${_newCap})`);
-        } else if (item.type === "food") {
-          if (crumbleYabaiFood(item, "腐敗", ml)) {
-            bb.contents = bb.contents.filter(content => content !== item);
-            bb.capacity = Math.max(0, (bb.capacity ?? 1) - 1);
-          } else if (item.yabai || item.rotten) {
-            ml.push(`${_idn}はすでに腐っている。`);
-          } else {
-            const _cOrigName = _idn;
-            rotFood(item);
-            item.bcKnown = true;
-            ml.push(`${_cOrigName}が腐ってしまった！`);
-          }
         } else {
           item.cursed = true;
           item.blessed = false;

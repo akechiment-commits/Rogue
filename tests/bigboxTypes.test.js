@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BB_TYPES, ITEMS, RARITY_RANK, RARITY_WEIGHT, breakBigboxContents, convertGreedBoxItem, detonateNitroBox, pickBigboxType, itemPrice, bigboxSellValue } from "../items.js";
 import "../monsters.js";
@@ -123,5 +124,20 @@ describe("追加大箱", () => {
     expect(bb.contents).toEqual([]);
     expect(dg.monsters).toHaveLength(2);
     expect(messages.some((message) => message.includes("中身が2体の敵に変わった"))).toBe(true);
+  });
+
+  it("呪いの大箱は食料を腐らせず通常どおり呪う", () => {
+    const curseBox = BB_TYPES.find((bb) => bb.kind === "curse");
+    expect(curseBox.desc).not.toContain("腐る");
+
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const curseIdx = gameSrc.indexOf('} else if (bb.kind === "curse") {\n        if (item.type === "goal"');
+    expect(curseIdx).toBeGreaterThan(-1);
+    const curseBlock = gameSrc.slice(curseIdx, curseIdx + 500);
+    expect(curseBlock).not.toContain("rotFood");
+    expect(curseBlock).not.toContain("crumbleYabaiFood");
+    expect(curseBlock).toContain("item.cursed = true;");
+    expect(curseBlock).toContain("item.blessed = false;");
+    expect(curseBlock).toContain("item.bcKnown = true;");
   });
 });
