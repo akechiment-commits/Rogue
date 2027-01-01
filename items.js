@@ -821,6 +821,7 @@ export function itemPrice(it) {
     /* 内部価格は通常の店ルール（売却額は半額）に合わせる。未鑑定の本物も偽物と同額。 */
     return it.fullIdent || it.bcKnown ? (it.isFake ? 10 : 6000) : 10;
   }
+  if (it.type === "gold") return Math.max(0, Math.round(Number(it.value) || 0));
   const _bcMult = it.type === "gem"
     ? (it.blessed ? 1.5 : it.cursed ? 0.5 : 1)
     : (it.blessed ? 1.1 : it.cursed ? 0.9 : 1);
@@ -979,7 +980,8 @@ export function bigboxSellValue(bb, template = null, { blessed = false, cursed =
   const kind = bb?.kind ?? template?.kind;
   const base = BIGBOX_SELL_BASE_BY_KIND[kind] ?? 500;
   const remaining = Math.max(0, (bb?.capacity ?? 1) - (bb?.contents?.length || 0));
-  const value = base + remaining * Math.floor(base * 0.1);
+  const contentsValue = (bb?.contents || []).reduce((s, c) => s + (c?.type ? itemPrice(c) : 0), 0);
+  const value = base + remaining * Math.floor(base * 0.1) + contentsValue;
   return blessed ? value * 2 : cursed ? Math.floor(value / 2) : value;
 }
 

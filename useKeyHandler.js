@@ -354,15 +354,6 @@ export function useKeyHandler({
                   releaseConfinedMonstersFromPot(_bb, sr.current.dungeon, _bb.x, _bb.y, sr.current.player, _bbEffectMsgs);
                 }
               };
-              /* 大箱が消える・中身が消える効果では、中身のひとくいばこは出現する */
-              const _revealBbContents = () => {
-                for (const _ci of [...(_bb.contents || [])]) {
-                  revealHitokuibakoOnItemChange(sr.current.dungeon, _ci, sr.current.player, _bbEffectMsgs, {
-                    x: _bb.x, y: _bb.y, container: _bb,
-                    nameFn: (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames),
-                  });
-                }
-              };
               if (identifyMode.mode === 'identify') {
                 if (identifyMode.cursed) {
                   if (isBigboxKindIdentified(_bb, sr.current)) {
@@ -382,7 +373,6 @@ export function useKeyHandler({
                 _bbMsg = `大箱「${_bbDN}」の識別が失われた...【呪】`;
               } else if (identifyMode.mode === 'duplicate') {
                 if (identifyMode.cursed) {
-                  _revealBbContents();
                   _releaseBbConfined();
                   sr.current.dungeon.bigboxes = sr.current.dungeon.bigboxes.filter(b => b.id !== _bb.id);
                   _bbMsg = `${_bbDN}が消えてしまった！【呪】`;
@@ -401,7 +391,6 @@ export function useKeyHandler({
               } else if (identifyMode.mode === 'sell_item') {
                 const _earnedG = bigboxSellValue(_bb, _bbT, { blessed: identifyMode.blessed, cursed: identifyMode.cursed });
                 sr.current.player.gold = (sr.current.player.gold || 0) + _earnedG;
-                _revealBbContents();
                 _releaseBbConfined();
                 sr.current.dungeon.bigboxes = sr.current.dungeon.bigboxes.filter(b => b.id !== _bb.id);
                 _bbMsg = identifyMode.blessed ? `${_bbDN}を${_earnedG}Gで換金した！（2倍）【祝】`
@@ -411,7 +400,6 @@ export function useKeyHandler({
                 const _otherBbs = BB_TYPES.filter(t => t.kind !== _bb.kind);
                 const _newBbT = _otherBbs[Math.floor(Math.random() * _otherBbs.length)];
                 if (_newBbT) {
-                  _revealBbContents();
                   const _oldBbName = isBigboxKindIdentified(_bb, sr.current) ? _bb.name : (sr.current.bbFakeNames?.[_bb.kind] || "謎の大箱");
                   _bb.kind = _newBbT.kind; _bb.name = _newBbT.name; _bb.capacity = _newBbT.cap(); _bb.contents = []; _bb.revealed = !!identifyMode.blessed || isBigboxKindIdentified(_bb, sr.current);
                   if (identifyMode.blessed) markBigboxKindIdentified(sr.current, _bb);

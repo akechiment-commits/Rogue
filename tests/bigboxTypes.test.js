@@ -98,6 +98,16 @@ describe("追加大箱", () => {
     expect(bigboxSellValue({ kind: "split", capacity: 1, contents: [] }, null, { cursed: true })).toBe(1375);
     // 未知のkindはベース500G
     expect(bigboxSellValue({ kind: "unknown_kind", capacity: 2, contents: [] })).toBe(600);
+    // 中身のアイテム価格・金貨も合算され、祝福2倍・呪い半額になる
+    const contents = [
+      { type: "potion", effect: "heal", sellPrice: 100 },
+      { type: "gold", value: 350 },
+    ];
+    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents })).toBe(200 + 8 * 20 + 100 + 350);
+    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents }, null, { blessed: true })).toBe((200 + 8 * 20 + 450) * 2);
+    expect(bigboxSellValue({ kind: "trash", capacity: 10, contents }, null, { cursed: true })).toBe(Math.floor((200 + 8 * 20 + 450) / 2));
+    // 壺も中身（アイテム・金貨）の価格を合算する
+    expect(itemPrice({ type: "pot", sellPrice: 1000, capacity: 3, contents })).toBe(1000 + 450 + 3 * 100);
   });
 
   it("魔物の大箱を壊すと中身の個数だけ敵に変わる", () => {

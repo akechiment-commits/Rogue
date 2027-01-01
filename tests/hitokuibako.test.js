@@ -1522,5 +1522,12 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
     expect(gameSrc).toContain('if (item.type === "arrow" && !throwModeRef.current && floorArrowRef.current === item)');
   });
+
+  it("大箱の売却・変換・呪い複製消滅で中身のひとくいばこは出現せず中身ごと消滅する", () => {
+    const modalsSrc = readFileSync(new URL("../GameModals.jsx", import.meta.url), "utf8");
+    const keySrc = readFileSync(new URL("../useKeyHandler.js", import.meta.url), "utf8");
+    expect(modalsSrc).not.toContain("_revealBbContents");
+    expect(keySrc).not.toContain("_revealBbContents");
+  });
 });
 
