@@ -4917,7 +4917,14 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         ml.push(`合成完了！短剣が融合して猫の爪に変化した！`);
       /* 鎖帷子4枚→ミスリルの胴着に変化 */
       } else if (merged.chainmailMerge >= 4) {
-        const _mithril = { ...MITHRIL_ARMOR_T, id: uid(), plus: merged.plus };
+        const _miAbs = [...new Set([...(_mabs || []), MITHRIL_ARMOR_T.ability].filter(Boolean))];
+        const _mithril = {
+          ...MITHRIL_ARMOR_T,
+          id: uid(),
+          plus: merged.plus,
+          ability: _miAbs[0],
+          abilities: _miAbs.length ? _miAbs : undefined,
+        };
         bb.contents.push(_rollSynthNew(_mithril));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！鎖帷子4枚が融合してミスリルの胴着に変化した！`);
@@ -4936,7 +4943,14 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         ml.push(`合成完了！革の鎧4枚が融合して腹持ちの胴に変化した！`);
       /* ゴブリンバット4本→鬼棍棒に変化 */
       } else if (merged.goblinBatMerge >= 4) {
-        const _oniClub = { ...ONI_CLUB_T, id: uid(), plus: merged.plus };
+        const _oniAbs = [...new Set([...(_mabs || []), ONI_CLUB_T.ability].filter(Boolean))];
+        const _oniClub = {
+          ...ONI_CLUB_T,
+          id: uid(),
+          plus: merged.plus,
+          ability: _oniAbs[0],
+          abilities: _oniAbs.length ? _oniAbs : undefined,
+        };
         bb.contents.push(_rollSynthNew(_oniClub));
         bb.capacity = bb.contents.length;
         ml.push(`合成完了！ゴブリンバット4本が融合して鬼棍棒に変化した！`);
