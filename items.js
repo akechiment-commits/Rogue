@@ -1291,7 +1291,7 @@ export function makeFreshDuplicate(source) {
     CAT_CLAW_T, SOBURO_T, EXCALIBUR_T, GOLDEN_AXE_T, TRIELEM_SWORD_T, TRIELEM_ARMOR_T,
     FLAMBERGE_T, ICESWORD_T, CHIDORI_T, ULTIMA_SWORD_T, ALLBANE_SWORD_T, IRONMASS_T, SNIPER_T,
     GODBANE_SWORD_T, MAGIC_BANE_T, MITHRIL_ARMOR_T, STOMACH_ARMOR_T, DIVINE_SHIELD_T,
-    GODSPARKWAND_T, GOBLIN_BAT_T, ONI_CLUB_T];
+    GODSPARKWAND_T, GOBLIN_BAT_T, ONI_CLUB_T, MURAMASA_T, SILVER_AXE_T];
   const template = catalog.find(item => item.type === source.type && item.name === source.name);
   const copy = { ...structuredClone(template || source), id: uid() };
   for (const key of ["blessed", "cursed", "bcKnown", "fullIdent", "plus", "protected", "_encyclopediaTracked",

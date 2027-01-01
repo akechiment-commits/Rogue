@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { SILVER_AXE_T, GOLDEN_AXE_T, soakItemIntoSpring } from "../items.js";
+import { SILVER_AXE_T, GOLDEN_AXE_T, MURAMASA_T, makeFreshDuplicate, soakItemIntoSpring } from "../items.js";
 import { hasAbility } from "../utils.js";
 
 describe("シルバーアクスの実装と泉での斧変化", () => {
@@ -79,5 +79,19 @@ describe("シルバーアクスの実装と泉での斧変化", () => {
     } finally {
       rnd.mockRestore();
     }
+  });
+
+  it("makeFreshDuplicate が妖刀村正・シルバーアクスの固有能力を保持する", () => {
+    const mCopy = makeFreshDuplicate({ ...MURAMASA_T, id: "m1", plus: 5, abilities: ["muramasa", "bane_dragon"] });
+    expect(mCopy.name).toBe(MURAMASA_T.name);
+    expect(mCopy.ability).toBe("muramasa");
+    expect(mCopy.plus).toBeUndefined();
+    expect(mCopy.abilities).toBeUndefined();
+
+    const sCopy = makeFreshDuplicate({ ...SILVER_AXE_T, id: "s1", plus: 3, abilities: ["bane_undead", "no_degrade"] });
+    expect(sCopy.name).toBe(SILVER_AXE_T.name);
+    expect(sCopy.ability).toBe("bane_undead");
+    expect(sCopy.plus).toBeUndefined();
+    expect(sCopy.abilities).toBeUndefined();
   });
 });
