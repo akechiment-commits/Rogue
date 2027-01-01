@@ -1624,5 +1624,15 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
       expect(dg.oilyTiles || []).toHaveLength(0);
     }
   });
+
+  it("死亡時全識別でひとくいばこの偽装先キーを永続識別へ誤登録しない", () => {
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const idx = gameSrc.indexOf("const identifyOnDeath = (item) => {");
+    expect(idx).toBeGreaterThan(-1);
+    const body = gameSrc.slice(idx, idx + 420);
+    expect(body).toContain("if (item._hitokuibako) {");
+    expect(body).toContain("identifyHitokuibakoItem(item);");
+    expect(body).toContain("return;");
+  });
 });
 

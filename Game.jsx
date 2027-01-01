@@ -2850,6 +2850,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           /* 死亡時点の所持品は、最後に確認できる情報として完全識別する。 */
           const identifyOnDeath = (item) => {
             if (!item) return;
+            if (item._hitokuibako) {
+              identifyHitokuibakoItem(item);
+              if (Array.isArray(item.contents)) item.contents.forEach(identifyOnDeath);
+              return;
+            }
             const _identKey = getIdentKey(item);
             if (_identKey) sr.current.ident.add(_identKey);
             item.fullIdent = true;
