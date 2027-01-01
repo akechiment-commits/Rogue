@@ -4283,6 +4283,28 @@ export function useItemActions({
             const _isCursed = !!it.cursed;
             // 識別処理ヘルパー
             const _sageIdentItem = (gi) => {
+              if (gi?._hitokuibako) {
+                if (_isCursed) {
+                  if (!gi._hitokuibako.identified) {
+                    ml.push(`${_wandItemDName(gi)}には効果がなかった。【呪】`);
+                    return;
+                  }
+                  const _wasName = gi._hitokuibako.name || "ひとくいばこ";
+                  gi._hitokuibako.identified = false;
+                  gi.fullIdent = false;
+                  gi.bcKnown = false;
+                  ml.push(`${_wasName}の識別が失われた…【呪】`);
+                } else {
+                  const _wasKnown = !!gi._hitokuibako.identified;
+                  const _before = _wandItemDName(gi);
+                  const _res = identifyHitokuibakoItem(gi, _before);
+                  const _monName = _res?.monName || gi._hitokuibako.name || "ひとくいばこ";
+                  ml.push(_wasKnown
+                    ? `${_monName}はすでに正体が判明している。`
+                    : `${_before}は${_monName}だと判明した！`);
+                }
+                return;
+              }
               if (_isCursed) {
                 const _k2 = getIdentKey(gi);
                 if (_k2) _identSet.delete(_k2);

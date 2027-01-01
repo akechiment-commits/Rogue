@@ -520,8 +520,11 @@ export function grantWish(wish, ctx) {
         ].filter(Boolean));
         const identifyOne = (item) => {
           if (!item) return;
-          /* 知識の変化だけなので出現はせず、判明に揃える */
-          identifyHitokuibakoItem(item);
+          /* 知識の変化だけなので出現はせず、判明に揃える（偽装先キーは誤登録しない） */
+          if (item._hitokuibako) {
+            identifyHitokuibakoItem(item);
+            return;
+          }
           item.fullIdent = true;
           item.bcKnown = true;
           const k = getIdentKey(item);

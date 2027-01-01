@@ -1590,5 +1590,17 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(ml4[0]).toBe("ひとくいばこが部屋中に拡散した！");
     expect(ml4.some((m) => m.includes("ひとくいばこはひとくいばこだった"))).toBe(false);
   });
+
+  it("物知りの杖を振る処理と願いの全識別で偽装先キーを誤登録・誤削除しない", () => {
+    const useActionsSrc = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    const sageIdx = useActionsSrc.indexOf("const _sageIdentItem = (gi) => {");
+    expect(sageIdx).toBeGreaterThan(-1);
+    const sageBody = useActionsSrc.slice(sageIdx, sageIdx + 1200);
+    expect(sageBody).toContain("if (gi?._hitokuibako) {");
+    expect(sageBody).toContain("identifyHitokuibakoItem(gi, _before)");
+
+    const wishSrc = readFileSync(new URL("../wish.js", import.meta.url), "utf8");
+    expect(wishSrc).toContain("if (item._hitokuibako) {\n            identifyHitokuibakoItem(item);\n            return;\n          }");
+  });
 });
 
