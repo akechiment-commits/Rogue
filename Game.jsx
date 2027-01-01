@@ -2243,7 +2243,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       declareFloorExitTheft(p, sr.current.dungeon, ml);
       sr.current.dungeon.monsters = sr.current.dungeon.monsters.filter((monster) => !monster.isPlayerClone);
       const _oldStalkerP = sr.current.dungeon?.monsters?.find(m => m.baseKind === "boss_flock_stalker");
-      if (_oldStalkerP) {
+      if (_oldStalkerP && !_oldStalkerP._hasStolenBook && !_oldStalkerP.stolenGoalItem) {
         sr.current._flockStalkerSnapshot = {
           hp: _oldStalkerP.hp,
           mp: _oldStalkerP.mp,
@@ -2290,7 +2290,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     declareFloorExitTheft(pl, sr.current.dungeon);
     sr.current.dungeon.monsters = sr.current.dungeon.monsters.filter((monster) => !monster.isPlayerClone);
     const _oldStalker = sr.current.dungeon?.monsters?.find(m => m.baseKind === "boss_flock_stalker");
-    if (_oldStalker) {
+    if (_oldStalker && !_oldStalker._hasStolenBook && !_oldStalker.stolenGoalItem) {
       sr.current._flockStalkerSnapshot = {
         hp: _oldStalker.hp,
         mp: _oldStalker.mp,
@@ -2407,8 +2407,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const spawnFlockStalker = useCallback((st, p, dg, ml, dir) => {
     if (!st || !p || !dg || st.dungeonType !== "legend") return false;
     const hasAbyssTome = p.inventory?.some(i => i.name === "深淵の禁書" || i.type === "goal");
-    const stalkerHasStolenBook = !!(st._flockStalkerSnapshot?._hasStolenBook || st._flockStalkerSnapshot?.stolenGoalItem);
-    if (!hasAbyssTome && !stalkerHasStolenBook) return false;
+    if (!hasAbyssTome) return false;
     if (p.flockStalkerKilled || st.flockStalkerKilled) return false;
 
     const isReturning = dir === -1 || (st._flockStalkerActive && dir != null);

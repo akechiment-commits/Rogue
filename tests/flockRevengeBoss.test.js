@@ -149,9 +149,11 @@ describe("超上級B25Fボス：逆襲のフロック", () => {
     }
   });
 
-  it("執念のフロックに深淵の禁書を盗まれた状態でも階移動後に再出現する", () => {
+  it("執念のフロックは深淵の禁書を盗んだ後は別階へ追撃せず、元の階に留まる", () => {
     const gameSource = fs.readFileSync("Game.jsx", "utf8");
-    expect(gameSource).toContain("const stalkerHasStolenBook = !!(st._flockStalkerSnapshot?._hasStolenBook || st._flockStalkerSnapshot?.stolenGoalItem);");
-    expect(gameSource).toContain("if (!hasAbyssTome && !stalkerHasStolenBook) return false;");
+    expect(gameSource).toContain("if (_oldStalkerP && !_oldStalkerP._hasStolenBook && !_oldStalkerP.stolenGoalItem) {");
+    expect(gameSource).toContain("if (_oldStalker && !_oldStalker._hasStolenBook && !_oldStalker.stolenGoalItem) {");
+    expect(gameSource).toContain("if (!hasAbyssTome) return false;");
+    expect(gameSource).not.toContain("stalkerHasStolenBook");
   });
 });
