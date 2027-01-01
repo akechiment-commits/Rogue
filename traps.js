@@ -10,6 +10,7 @@ import { pushPlayerKnockbackAnim, pushPlayerTeleportAnim } from "./animEvents.js
 import { trackMonster, trackTrap } from "./DiscoveryTracker.js";
 import { claimTrapActivation, trapHitsOccupantDirectly } from "./trapActivationTurn.js";
 import { formatEquipmentPlusChange } from "./inventoryLabel.js";
+import { unequipPlayerItem } from "./equipmentEffects.js";
 
 export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx = null) {
   if ((dg?.timeStopTurns || 0) > 0) return null;
@@ -191,6 +192,7 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
         const _stItem = _stCandidates[rng(0, _stCandidates.length - 1)];
         const _stIdx = p.inventory.indexOf(_stItem);
         p.inventory.splice(_stIdx, 1);
+        unequipPlayerItem(p, _stItem);
         const _stFt = new Set([trap.id]);
         const _stPos = pickRandomFloorInRooms(dg) || { x: p.x, y: p.y };
         const _stFinal = maybeKatanaToSoboro(_stItem, { dg, p, ml, x: p.x, y: p.y, nameFn });

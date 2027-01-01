@@ -4552,19 +4552,24 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
         ml.push(`フロアのどこかにアイテムが出現した！`);
       }
       if (canAffectPlayerOnTrap() && p.inventory && p.inventory.length > 0) {
-        const _stCandidates = p.inventory.filter(canStealInventoryItem);
-        if (_stCandidates.length > 0) {
-          const _stItem = _stCandidates[rng(0, _stCandidates.length - 1)];
-          const _stIdx = p.inventory.indexOf(_stItem);
-          if (_stIdx !== -1) p.inventory.splice(_stIdx, 1);
-          const _stFt = new Set([...(ft || [])]);
-          if (trap.id != null) _stFt.add(trap.id);
-          const _stPos = pickRandomFloorInRooms(dg) || { x: tx, y: ty };
-          const _stFinal = maybeKatanaToSoboro(_stItem, { dg, p, ml, x: tx, y: ty, nameFn });
-          if (_stFinal) {
-            placeItemAt(dg, _stPos.x, _stPos.y, _stFinal, ml, _stFt, 0, p);
-            const _soboro = _stFinal !== _stItem && _stFinal?.name === "ソボロ助広";
-            ml.push(`${resolveItemName(_stItem, nameFn)}がどこかへ飛んでいった！${_soboro ? "なぜかソボロ助広に変化した…！" : ""}`);
+        if (rollAntiSteal(p)) {
+          ml.push(`${trap.name}が発動！しかし防具が盗みを防いだ！(護盗)`);
+        } else {
+          const _stCandidates = p.inventory.filter(canStealInventoryItem);
+          if (_stCandidates.length > 0) {
+            const _stItem = _stCandidates[rng(0, _stCandidates.length - 1)];
+            const _stIdx = p.inventory.indexOf(_stItem);
+            if (_stIdx !== -1) p.inventory.splice(_stIdx, 1);
+            unequipPlayerItem(p, _stItem);
+            const _stFt = new Set([...(ft || [])]);
+            if (trap.id != null) _stFt.add(trap.id);
+            const _stPos = pickRandomFloorInRooms(dg) || { x: tx, y: ty };
+            const _stFinal = maybeKatanaToSoboro(_stItem, { dg, p, ml, x: tx, y: ty, nameFn });
+            if (_stFinal) {
+              placeItemAt(dg, _stPos.x, _stPos.y, _stFinal, ml, _stFt, 0, p);
+              const _soboro = _stFinal !== _stItem && _stFinal?.name === "ソボロ助広";
+              ml.push(`${resolveItemName(_stItem, nameFn)}がどこかへ飛んでいった！${_soboro ? "なぜかソボロ助広に変化した…！" : ""}`);
+            }
           }
         }
       }

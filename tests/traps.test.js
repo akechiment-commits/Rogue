@@ -806,4 +806,21 @@ describe("removeTrap break loot", () => {
     }
     expect(shootMl.some(m => /毒矢がアンデッドナイトに命中！\d+ダメージ！攻撃力が下がった！$/.test(m))).toBe(true);
   });
+
+  it("盗みの罠で装備中の武器や指輪が盗まれると装備解除され最大HP補正も戻る", () => {
+    const sword = { id: "st-w1", type: "weapon", name: "鉄の剣", atk: 5, plus: 0 };
+    const p1 = makePlayer({ x: 5, y: 5, inventory: [sword], weapon: sword });
+    const dg1 = makeEmptyDg({ rooms: [{ x: 1, y: 1, w: 10, h: 10 }] });
+    fireTrapPlayer({ id: "steal-1", effect: "steal_trap", name: "盗みの罠", x: 5, y: 5 }, p1, dg1, []);
+    expect(p1.inventory).not.toContain(sword);
+    expect(p1.weapon).toBeNull();
+
+    const lifeRing = { id: "st-r1", type: "ring", name: "命の指輪", effect: "life_ring", plus: 2 };
+    const p2 = makePlayer({ x: 5, y: 5, hp: 100, maxHp: 100, inventory: [lifeRing], rings: [lifeRing], _ringMaxHpBonus: 20 });
+    const dg2 = makeEmptyDg({ rooms: [{ x: 1, y: 1, w: 10, h: 10 }] });
+    fireTrapPlayer({ id: "steal-2", effect: "steal_trap", name: "盗みの罠", x: 5, y: 5 }, p2, dg2, []);
+    expect(p2.inventory).not.toContain(lifeRing);
+    expect(p2.rings).toEqual([]);
+    expect(p2.maxHp).toBe(90);
+  });
 });
