@@ -52,7 +52,7 @@ describe("wand NPC hostility and mushroom counter spore", () => {
     expect(shopkeeper._npcRetaliationTargetId).toBe(enemy.id);
   });
 
-  it("杖ダメージでキノコモンスターのカウンター胞子が発動する", () => {
+  it("杖ダメージではキノコモンスターのカウンター胞子が発動しない", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 1, y: 1 });
     const mushroom = {
@@ -72,7 +72,7 @@ describe("wand NPC hostility and mushroom counter spore", () => {
     applyWandEffect("fire_wand", "monster", mushroom, 1, 0, dg, p, ml, null, null, 1, null, 0, null, null, true);
 
     expect(mushroom.hp).toBeLessThan(50);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("プレイヤーの杖の自壊爆発で店主が敵対化する", () => {

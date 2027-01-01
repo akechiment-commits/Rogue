@@ -276,7 +276,6 @@ export function resolveStoneAndHealingPentacleEffect(pc, dungeon, player, messag
         markShopkeeperHostileToPlayer(targetMonster, dungeon, player, messages);
       }
       messages.push(`${pc.name}の魔法の石が${targetMonster.name}に当たった！${baseAmount}ダメージ！(アンデッド)`);
-      triggerMushroomCounterSpore(targetMonster, dungeon, player, messages);
       if (targetMonster.hp <= 0) notifyMonsterDefeated(targetMonster, { noBone: true });
     } else {
       const heal = Math.min(baseAmount, targetMonster.maxHp - targetMonster.hp);

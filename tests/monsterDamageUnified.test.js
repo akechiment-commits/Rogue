@@ -93,7 +93,7 @@ describe("Unified monster damage helper: applyDamageToMonster", () => {
     expect(slime.hp).toBe(25);
   });
 
-  it("clears paralysis and triggers mushroom counter spores on damage", () => {
+  it("clears paralysis and triggers mushroom counter spores only on physical damage", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 1, y: 1 });
     const ml = [];
@@ -112,18 +112,32 @@ describe("Unified monster damage helper: applyDamageToMonster", () => {
     };
     dg.monsters = [mushroom];
 
-    const res = applyDamageToMonster(mushroom, 10, {
+    const magicRes = applyDamageToMonster(mushroom, 10, {
+      isPhysical: false,
       dungeon: dg,
       player: p,
       messages: ml,
       sourceIsPlayer: true,
     });
 
-    expect(res.damage).toBe(10);
+    expect(magicRes.damage).toBe(10);
     expect(mushroom.hp).toBe(40);
     expect(mushroom.paralyzed).toBe(false);
     expect(mushroom.paralyzeTurns).toBe(0);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
+
+    const physMl = [];
+    const physRes = applyDamageToMonster(mushroom, 10, {
+      isPhysical: true,
+      dungeon: dg,
+      player: p,
+      messages: physMl,
+      sourceIsPlayer: true,
+    });
+
+    expect(physRes.damage).toBe(10);
+    expect(mushroom.hp).toBe(30);
+    expect(physMl.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
   });
 
   it("triggers NPC retaliation when attacked by another monster", () => {

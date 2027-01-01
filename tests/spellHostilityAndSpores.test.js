@@ -4,7 +4,7 @@ import { makeEmptyDg, makePlayer } from "./helpers.js";
 import "../monsters.js"; // registers monster runtime
 
 describe("Spell NPC Hostility and Mushroom Spores", () => {
-  it("earthquake_magic damages mushroom monster, triggers counter spores, and angers shopkeeper", () => {
+  it("earthquake_magic damages mushroom monster without counter spores, and angers shopkeeper", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 2, y: 2 });
     const ml = [];
@@ -38,14 +38,14 @@ describe("Spell NPC Hostility and Mushroom Spores", () => {
 
     expect(mushroom.hp).toBeLessThan(50);
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
 
     expect(shopkeeper.hp).toBeLessThan(200);
     expect(shopkeeper.state).toBe("hostile");
     expect(ml.some(m => m.includes("店主が怒った！"))).toBe(true);
   });
 
-  it("lightning_magic damages mushroom monster, triggers spores, and angers shopkeeper", () => {
+  it("lightning_magic damages mushroom monster without counter spores, and angers shopkeeper", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 2, y: 2 });
     dg.visible = Array.from({ length: 20 }, () => Array(40).fill(true));
@@ -80,14 +80,14 @@ describe("Spell NPC Hostility and Mushroom Spores", () => {
 
     expect(mushroom.hp).toBeLessThan(60);
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("睡眠胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("睡眠胞子を撒き散らした"))).toBe(false);
 
     expect(shopkeeper.hp).toBeLessThan(200);
     expect(shopkeeper.state).toBe("hostile");
     expect(ml.some(m => m.includes("店主が怒った！"))).toBe(true);
   });
 
-  it("fire_bolt and ice_bolt and drain_hp trigger mushroom spores and anger shopkeeper", () => {
+  it("fire_bolt does not trigger mushroom spores, and ice_bolt/drain_hp anger shopkeeper", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 2, y: 2 });
 
@@ -96,7 +96,7 @@ describe("Spell NPC Hostility and Mushroom Spores", () => {
     const mush1 = { id: "m1", name: "キノコ", baseKind: "mushroom", monLevel: 1, x: 3, y: 2, hp: 100, maxHp: 100 };
     applySpellEffect("fire_bolt", "monster", mush1, 1, 0, dg, p, ml1, () => {}, 1);
     expect(mush1.hp).toBeLessThan(100);
-    expect(ml1.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml1.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
 
     // Ice bolt on shopkeeper
     const ml2 = [];

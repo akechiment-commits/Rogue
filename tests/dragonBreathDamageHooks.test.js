@@ -16,7 +16,7 @@ describe("Dragon breath damage hooks: barrier, spore, dormant, paralysis, fixed 
     expect(dg.items).toEqual([behindWall]);
   });
 
-  it("dragon fire breath hitting mushroom triggers counter spore, wakes dormant, and bypasses fixedDamageOnly", () => {
+  it("dragon fire breath hitting mushroom wakes dormant and bypasses fixedDamageOnly without counter spore", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 10, y: 2 });
     const ml = [];
@@ -48,7 +48,7 @@ describe("Dragon breath damage hooks: barrier, spore, dormant, paralysis, fixed 
 
     expect(mushroom.hp).toBeLessThan(99); // elemental breath bypasses fixedDamageOnly
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("dragon fire breath respects monster barrier and player barrier", () => {
@@ -87,7 +87,7 @@ describe("Dragon breath damage hooks: barrier, spore, dormant, paralysis, fixed 
     expect(p.barrier).toBe(0);
   });
 
-  it("ice dragon breath hitting mushroom triggers counter spore, wakes dormant, and bypasses fixedDamageOnly", () => {
+  it("ice dragon breath hitting mushroom wakes dormant and bypasses fixedDamageOnly without counter spore", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 10, y: 2 });
     const ml = [];
@@ -119,7 +119,7 @@ describe("Dragon breath damage hooks: barrier, spore, dormant, paralysis, fixed 
 
     expect(mushroom.hp).toBeLessThan(49); // elemental breath bypasses fixedDamageOnly
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("ice dragon breath hitting sleeping/paralyzed player wakes sleep, weakens paralysis, and consumes barrier", () => {

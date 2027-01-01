@@ -65,7 +65,7 @@ describe("scroll NPC hostility and mushroom counter spore", () => {
     expect(messages.some(m => m.includes("店主が怒った！"))).toBe(true);
   });
 
-  it("炎の巻物でキノコモンスターのカウンター胞子が発動する", () => {
+  it("炎の巻物ではキノコモンスターのカウンター胞子が発動しない", () => {
     const scroll = { id: "s2", name: "炎の巻物", type: "scroll", effect: "flame" };
     const mushroom = {
       id: "shroom1",
@@ -83,7 +83,7 @@ describe("scroll NPC hostility and mushroom counter spore", () => {
     actions.doUseItem(0);
 
     expect(mushroom.hp).toBeLessThan(100);
-    expect(messages.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(messages.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("呪われた回復の巻物の自爆ダメージで店主が敵対化する", () => {
@@ -108,7 +108,7 @@ describe("scroll NPC hostility and mushroom counter spore", () => {
     expect(messages.some(m => m.includes("店主が怒った！"))).toBe(true);
   });
 
-  it("呪われた壁崩しの巻物の壁魔法で魔法無効が効き、キノコ胞子が発動する", () => {
+  it("呪われた壁崩しの巻物の壁魔法で魔法無効が効き、キノコ胞子は発動しない", () => {
     const scroll = { id: "s4", name: "壁崩しの巻物", type: "scroll", effect: "break_wall", cursed: true };
     const plaster = {
       id: "plaster1",
@@ -140,8 +140,8 @@ describe("scroll NPC hostility and mushroom counter spore", () => {
     expect(plaster.hp).toBe(50);
     expect(messages.some(m => m.includes("魔法はキラープラスターに効かない！"))).toBe(true);
 
-    // キノコはダメージを受けて胞子散布
+    // キノコはダメージを受けるが非物理のため胞子は出さない
     expect(mushroom.hp).toBeLessThan(50);
-    expect(messages.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(messages.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 });

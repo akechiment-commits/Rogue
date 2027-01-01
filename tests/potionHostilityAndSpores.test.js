@@ -4,7 +4,7 @@ import { makeEmptyDg, makePlayer } from "./helpers.js";
 import "../monsters.js"; // registers monster runtime
 
 describe("Potion NPC Hostility and Mushroom Spores", () => {
-  it("fire potion splash on mushroom triggers counter spores", () => {
+  it("fire potion splash on mushroom does not trigger counter spores", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 2, y: 2 });
     const ml = [];
@@ -25,7 +25,7 @@ describe("Potion NPC Hostility and Mushroom Spores", () => {
     applyPotionEffect("fire", 50, "monster", mushroom, dg, p, ml, () => {});
 
     expect(mushroom.hp).toBeLessThan(100);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("fire potion splash on shopkeeper angers shopkeeper when thrown by player", () => {

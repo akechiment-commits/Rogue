@@ -194,4 +194,20 @@ describe("キノコ系モンスターのテスト", () => {
     expect(immuneMon.poisonedTurns || 0).toBe(0);
     expect(disguised.poisonedTurns || 0).toBe(0);
   });
+
+  it("炎の杖など非物理ダメージではカウンター胞子が発動しない", () => {
+    const base = MONS.find((m) => m.baseKind === "mushroom");
+    const shroom = makeMonsterFromBase(base, 1, 5, 5);
+    shroom.hp = 100;
+    shroom.maxHp = 100;
+    const player = makePlayer({ x: 6, y: 5 });
+    const dg = makeEmptyDg({ monsters: [shroom] });
+    const messages = [];
+
+    applyWandEffect("fire_wand", "monster", shroom, -1, 0, dg, player, messages, null, null, 1, null, 0, null, null, true);
+
+    expect(shroom.hp).toBeLessThan(100);
+    expect(messages.some((m) => m.includes("毒胞子を撒き散らした"))).toBe(false);
+    expect(player.poisoned).toBeFalsy();
+  });
 });

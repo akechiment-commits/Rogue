@@ -67,7 +67,7 @@ describe("Explosion NPC Hostility and Mushroom Spores", () => {
     expect(ml.some(m => m.includes("店主が爆弾魔に怒った！"))).toBe(true);
   });
 
-  it("explosion damages mushroom monster and triggers counter spores", () => {
+  it("explosion damages mushroom monster without triggering counter spores", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 10, y: 10 });
     const ml = [];
@@ -90,7 +90,7 @@ describe("Explosion NPC Hostility and Mushroom Spores", () => {
     });
 
     expect(mushroom.hp).toBeLessThan(100);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("shopkeeper with barrier consumes barrier on explosion and gets angry", () => {

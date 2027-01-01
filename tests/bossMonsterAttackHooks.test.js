@@ -13,7 +13,7 @@ describe("Boss monster attacks against other monsters: barrier, fixed damage, sp
   afterEach(() => {
     vi.restoreAllMocks();
   });
-  it("mireuHyperthermicBreath hitting mushroom triggers counter spore, wakes dormant, bypasses fixedDamageOnly", () => {
+  it("mireuHyperthermicBreath hitting mushroom wakes dormant and bypasses fixedDamageOnly without counter spore", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 10, y: 5 });
     const ml = [];
@@ -46,7 +46,7 @@ describe("Boss monster attacks against other monsters: barrier, fixed damage, sp
 
     expect(mushroom.hp).toBe(30);
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("mireuSpikeFlail hitting mushroom triggers counter spore, wakes dormant, clamps fixed damage", () => {
@@ -85,7 +85,7 @@ describe("Boss monster attacks against other monsters: barrier, fixed damage, sp
     expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
   });
 
-  it("hexachromaticFireBreath hitting mushroom triggers counter spore, wakes dormant, bypasses fixedDamageOnly", () => {
+  it("hexachromaticFireBreath hitting mushroom wakes dormant and bypasses fixedDamageOnly without counter spore", () => {
     const dg = makeEmptyDg();
     const p = makePlayer({ x: 10, y: 5 });
     const ml = [];
@@ -119,10 +119,10 @@ describe("Boss monster attacks against other monsters: barrier, fixed damage, sp
 
     expect(mushroom.hp).toBe(20);
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
-  it("hexachromaticEarthquake hitting mushroom triggers counter spore, wakes dormant, bypasses fixedDamageOnly", () => {
+  it("hexachromaticEarthquake hitting mushroom wakes dormant and bypasses fixedDamageOnly without counter spore", () => {
     const dg = makeEmptyDg();
     const room = { x: 1, y: 1, w: 20, h: 10 };
     dg.rooms = [room];
@@ -157,10 +157,10 @@ describe("Boss monster attacks against other monsters: barrier, fixed damage, sp
 
     expect(mushroom.hp).toBe(80);
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
-  it("castShinryuLightning hitting mushroom triggers counter spore, wakes dormant, bypasses fixedDamageOnly", () => {
+  it("castShinryuLightning hitting mushroom wakes dormant and bypasses fixedDamageOnly without counter spore", () => {
     const dg = makeEmptyDg();
     const room = { x: 1, y: 1, w: 20, h: 10 };
     dg.rooms = [room];
@@ -195,7 +195,7 @@ describe("Boss monster attacks against other monsters: barrier, fixed damage, sp
 
     expect(mushroom.hp).toBe(50);
     expect(mushroom.dormant).toBe(false);
-    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(true);
+    expect(ml.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
 
   it("boss attacks respect victim barrier", () => {
