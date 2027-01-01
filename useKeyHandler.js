@@ -475,11 +475,10 @@ export function useKeyHandler({
               applyEquipmentUpgradeScroll(null, _clone, identifyMode, "");
               _wouldChange = JSON.stringify(_clone) !== _before;
             } else if (identifyMode.mode === 'bless') {
-              _wouldChange = _selIt.type === 'pot' || !(_selIt.blessed && !_selIt.cursed);
+              _wouldChange = _selIt.type === 'pot';
             } else if (identifyMode.mode === 'curse') {
               _wouldChange = _selIt.type === 'pot'
-                ? ((_selIt.capacity ?? 1) > 0 || !!_selIt.blessed || !!_selIt.cursed)
-                : !(_selIt.cursed && !_selIt.blessed);
+                && ((_selIt.capacity ?? 1) > 0 || !!_selIt.blessed || !!_selIt.cursed);
             } else if (identifyMode.mode === 'duplicate') {
               _wouldChange = !!identifyMode.cursed && _selIt.type !== "goal";
             }

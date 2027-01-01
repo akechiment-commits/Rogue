@@ -1157,10 +1157,9 @@ export function applyPotEffect(pot, item, ml, nameFn = null, dg = null, p = null
     const _wouldChange =
       pe === "hagen_dazs"
       || ((pe === "enhance" || pe === "weaken") && _plusType)
-      || (pe === "bless_pot" && item.type !== "gold_nugget"
-        && (item.type === "pot" || !(item.blessed && !item.cursed)))
-      || (pe === "curse_pot" && item.type !== "gold_nugget" && item.type !== "arrow"
-        && (item.type === "pot" ? ((item.capacity ?? 1) > 0 || item.blessed || item.cursed) : !(item.cursed && !item.blessed)))
+      || (pe === "bless_pot" && item.type === "pot")
+      || (pe === "curse_pot" && item.type === "pot"
+        && ((item.capacity ?? 1) > 0 || item.blessed || item.cursed))
       || (pe === "smoke" && item.type === "food" && !item.smoked)
       || (OIL_POT_EFFECTS.has(pe) && (item.type === "weapon" || item.type === "armor") && !hasAbility(item, OIL_PROOF_ABILITY))
       || (!!POT_FOOD_PREFIX[pe] && item.type === "food" && !(item.potFlavors || []).includes(pe));
@@ -7499,8 +7498,6 @@ export function applyWaterSplash(dg, cx, cy, blessed, cursed, ml, p = null, luFn
   } else if (it._hitokuibako && (
     (it.type === "food" && it.yabai) || it.iceCream
     || (it.type === "pot" && (blessed || (it.capacity ?? 1) > 0 || potOccupancyCount(it) > 0))
-    || (it.type !== "pot" && it.type !== "gold" && it.type !== "gold_nugget" && it.type !== "arrow"
-      && (blessed ? !(it.blessed && !it.cursed) : !(it.cursed && !it.blessed)))
   ) && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: cx, y: cy, nameFn: dnFn })) {
     /* 祝福/呪いの水で変化する代わりに出現した。 */
   } else if (crumbleFloorYabaiFood(it, "水", dg, p, ml, dnFn)) {
@@ -7623,7 +7620,6 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
     }
     else if (item.type === "scroll") _wouldChange = item.effect !== "blank";
     else if (item.type === "spellbook") _wouldChange = !!item.spell;
-    else if (item.type === "ring") _wouldChange = !!item.cursed && Math.random() < 0.05;
     else if (item.type === "pot" && item.potEffect === "gunpowder") _wouldChange = true;
     if (_wouldChange) {
       const _res = revealHitokuibakoOnItemChange(dg, item, pl, ml, { x: spr.x, y: spr.y, nameFn: dnFn });

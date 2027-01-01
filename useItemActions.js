@@ -786,8 +786,8 @@ export function useItemActions({
           const _blessable = _waterItems.filter(i => i.type === "pot" || !i.blessed);
           if (_blessable.length > 0) {
             const _bi = _blessable[Math.floor(Math.random() * _blessable.length)];
-            if (_bi._hitokuibako && revealHitokuibakoOnItemChange(dg, _bi, p, ml, { nameFn: dnameRef })) {
-              /* 祝福の代わりに出現 */
+            if (_bi._hitokuibako && _bi.type === "pot" && revealHitokuibakoOnItemChange(dg, _bi, p, ml, { nameFn: dnameRef })) {
+              /* 壺の容量変更の代わりに出現 */
             } else if (_bi.type === "pot") {
               _bi.capacity = (_bi.capacity || 0) + 1;
               ml.push(`${dnameRef(_bi)}が光り輝いた！容量が1増えた！(${_bi.capacity})【祝】`);
@@ -802,10 +802,7 @@ export function useItemActions({
           const _cursable = _waterItems.filter(i => i.type === "pot" || !i.cursed);
           if (_cursable.length > 0) {
             const _ci = _cursable[Math.floor(Math.random() * _cursable.length)];
-            if (_ci._hitokuibako && _ci.type !== "pot"
-              && revealHitokuibakoOnItemChange(dg, _ci, p, ml, { nameFn: dnameRef })) {
-              /* 呪いの代わりに出現（壺は reducePotCapacity 側で判定） */
-            } else if (_ci.type === "pot") {
+            if (_ci.type === "pot") {
               const result = reducePotCapacity(_ci, 1, dg, p, ml, dnameRef);
               if (!result.broken) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})【呪】`);
             } else {
@@ -3498,9 +3495,9 @@ export function useItemActions({
         } else {
           const _targetName = itemDisplayName(_target, sr.current.fakeNames, sr.current.ident, sr.current.nicknames);
           if (_mode === "bless") {
-            if (_target._hitokuibako && (_target.type === "pot" || !(_target.blessed && !_target.cursed))
+            if (_target._hitokuibako && _target.type === "pot"
               && revealHitokuibakoOnItemChange(dg, _target, p, ml, { nameFn: dnameRef })) {
-              /* 祝福の代わりに出現 */
+              /* 壺の容量変更の代わりに出現 */
             } else if (_target.type === "pot") {
               _target.capacity = (_target.capacity ?? 1) + 1;
               ml.push(`${_targetName}が祝福された！`);
@@ -3513,9 +3510,6 @@ export function useItemActions({
             if (!result.broken) {
               ml.push(`${_targetName}が呪われ、容量が1減った！`);
             }
-          } else if (_target._hitokuibako && !(_target.cursed && !_target.blessed)
-            && revealHitokuibakoOnItemChange(dg, _target, p, ml, { nameFn: dnameRef })) {
-            /* 呪いの代わりに出現 */
           } else {
             setPlayerItemProperties(p, _target, { cursed: true, blessed: false, bcKnown: true });
             ml.push(`${_targetName}が呪われた！`);

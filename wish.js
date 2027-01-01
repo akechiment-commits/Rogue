@@ -14,7 +14,7 @@ import {
   MAGIC_MARKER, WATER_BOTTLE, BLANK_SCROLL,
   getIdentKey, placeItemAt, killMonster, applyGeneratedRingPlus, revealAllFloorTraps,
   rollGeneratedWandCharges, penInitialCharges,
-  revealHitokuibakoOnItemChange, identifyHitokuibakoItem,
+  identifyHitokuibakoItem,
 } from "./items.js";
 import { trackBigbox, trackItem, trackTrap, filterIdentifiedRunDiscoveries } from "./DiscoveryTracker.js";
 import { uid, MW, MH, T, TI, DRO, rng, advanceNextExp } from "./utils.js";
@@ -475,8 +475,6 @@ function uncurseAll(p, dg = null, ml = null) {
   for (const it of [...new Set(list)]) {
     if (!it) continue;
     if (it.cursed) {
-      /* 呪いが解ける品がひとくいばこなら、変化の代わりに出現する */
-      if (it._hitokuibako && revealHitokuibakoOnItemChange(dg, it, p, ml)) continue;
       it.cursed = false;
       it.bcKnown = true;
     }

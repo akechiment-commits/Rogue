@@ -327,14 +327,10 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
     } else if (eff === "soften" || eff === "dig") {
       _wouldChange = !_prot;
     } else if (eff === "bless_wand" || eff === "curse_wand") {
-      if (target.type !== "gold_nugget" && target.type !== "arrow") {
+      if (target.type === "pot") {
         const _curseDir = (eff === "bless_wand") === (blMult < 1);
         if (!(_curseDir && _prot)) {
-          if (target.type === "pot") {
-            _wouldChange = !_curseDir || (target.capacity ?? 1) > 0 || !!target.blessed || !!target.cursed;
-          } else {
-            _wouldChange = _curseDir ? !(target.cursed && !target.blessed) : !(target.blessed && !target.cursed);
-          }
+          _wouldChange = !_curseDir || (target.capacity ?? 1) > 0 || !!target.blessed || !!target.cursed;
         }
       }
     }
@@ -1734,9 +1730,6 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           const _t = pick(_inv);
           if (isItemProtected(_t)) {
             ml.push(`${resolveItemName(_t, nameFn)}は加護の力で呪いから守られた！`);
-          } else if (_t._hitokuibako && _t.type !== "pot" && !(_t.cursed && !_t.blessed)
-            && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) {
-            /* 呪いの代わりに出現 */
           } else if (!changeInventoryPotCapacity(_t, -1, p, dg, ml, nameFn)) {
             const _tName = resolveItemName(_t, nameFn);
             setPlayerItemProperties(p, _t, { cursed: true, blessed: false, bcKnown: true });
@@ -1748,8 +1741,6 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           const _count = _bwBlessed ? 2 : 1;
           const _pool = shuffle([..._inv]).slice(0, _count);
           for (const _t of _pool) {
-            if (_t._hitokuibako && _t.type !== "pot" && !(_t.blessed && !_t.cursed)
-              && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) continue;
             if (!changeInventoryPotCapacity(_t, 1, p, dg, ml, nameFn)) {
               const _tName = resolveItemName(_t, nameFn);
               setPlayerItemProperties(p, _t, { blessed: true, cursed: false, bcKnown: true });
@@ -1826,10 +1817,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           // 呪われた呪いの杖→所持品を1つ祝福（反転）
           if (_inv.length === 0) { ml.push("所持品がないので効果がなかった。"); break; }
           const _t = pick(_inv);
-          if (_t._hitokuibako && _t.type !== "pot" && !(_t.blessed && !_t.cursed)
-            && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) {
-            /* 祝福の代わりに出現 */
-          } else if (!changeInventoryPotCapacity(_t, 1, p, dg, ml, nameFn)) {
+          if (!changeInventoryPotCapacity(_t, 1, p, dg, ml, nameFn)) {
             const _tName = resolveItemName(_t, nameFn);
             setPlayerItemProperties(p, _t, { blessed: true, cursed: false, bcKnown: true });
             ml.push(`${_tName}が祝福された！【呪→祝】`);
@@ -1844,8 +1832,6 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
               ml.push(`${resolveItemName(_t, nameFn)}は加護の力で呪いから守られた！`);
               continue;
             }
-            if (_t._hitokuibako && _t.type !== "pot" && !(_t.cursed && !_t.blessed)
-              && revealHitokuibakoOnItemChange(dg, _t, p, ml, { nameFn })) continue;
             if (!changeInventoryPotCapacity(_t, -1, p, dg, ml, nameFn)) {
               const _tName = resolveItemName(_t, nameFn);
               setPlayerItemProperties(p, _t, { cursed: true, blessed: false, bcKnown: true });

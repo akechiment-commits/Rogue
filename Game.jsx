@@ -1824,8 +1824,6 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             onItem: (it, mlx) => {
               const _hitDN = _wbItemNameFn(it);
               if (it.type === "gold" || it.type === "arrow") { mlx.push(`呪いの魔法弾が${_hitDN}に命中したが効果がなかった。`); return; }
-              if (it._hitokuibako && (it.blessed || !it.cursed)
-                && revealHitokuibakoOnItemChange(dg, it, pl, mlx, { x: it.x, y: it.y, nameFn: _wbItemNameFn })) return;
               if (it.blessed) { it.blessed = false; mlx.push(`呪いの魔法弾が${_hitDN}に命中！祝福が解けた！`); }
               else if (!it.cursed) { it.cursed = true; mlx.push(`呪いの魔法弾が${_hitDN}に命中！呪われた！【呪】`); }
               else mlx.push(`呪いの魔法弾が${_hitDN}に命中！（既に呪われている）`);
@@ -5029,8 +5027,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       if (item._hitokuibako && !internalMonsterSynthesis) {
         let _wouldChange = false;
         if (bb.kind === "reverse") {
-          _wouldChange = !["goal", "gold", "gold_nugget", "arrow", "pot"].includes(item.type)
-            && !!(item.blessed || item.cursed);
+          /* 祝呪の反転だけでは出現しない */
+          _wouldChange = false;
         } else if (bb.kind === "change") {
           /* 変化の場合は出現せず、そのまま別アイテムに変わる */
           _wouldChange = false;
@@ -5052,15 +5050,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           _wouldChange = item.type !== "gold" && item.type !== "goal"
             && ((item.plus || 0) !== 0 || (item.count || 1) > 1);
         } else if (bb.kind === "bless") {
-          _wouldChange = item.type !== "goal" && item.type !== "gold_nugget"
-            && (item.type === "pot" || !(item.blessed && !item.cursed));
+          _wouldChange = item.type === "pot";
         } else if (bb.kind === "curse") {
           if (!["goal", "gold", "gold_nugget"].includes(item.type)) {
             if (item.type === "pot") _wouldChange = (item.capacity ?? 1) > 0;
             else if (item.type === "food") {
               _wouldChange = !item.iceCream && !item.rotten && !(item.yabai && item.protected);
-            } else {
-              _wouldChange = !(item.cursed && !item.blessed);
             }
           }
         } else if (bb.kind === "trash") {
@@ -5778,8 +5773,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const _blessable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && (i.type === "pot" || !i.blessed));
       if (_blessable.length > 0) {
         const _bi = _blessable[Math.floor(Math.random() * _blessable.length)];
-        if (_bi._hitokuibako && revealHitokuibakoOnItemChange(dg, _bi, p, ml, { nameFn: dnameRef })) {
-          /* 祝福の代わりに出現 */
+        if (_bi._hitokuibako && _bi.type === "pot" && revealHitokuibakoOnItemChange(dg, _bi, p, ml, { nameFn: dnameRef })) {
+          /* 壺の容量変更の代わりに出現 */
         } else if (_bi.type === "pot") {
           _bi.capacity += 1;
           ml.push(`${dnameRef(_bi)}が光り輝いた！容量が1増えた！(${_bi.capacity})`);
@@ -5840,10 +5835,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const _cursable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && (i.type === "pot" || !i.cursed));
       if (_cursable.length > 0) {
         const _ci = _cursable[Math.floor(Math.random() * _cursable.length)];
-        if (_ci._hitokuibako && _ci.type !== "pot"
-          && revealHitokuibakoOnItemChange(dg, _ci, p, ml, { nameFn: dnameRef })) {
-          /* 呪いの代わりに出現（壺は reducePotCapacity 側で判定） */
-        } else if (_ci.type === "pot") {
+        if (_ci.type === "pot") {
           const result = reducePotCapacity(_ci, 1, dg, p, ml, dnameRef);
           if (!result.broken) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})`);
         } else {
@@ -6460,7 +6452,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     }
     p.gold -= price;
     let result;
-    if (!isStatusCure && item?._hitokuibako) {
+    if (!isStatusCure && service !== "remove_curse" && item?._hitokuibako) {
       const _hitokuMsgs = [];
       revealHitokuibakoOnItemChange(s.dungeon, item, p, _hitokuMsgs, {
         nameFn: (it) => itemDisplayName(it, s.fakeNames, s.ident, s.nicknames),

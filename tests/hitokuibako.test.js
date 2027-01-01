@@ -33,6 +33,7 @@ import {
   applyLightningToInventory,
   applyItemProtect,
   applyWaterSplash,
+  applyPotEffect,
   convertGreedBoxItem,
   makeScrollTransformedItem,
   revealHitokuibakoSynthesisMaterials,
@@ -573,17 +574,84 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
       expect(dg.items).toContain(item);
       expect(item._hitokuibako).toBeDefined();
     }
-    // 呪い解除の願いでも、変化する品は出現する
+    // 呪い解除の願いでも、祝福・呪い状態の変化だけでは出現せず化けたまま解呪される
     {
       const p = makePlayer({ x: 5, y: 5 });
       const dg = makeEmptyDg();
-      const item = mimic({ ...potion(), cursed: true });
+      const item = mimic({ ...potion(), cursed: true, fullIdent: true, bcKnown: true });
       p.inventory.push(item);
       expect(grantWish({ kind: "preset", id: "uncurse_all" }, { player: p, dungeon: dg, ml: [] }).ok).toBe(true);
-      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
-      expect(p.inventory).not.toContain(item);
-      expect(item.cursed).toBe(true);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+      expect(p.inventory).toContain(item);
+      expect(item.cursed).toBe(false);
+      expect(item._hitokuibako).toBeDefined();
+      expect(isWhiteTextItem(item, new Set(["p:heal"]))).toBe(false);
     }
+  });
+
+  it("祝福・呪い・解呪・祝呪反転の状態変化だけでは出現せず、壺の容量変更は出現する", () => {
+    const mimic = (item) => {
+      item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      return item;
+    };
+    const scroll = () => ({ ...ITEMS.find((i) => i.type === "scroll" && i.effect !== "blank") });
+
+    // 祝福の水・呪いの水（非壺）→ 出現せず祝呪だけ更新
+    for (const [blessed, cursed] of [[true, false], [false, true]]) {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic({ ...scroll(), x: 6, y: 5 });
+      dg.items.push(item);
+      applyWaterSplash(dg, 6, 5, blessed, cursed, [], p);
+      expect(dg.monsters).toHaveLength(0);
+      expect(dg.items).toContain(item);
+      expect(item.blessed).toBe(blessed);
+      expect(item.cursed).toBe(cursed);
+      expect(item._hitokuibako).toBeDefined();
+    }
+
+    // 祝福の水・呪いの水（壺）→ 容量が変わるので出現
+    for (const [blessed, cursed] of [[true, false], [false, true]]) {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const pot = mimic({ ...POTS.find((x) => x.potEffect === "none"), x: 6, y: 5, capacity: 3, contents: [] });
+      dg.items.push(pot);
+      applyWaterSplash(dg, 6, 5, blessed, cursed, [], p);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // 祝福の壺・呪いの壺（非壺）→ 出現せず祝呪だけ更新
+    for (const [potEffect, expectBlessed, expectCursed] of [["bless_pot", true, false], ["curse_pot", false, true]]) {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const pot = { ...POTS.find((x) => x.potEffect === potEffect), capacity: 3, contents: [] };
+      const item = mimic(scroll());
+      const res = applyPotEffect(pot, item, [], null, dg, p);
+      expect(res).toBeUndefined();
+      expect(dg.monsters).toHaveLength(0);
+      expect(item.blessed).toBe(expectBlessed);
+      expect(item.cursed).toBe(expectCursed);
+      expect(item._hitokuibako).toBeDefined();
+    }
+
+    // 祝福の杖・呪いの杖（床の非壺）→ 出現せず祝呪だけ更新
+    for (const [eff, expectBlessed, expectCursed] of [["bless_wand", true, false], ["curse_wand", false, true]]) {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const item = mimic({ ...scroll(), x: 6, y: 5 });
+      dg.items.push(item);
+      applyWandEffect(eff, "item", item, 1, 0, dg, p, [], () => {});
+      expect(dg.monsters).toHaveLength(0);
+      expect(dg.items).toContain(item);
+      expect(item.blessed).toBe(expectBlessed);
+      expect(item.cursed).toBe(expectCursed);
+      expect(item._hitokuibako).toBeDefined();
+    }
+
+    // 反転の大箱・司祭の解呪も出現しない配線を確認
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain('if (bb.kind === "reverse") {\n          /* 祝呪の反転だけでは出現しない */\n          _wouldChange = false;');
+    expect(gameSrc).toContain('if (!isStatusCure && service !== "remove_curse" && item?._hitokuibako)');
   });
 
   it("加護を付与すると出現せず、化けていた本物のアイテムに代わる", () => {

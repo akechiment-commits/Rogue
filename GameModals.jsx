@@ -1656,11 +1656,10 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
             applyEquipmentUpgradeScroll(null, _clone, mode, "");
             _wouldChange = JSON.stringify(_clone) !== _before;
           } else if (mode.mode === 'bless') {
-            _wouldChange = _selIt.type === 'pot' || !(_selIt.blessed && !_selIt.cursed);
+            _wouldChange = _selIt.type === 'pot';
           } else if (mode.mode === 'curse') {
             _wouldChange = _selIt.type === 'pot'
-              ? ((_selIt.capacity ?? 1) > 0 || !!_selIt.blessed || !!_selIt.cursed)
-              : !(_selIt.cursed && !_selIt.blessed);
+              && ((_selIt.capacity ?? 1) > 0 || !!_selIt.blessed || !!_selIt.cursed);
           } else if (mode.mode === 'duplicate') {
             _wouldChange = !!mode.cursed && _selIt.type !== "goal";
           }
