@@ -1520,7 +1520,8 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(useActionsSrc).not.toContain('} else if (it.type === "arrow" && it.magicStone) {');
 
     const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
-    expect(gameSrc).toContain('if (item.type === "arrow" && !throwModeRef.current && floorArrowRef.current === item)');
+    expect(gameSrc).toContain("if (item.type === 'arrow' && (actionFn === doShoot || actionFn === doThrow)) floorArrowRef.current = item;");
+    expect(gameSrc).toContain('if (item.type === "arrow" && !throwModeRef.current && floorArrowRef.current === item && _p.arrow !== item)');
   });
 
   it("大箱の売却・変換・呪い複製消滅で中身のひとくいばこは出現せず中身ごと消滅する", () => {

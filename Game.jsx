@@ -6755,8 +6755,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     _p.inventory.push(item);
     /* 足元の薬を使う場合は空き瓶を足元に置くフラグを立てる */
     if (item.type === 'potion') floorPotRef.current = true;
-    /* 足元の矢/石を射る場合はフロア戻しrefにセット */
-    if (item.type === 'arrow') floorArrowRef.current = item;
+    /* 足元の矢/石を射る・投げる場合のみフロア戻しrefにセット（装備時は戻さない） */
+    if (item.type === 'arrow' && (actionFn === doShoot || actionFn === doThrow)) floorArrowRef.current = item;
     actionFn(_idx);
     const restoreFloorItem = () => {
       const index = _p.inventory.indexOf(item);
@@ -6775,7 +6775,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       floorPotRef.current = null;
       if (_bottle && typeof _bottle === 'object') placeItemAt(_dg, _p.x, _p.y, _bottle, [], new Set(), 0, _p);
     }
-    if (item.type === "arrow" && !throwModeRef.current && floorArrowRef.current === item) {
+    if (item.type === "arrow" && !throwModeRef.current && floorArrowRef.current === item && _p.arrow !== item) {
       floorArrowRef.current = null;
       if (_p.inventory.includes(item)) restoreFloorItem();
     }
