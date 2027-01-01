@@ -548,6 +548,7 @@ export const VW_M = 13,
 /* 拾い/置き/商品メッセージ用：杖・ペン・マーカーは残り回数、対象アイテムは祝呪を付加 */
 export function _itemPickupSuffix(it, ident) {
   if (!it) return "";
+  if (it._hitokuibako?.identified) return "";
   const _protectTag = it.protected ? "【加護】" : "";
   const _key = getIdentKey(it);
   const _isIdent = !_key || ident?.has(_key);

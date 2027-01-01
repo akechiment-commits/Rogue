@@ -24,7 +24,7 @@ import { WISH_PRESETS, resolveWishText, getDiscoveredWishCatalog } from "./wish.
 import { isKeyUp, isKeyDown, isKeyLeft, isKeyRight } from "./inputKeys.js";
 import { scoresForDungeon, dungeonScoreLabel, scoreHeadline, formatDeathCause, loadAdventureScores } from "./adventureScores.js";
 import { listFloorInventoryEntries, floorEntryRole, floorEntryLabel, FLOOR_INFO_ROLES, floorUseLabel, isNonSteppableFloorTrap, floorTrapDesc } from "./floorInventory.js";
-import { formatPlusSuffix, isEquipmentPlusKnown, isItemChargesKnown } from "./inventoryLabel.js";
+import { formatPlusSuffix, isEquipmentPlusKnown, isItemChargesKnown, HITOKUIBAKO_DISGUISE_DESC } from "./inventoryLabel.js";
 import { pushPlayerTeleportAnim } from "./animEvents.js";
 import { isScrollTargetCandidate } from "./scrollTargetRules.js";
 import { getMarkerInkCost, MARKER_SPELLBOOK_INK_COST } from "./markerRules.js";
@@ -3770,6 +3770,16 @@ export function TpSelectModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
 
 /* ===== Pot Put Modal ===== */
 function renderItemDescCard(it, gs, mobile) {
+  if (it?._hitokuibako?.identified) {
+    return (
+      <div style={{ background: "#18182a", border: "1px solid #3a3a5a", borderRadius: 5, padding: "8px 10px", color: "#aab", fontSize: 13, lineHeight: "1.5em", marginTop: 4, maxWidth: mobile ? "100%" : "calc(100% - 230px)", boxSizing: "border-box" }}>
+        <div style={{ fontWeight: "bold", marginBottom: 4, fontSize: 14 }}>
+          {itemDisplayName(it, gs?.fakeNames, gs?.ident, gs?.nicknames)}
+        </div>
+        <div style={ITEM_DESC_TEXT_STYLE}>{HITOKUIBAKO_DISGUISE_DESC}</div>
+      </div>
+    );
+  }
   const _kk = getIdentKey(it);
   const _isUnident = it.type === "gold_nugget"
     ? !it.fullIdent && !it.bcKnown
@@ -4626,7 +4636,7 @@ export function InventoryModal({
                   </div>
                   {invMenuSel !== null && <div style={{ color: "#888", fontSize: 12, marginTop: 2 }}>←→:選択 Z:決定 X:キャンセル</div>}
                   {showDesc === i && renderItemDescCard(it, gs, mobile)}
-                  {mobile && it.type === "pot" && (
+                  {mobile && it.type === "pot" && !it._hitokuibako?.identified && (
                     <div role="region" aria-label="壺の中身" style={{
                       marginTop: 6, maxHeight: "38dvh", display: "flex", flexDirection: "column",
                       background: "#0e0e1a", border: "1px solid #8a6a20", borderRadius: 7,
@@ -4662,7 +4672,7 @@ export function InventoryModal({
         })
       )}
     </div>
-    {!mobile && _selectedPot?.type === "pot" && (
+    {!mobile && _selectedPot?.type === "pot" && !_selectedPot._hitokuibako?.identified && (
       <div role="region" aria-label="壺の中身" style={{
         position: "absolute", left: mobile ? 8 : "50%", right: mobile ? 8 : undefined,
         bottom: mobile ? 8 : 16, transform: mobile ? undefined : "translateX(-50%)",

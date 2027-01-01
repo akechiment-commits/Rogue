@@ -9751,6 +9751,7 @@ export function canDisguiseAsHitokuibako(item) {
 export function itemTextColor(item, ident = null) {
   if (!item) return "#ccc";
   if (item.shopPrice) return "#ff8844";
+  if (item._hitokuibako?.identified) return "#ccc";
   const key = getIdentKey(item);
   const unidentified = item.type === "gold_nugget"
     ? !item.fullIdent && !item.bcKnown

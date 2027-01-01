@@ -49,6 +49,9 @@ export function formatItemChargeChange(item, before, after, session = null) {
   return `(${before}→${after}回)`;
 }
 
+export const HITOKUIBAKO_DISGUISE_DESC =
+  "道具に化けている魔物。使おうとすると正体を現して襲いかかる。投げて当てると物理ダメージを与えたのち出現し、加護を付与すると化けていた本物の道具に変わる。";
+
 /** インベントリに表示する1アイテム分のラベルを組み立てる。 */
 export function formatInventoryItem(item, {
   player,
@@ -60,6 +63,11 @@ export function formatInventoryItem(item, {
   potOccupancyCount,
   getShopItemCharge,
 }) {
+  if (item?._hitokuibako?.identified) {
+    let label = displayName(item);
+    if (item.shopPrice) label += ` 〔未払:${getShopItemCharge(item)}G〕`;
+    return label;
+  }
   const equipped = player?.weapon === item ? "【武器】"
     : player?.armor === item ? "【防具】"
       : player?.arrow === item ? "【矢】"

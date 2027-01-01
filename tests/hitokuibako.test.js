@@ -58,7 +58,8 @@ import {
 } from "../items.js";
 import { fireTrapPlayer } from "../traps.js";
 import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
-import { itemDisplayName } from "../render.js";
+import { itemDisplayName, _itemPickupSuffix } from "../render.js";
+import { formatInventoryItem, HITOKUIBAKO_DISGUISE_DESC } from "../inventoryLabel.js";
 import { isScrollTargetCandidate } from "../scrollTargetRules.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { takeDueActions } from "../actionClock.js";
@@ -1212,6 +1213,63 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
     expect(gameSrc).toContain("scatterHitokuibakoInRoom(bb, item, dg, p, ml, lu");
     expect(gameSrc).not.toContain('bb.kind === "scatter" || bb.kind === "trash"');
+  });
+
+  it("正体が判明したひとくいばこは偽装先の付帯情報・祝呪色・壺中身プレビューを隠し、専用説明文を表示する", () => {
+    const labelOf = (it, opts = {}) => formatInventoryItem(it, {
+      player: null,
+      identified: new Set(["p:heal", "w:teleport", "o:none", "r:power_ring"]),
+      displayName: (entry) => itemDisplayName(entry, {}, new Set(["p:heal", "w:teleport", "o:none", "r:power_ring"]), {}),
+      getIdentKey: (entry) => entry.identKey ?? (entry.type === "potion" ? `p:${entry.effect}` : entry.type === "wand" ? `w:${entry.effect}` : entry.type === "pot" ? `o:${entry.potEffect}` : entry.type === "ring" ? `r:${entry.effect}` : null),
+      weaponAbilities: [{ id: "flame", name: "炎" }],
+      armorAbilities: [{ id: "dodge", name: "回避" }],
+      potOccupancyCount: (pot) => pot.contents?.length || 0,
+      getShopItemCharge: (entry) => entry.shopPrice,
+      ...opts,
+    });
+    const asIdentified = (base, name = "ひとくいばこ", monLevel = 1) => ({
+      ...base,
+      fullIdent: true,
+      bcKnown: true,
+      _hitokuibako: { baseKind: "hitokuibako", monLevel, name, identified: true },
+    });
+
+    const cases = [
+      asIdentified({ type: "weapon", name: "鉄の剣", atk: 5, plus: 3, blessed: true, abilities: ["flame"] }),
+      asIdentified({ type: "armor", name: "革の鎧", def: 4, plus: -1, cursed: true, abilities: ["dodge"] }, "ミミック", 2),
+      asIdentified({ type: "potion", name: "回復薬", effect: "heal", value: 40, blessed: true }),
+      asIdentified({ type: "food", name: "パン", value: 30, cooked: false, rotten: true }),
+      asIdentified({ type: "wand", name: "テレポートの杖", effect: "teleport", charges: 4, cursed: true }, "パンドラボックス", 3),
+      asIdentified({ type: "pot", name: "保存の壺", potEffect: "none", capacity: 3, contents: [{ name: "回復薬" }] }),
+      asIdentified({ ...makeArrow(5), blessed: true }),
+      asIdentified({ type: "ring", name: "力の指輪", effect: "power_ring", plus: 2 }),
+    ];
+
+    for (const it of cases) {
+      const expectedName = it._hitokuibako.name;
+      expect(labelOf(it)).toBe(expectedName);
+      expect(_itemPickupSuffix(it, new Set(["p:heal", "w:teleport", "o:none", "r:power_ring"]))).toBe("");
+      expect(itemTextColor(it, new Set(["p:heal", "w:teleport", "o:none", "r:power_ring"]))).toBe("#ccc");
+    }
+
+    // 未払い商品なら未払表示と商品色は維持する
+    const shopMimic = { ...cases[0], shopPrice: 500 };
+    expect(labelOf(shopMimic)).toBe("ひとくいばこ 〔未払:500G〕");
+    expect(itemTextColor(shopMimic, new Set())).toBe("#ff8844");
+
+    // 未判明なら通常どおり偽装先の付帯情報を表示する（正体を漏らさない）
+    const hiddenWeapon = {
+      type: "weapon", name: "鉄の剣", atk: 5, plus: 3, blessed: true, bcKnown: true, fullIdent: true, abilities: ["flame"],
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    expect(labelOf(hiddenWeapon)).toContain("鉄の剣+3 (攻+8) [炎]");
+
+    // 説明カードは専用説明文を使用し、壺中身プレビューも隠す
+    expect(HITOKUIBAKO_DISGUISE_DESC).toContain("道具に化けている魔物");
+    const modalsSrc = readFileSync(new URL("../GameModals.jsx", import.meta.url), "utf8");
+    expect(modalsSrc).toContain("HITOKUIBAKO_DISGUISE_DESC");
+    expect(modalsSrc).toContain("mobile && it.type === \"pot\" && !it._hitokuibako?.identified");
+    expect(modalsSrc).toContain("!mobile && _selectedPot?.type === \"pot\" && !_selectedPot._hitokuibako?.identified");
   });
 });
 
