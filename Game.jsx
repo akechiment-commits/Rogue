@@ -3820,7 +3820,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           const _stairBlock = getPlayerStairBlockMessage(p);
           if (_stairBlock) {
             ml.push(_stairBlock);
-          } else if (p.depth === 1) {
+          } else if (p.depth === 1 && sr.current.dungeonType !== "tutorial") {
             if (onReturnToHub) {
               requestExitToHub(ml);
               sr.current = { ...st }; setGs({ ...st });
@@ -3845,7 +3845,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           const _stairBlock = getPlayerStairBlockMessage(p);
           if (_stairBlock) {
             ml.push(_stairBlock);
-          } else if (p.depth === 1) {
+          } else if (p.depth === 1 && sr.current.dungeonType !== "tutorial") {
             if (onReturnToHub) {
               requestExitToHub(ml);
               sr.current = { ...st }; setGs({ ...st });
