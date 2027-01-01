@@ -8968,7 +8968,7 @@ export function dropProjectileAtFeetByGravity(shooter, dg, item, ml, p, luFn = n
       return { x: gx, y: gy, consumed: true };
     }
     if (item.effect === "water") applyWaterSplash(dg, gx, gy, !!item.blessed, !!item.cursed, ml, p, luFn, nameFn);
-    else splashPotion(dg, gx, gy, item.effect, item.value || 0, p, ml, luFn, !!item.blessed, !!item.cursed, nameFn, { killerMon, sourceIsPlayer });
+    else splashPotion(dg, gx, gy, item.effect, item.value || 0, p, ml, luFn, !!item.blessed, !!item.cursed, nameFn, killerMon);
     return { x: gx, y: gy, consumed: true, splash: true };
   }
   if (item.type === "pot") {

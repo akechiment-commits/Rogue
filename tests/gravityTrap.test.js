@@ -3,7 +3,7 @@ import { monsterAI } from "../monsters.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { T, hasGravityPentacle } from "../utils.js";
 import { fireTrapPlayer } from "../traps.js";
-import { fireTrapItem, setPitfallBag, clearPitfallBag } from "../items.js";
+import { fireTrapItem, setPitfallBag, clearPitfallBag, dropProjectileAtFeetByGravity, ITEMS } from "../items.js";
 
 describe("重力の魔方陣と敵の罠踏み", () => {
   it("未覚醒パトロールでも重力下では罠を踏む", () => {
@@ -160,6 +160,31 @@ describe("重力の魔方陣と敵の罠踏み", () => {
     } finally {
       clearPitfallBag();
     }
+  });
+
+  it("重力の魔方陣下でプレイヤーが投げた薬が敵を倒すと経験値が入りundefinedログにならない", () => {
+    const map = Array.from({ length: 12 }, () => Array(12).fill(T.FLOOR));
+    const mon = {
+      id: "m-grav-pot",
+      name: "スライム",
+      hp: 1,
+      maxHp: 10,
+      atk: 1,
+      def: 0,
+      exp: 42,
+      x: 5,
+      y: 5,
+      speed: 1,
+    };
+    const dg = makeEmptyDg({ map, rooms: [{ x: 1, y: 1, w: 10, h: 10 }], monsters: [mon] });
+    const pl = makePlayer({ x: 4, y: 5, exp: 0 });
+    const firePot = { ...ITEMS.find((i) => i.type === "potion" && i.effect === "fire"), id: "fp-grav" };
+    const ml = [];
+    dropProjectileAtFeetByGravity(pl, dg, firePot, ml, pl, () => {});
+    expect(dg.monsters).not.toContain(mon);
+    expect(pl.exp).toBe(42);
+    expect(ml.some((m) => String(m).includes("undefinedに倒された"))).toBe(false);
+    expect(ml.some((m) => String(m).includes("倒した！(+42exp)"))).toBe(true);
   });
 });
 
