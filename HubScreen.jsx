@@ -1125,6 +1125,7 @@ function DungeonEntrancePanel({ onClose, onStart, saveData, hasResumeSave }) {
   const isDebug    = dtype === "debug";
   const isTutorial = dtype === "tutorial";
   const maxStart = (isDebug || isTutorial) ? 1 : Math.min(Math.max(1, bestDepth), currentType.maxFloors);
+  const effectiveStartDepth = (isDebug || isTutorial) ? 1 : Math.min(Math.max(1, startDepth), maxStart);
 
   const doStart = () => {
     const startCheck = canStartAdventure(whCount, whMax);
@@ -1134,7 +1135,7 @@ function DungeonEntrancePanel({ onClose, onStart, saveData, hasResumeSave }) {
     }
     onStart({
       dungeonType: dtype,
-      startDepth:  (isDebug || isTutorial) ? 1 : startDepth,
+      startDepth:  effectiveStartDepth,
       maxFloors:   currentType.maxFloors,
       startGold:   carryGold,
       startInventory: hubInv,
@@ -1244,8 +1245,8 @@ function DungeonEntrancePanel({ onClose, onStart, saveData, hasResumeSave }) {
       {/* 開始階選択（デバッグ以外） */}
       {!isDebug && !isTutorial && (
         <div style={{ marginBottom:12 }}>
-          <div style={{ color:"#888", fontSize:12, marginBottom:6 }}>開始階: B{startDepth}F</div>
-          <input type="range" min={1} max={maxStart} value={Math.min(startDepth, maxStart)}
+          <div style={{ color:"#888", fontSize:12, marginBottom:6 }}>開始階: B{effectiveStartDepth}F</div>
+          <input type="range" min={1} max={maxStart} value={effectiveStartDepth}
             onChange={e => setStartDepth(Number(e.target.value))}
             style={{ width:"100%", accentColor:"#44f" }} />
           <div style={{ color:"#555", fontSize:11 }}>

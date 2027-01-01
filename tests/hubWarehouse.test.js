@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
   clampCarryGold,
@@ -166,5 +167,12 @@ describe("sortWarehouseItems", () => {
     const m2 = { name: "回復薬", type: "potion", _hitokuibako: { name: "ひとくいばこ", identified: true } };
     const sorted = sortWarehouseItems([m1, p, m2, w]);
     expect(sorted.map((it) => hubItemDisplayName(it))).toEqual(["短剣", "回復薬", "ひとくいばこ", "ミミック"]);
+  });
+
+  it("ダンジョン入口は切替後のmaxStartで開始階をクランプして出発する", () => {
+    const hubSrc = readFileSync(new URL("../HubScreen.jsx", import.meta.url), "utf8");
+    expect(hubSrc).toContain("const effectiveStartDepth = (isDebug || isTutorial) ? 1 : Math.min(Math.max(1, startDepth), maxStart);");
+    expect(hubSrc).toContain("startDepth:  effectiveStartDepth,");
+    expect(hubSrc).toContain("開始階: B{effectiveStartDepth}F");
   });
 });
