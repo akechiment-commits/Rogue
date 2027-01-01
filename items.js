@@ -2404,6 +2404,9 @@ export function extractPotContents(pot, dg, px, py, p, ml, luFn, blessed, cursed
     return { potRemovedAt: _idx !== -1 ? _idx : null };
   }
   if (pot.potEffect === "gunpowder") {
+    if (pot._hitokuibako && revealHitokuibakoOnItemChange(dg, pot, p, ml, { x: px, y: py })) {
+      return { potRemovedAt: null };
+    }
     if (pot.confinedMonsters?.length) releaseConfinedMonstersFromPot(pot, dg, px, py, p, ml);
     ml.push(`${resolveItemName(pot)}から火薬が吸い出され爆発した！`);
     doGunpowderExplosion(px, py, dg, p, ml, luFn, resolveItemName(pot));
@@ -2411,10 +2414,14 @@ export function extractPotContents(pot, dg, px, py, p, ml, luFn, blessed, cursed
   }
   /* 中身を先に切り離す。途中で壺が壊れても、放出済みの道具をもう一度出さない。 */
   const occupied = potOccupancyCount(pot);
+  const _oilEffects = { olive: "オリーブオイル", sesame: "ごま油", butter: "バター", mayonnaise: "マヨネーズ" };
+  if (pot._hitokuibako && _oilEffects[pot.potEffect] && occupied < (pot.capacity ?? 3)
+    && revealHitokuibakoOnItemChange(dg, pot, p, ml, { x: px, y: py })) {
+    return { potRemovedAt: null };
+  }
   const contents = [...(pot.contents || [])];
   pot.contents = [];
   if (pot.confinedMonsters?.length) releaseConfinedMonstersFromPot(pot, dg, px, py, p, ml);
-  const _oilEffects = { olive: "オリーブオイル", sesame: "ごま油", butter: "バター", mayonnaise: "マヨネーズ" };
   if (_oilEffects[pot.potEffect] && occupied < (pot.capacity ?? 3)) {
     ml.push(`${resolveItemName(pot)}から${_oilEffects[pot.potEffect]}が溢れ出た！`);
     pushSplashAnim(px, py, "#ccaa44");

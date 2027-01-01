@@ -58,6 +58,7 @@ import {
   scatterHitokuibakoInRoom,
   detonateNitroBox,
   absorbProjectileIntoMonster,
+  extractPotContents,
 } from "../items.js";
 import { fireTrapPlayer } from "../traps.js";
 import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
@@ -1601,6 +1602,27 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
 
     const wishSrc = readFileSync(new URL("../wish.js", import.meta.url), "utf8");
     expect(wishSrc).toContain("if (item._hitokuibako) {\n            identifyHitokuibakoItem(item);\n            return;\n          }");
+  });
+
+  it("火薬壺・油系壺に化けたひとくいばこへの吸い出しは爆発や油飛散の前に出現する", () => {
+    for (const [potEffect, blessed] of [["gunpowder", false], ["gunpowder", true], ["olive", false], ["mayonnaise", true]]) {
+      const dg = makeEmptyDg();
+      const p = makePlayer({ x: 5, y: 5, hp: 100, maxHp: 100, actionTime: 0 });
+      const mimicPot = {
+        ...makePot("floor"),
+        potEffect,
+        capacity: 3,
+        contents: [],
+        _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+      };
+      p.inventory.push(mimicPot);
+      const ml = [];
+      extractPotContents(mimicPot, dg, 5, 5, p, ml, () => {}, blessed, false);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+      expect(p.inventory).not.toContain(mimicPot);
+      expect(p.hp).toBe(100);
+      expect(dg.oilyTiles || []).toHaveLength(0);
+    }
   });
 });
 
