@@ -2607,8 +2607,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         delete st._portalWarpedThisTurn;
       }
       /* Phase 3: 罠・爆発の発火フェーズ（敵移動後、攻撃前） */
-      const { spinFired: _spinFired } = _timeStopActive
-        ? { spinFired: false }
+      const { spinFired: _spinFired, spinPitfall: _spinPitfall } = _timeStopActive
+        ? { spinFired: false, spinPitfall: false }
         : resolveTurnHazards(st, p, ml, {
             doExplosion,
             runMineExplosion,
@@ -2621,6 +2621,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             tickTimedEffects: _worldTick,
             worldTicks: _clock.worldTicks,
           });
+      if (_spinPitfall && p.hp > 0) {
+        const _spNd = chgFloor(p, 1, true);
+        if (_spNd) { st.dungeon = _spNd; spawnFlockStalker(st, p, _spNd, ml, 1); }
+      }
       /* Phase 4: モンスター攻撃フェーズ（移動なし） */
       const _arrivedMidTurn = !!st.dungeon._firstVisit;
       if (_arrivedMidTurn) {

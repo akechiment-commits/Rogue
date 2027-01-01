@@ -823,4 +823,14 @@ describe("removeTrap break loot", () => {
     expect(p2.rings).toEqual([]);
     expect(p2.maxHp).toBe(90);
   });
+
+  it("吹き飛ばしの罠で落とし穴の上に着地するとpitfallを返す", () => {
+    const p = makePlayer({ x: 5, y: 5, hp: 50, maxHp: 50, facing: { dx: 0, dy: -1 } });
+    const blow = { id: "bt-pf", effect: "blowback_trap", name: "吹き飛ばしの罠", x: 5, y: 5 };
+    const pit = { id: "pf-land", effect: "pitfall", name: "落とし穴", x: 5, y: 15 };
+    const dg = makeEmptyDg({ traps: [blow, pit] });
+    dg.map[16][5] = T.WALL;
+    const res = fireTrapPlayer(blow, p, dg, []);
+    expect(res).toBe("pitfall");
+  });
 });

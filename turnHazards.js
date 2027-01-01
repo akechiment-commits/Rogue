@@ -86,6 +86,6 @@ export function resolveTurnHazards(state, player, messages, {
   const pendingSpin = state._pendingSpin;
   delete state._pendingSpin;
   if (!canActivateTrap(dungeon, pendingSpin)) return { spinFired: false };
-  fireTrapPlayer(pendingSpin, player, dungeon, messages, getItemName, lu, { ident });
-  return { spinFired: true };
+  const spinResult = fireTrapPlayer(pendingSpin, player, dungeon, messages, getItemName, lu, { ident });
+  return { spinFired: true, spinPitfall: spinResult === "pitfall" };
 }
