@@ -1448,23 +1448,37 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           ? addIceChunksInv(p.inventory, it.count, p.maxInventory || 30, it)
           : addStonesInv(p.inventory, it.count, !!it.magicStone, p.maxInventory || 30, it);
         if (_added) {
+          clearDimensionalVaultItemCounter(it);
           showFirstEncounterTip("item_arrow");
-          ml.push(`${it.name}(${it.count}個)を拾った。`);
+          const _stoneLabel = it._hitokuibako?.identified
+            ? itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)
+            : `${it.name}(${it.count}個)`;
+          ml.push(`${_stoneLabel}を拾った。`);
           removeFloorItem(dg, it);
           go = true;
         } else {
-          ml.push(`${it.name}(${it.count}個)がある。持ち物がいっぱいだ！`);
+          const _stoneLabel = it._hitokuibako?.identified
+            ? itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)
+            : `${it.name}(${it.count}個)`;
+          ml.push(`${_stoneLabel}がある。持ち物がいっぱいだ！`);
           break;
         }
       } else if (it.type === "arrow" && !it.shopPrice) {
         const _arrowUnit = it.specialProjectile ? "個" : "本";
         if (addArrowsInv(p.inventory, it.count, !!it.poison, !!it.pierce, p.maxInventory || 30, !!it.bombArrow, !!it.strong, it.specialProjectile || null, it)) {
+          clearDimensionalVaultItemCounter(it);
           showFirstEncounterTip("item_arrow");
-          ml.push(`${it.name || "矢"}(${it.count}${_arrowUnit})を拾った。`);
+          const _arrowLabel = it._hitokuibako?.identified
+            ? itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)
+            : `${it.name || "矢"}(${it.count}${_arrowUnit})`;
+          ml.push(`${_arrowLabel}を拾った。`);
           removeFloorItem(dg, it);
           go = true;
         } else {
-          ml.push(`${it.name || "矢"}(${it.count}${_arrowUnit})がある。持ち物がいっぱいだ！`);
+          const _arrowLabel = it._hitokuibako?.identified
+            ? itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)
+            : `${it.name || "矢"}(${it.count}${_arrowUnit})`;
+          ml.push(`${_arrowLabel}がある。持ち物がいっぱいだ！`);
           break;
         }
       } else if (it.type === "goal") {
@@ -3908,15 +3922,25 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 ? addIceChunksInv(p.inventory, _grIt.count, p.maxInventory || 30, _grIt)
                 : addStonesInv(p.inventory, _grIt.count, !!_grIt.magicStone, p.maxInventory || 30, _grIt);
               if (_added) {
+                clearDimensionalVaultItemCounter(_grIt);
+                trackItem(_grIt);
                 showFirstEncounterTip("item_arrow");
-                ml.push(`${_grIt.name}(${_grIt.count}個)を拾った。`);
+                const _grStoneLabel = _grIt._hitokuibako?.identified
+                  ? itemDisplayName(_grIt, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)
+                  : `${_grIt.name}(${_grIt.count}個)`;
+                ml.push(`${_grStoneLabel}を拾った。`);
                 removeFloorItem(dg, _grIt);
               } else ml.push("持ち物がいっぱいだ！");
             } else if (_grIt.type === "arrow" && !_grIt.shopPrice) {
               const _grArrowUnit = _grIt.specialProjectile ? "個" : "本";
               if (addArrowsInv(p.inventory, _grIt.count, !!_grIt.poison, !!_grIt.pierce, p.maxInventory || 30, !!_grIt.bombArrow, !!_grIt.strong, _grIt.specialProjectile || null, _grIt)) {
+                clearDimensionalVaultItemCounter(_grIt);
+                trackItem(_grIt);
                 showFirstEncounterTip("item_arrow");
-                ml.push(`${_grIt.name || "矢"}(${_grIt.count}${_grArrowUnit})を拾った。`);
+                const _grArrowLabel = _grIt._hitokuibako?.identified
+                  ? itemDisplayName(_grIt, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)
+                  : `${_grIt.name || "矢"}(${_grIt.count}${_grArrowUnit})`;
+                ml.push(`${_grArrowLabel}を拾った。`);
                 removeFloorItem(dg, _grIt);
               } else ml.push("持ち物がいっぱいだ！");
             } else if (p.inventory.length >= (p.maxInventory || 30)) ml.push("持ち物がいっぱいだ！");
@@ -6456,7 +6480,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       if (isStatusCure) priest.priestCureServiceCount = cureCount + 1;
       else priest.priestServiceCount = requestCount + 1;
       setMsgs((prev) => [...prev.slice(-80), `司祭に${price}Gを渡した。`, ..._hitokuMsgs]);
+      setPriestMode(null);
       setPriestMenuSel(0);
+      priestRef.current = null;
       sr.current = { ...s };
       setGs({ ...sr.current });
       return;
@@ -6853,6 +6879,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const { player: _p, dungeon: _dg } = sr.current;
       const _ml = installPlayerHpMessageHook([], _p);
       revealHitokuibakoItem(_dg, pot, _p, _ml, { beforeName: dnameRef(pot) });
+      setShowInv(false);
+      setSelIdx(null);
+      setShowDesc(null);
       endTurn(sr.current, _p, _ml);
       setMsgs(prev => [...prev.slice(-80), ..._ml]);
       sr.current = { ...sr.current }; setGs({ ...sr.current });

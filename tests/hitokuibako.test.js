@@ -1656,5 +1656,18 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(knownActs.some((a) => a.id === "nickname")).toBe(false);
     expect(unknownActs.some((a) => a.id === "nickname")).toBe(true);
   });
+
+  it("拠点入口の色・モーダルクローズ・矢石拾得ログがひとくいばこに対応する", () => {
+    const hubSrc = readFileSync(new URL("../HubScreen.jsx", import.meta.url), "utf8");
+    expect(hubSrc).toContain('color: it._hitokuibako ? "#aaa" : (it.blessed ? "#ffd060" : it.cursed ? "#cc88ff" : "#aaa")');
+
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain("setPriestMode(null);\n      setPriestMenuSel(0);\n      priestRef.current = null;");
+    expect(gameSrc).toContain("revealHitokuibakoItem(_dg, pot, _p, _ml, { beforeName: dnameRef(pot) });\n      setShowInv(false);");
+    expect(gameSrc).toContain("const _stoneLabel = it._hitokuibako?.identified");
+    expect(gameSrc).toContain("const _arrowLabel = it._hitokuibako?.identified");
+    expect(gameSrc).toContain("const _grStoneLabel = _grIt._hitokuibako?.identified");
+    expect(gameSrc).toContain("const _grArrowLabel = _grIt._hitokuibako?.identified");
+  });
 });
 

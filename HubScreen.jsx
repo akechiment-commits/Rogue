@@ -1275,7 +1275,7 @@ function DungeonEntrancePanel({ onClose, onStart, saveData, hasResumeSave }) {
           <div style={{ display:"flex", flexDirection:"column", gap:1, maxHeight:110, overflowY:"auto" }}>
             {hubInv.slice(0, 30).map((it, i) => (
               <div key={i} style={{
-                color: it.blessed ? "#ffd060" : it.cursed ? "#cc88ff" : "#aaa", fontSize:11,
+                color: it._hitokuibako ? "#aaa" : (it.blessed ? "#ffd060" : it.cursed ? "#cc88ff" : "#aaa"), fontSize:11,
               }}>
                 · {hubItemLabel(it)}
               </div>
