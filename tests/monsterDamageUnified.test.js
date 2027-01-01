@@ -192,4 +192,20 @@ describe("Unified monster damage helper: applyDamageToMonster", () => {
     expect(target.hp).toBeLessThanOrEqual(0);
     expect(dg.monsters.includes(target)).toBe(false);
   });
+
+  it("noExp / awardExpToPlayer が killMonster の経験値抑止フラグと正しく一致する", () => {
+    const dg1 = makeEmptyDg();
+    const p1 = makePlayer({ x: 1, y: 1, exp: 0 });
+    const t1 = { id: "exp-1", name: "スライム", x: 2, y: 2, hp: 5, maxHp: 5, exp: 30 };
+    dg1.monsters = [t1];
+    applyDamageToMonster(t1, 10, { dungeon: dg1, player: p1, messages: [], awardExpToPlayer: true });
+    expect(p1.exp).toBe(30);
+
+    const dg2 = makeEmptyDg();
+    const p2 = makePlayer({ x: 1, y: 1, exp: 0 });
+    const t2 = { id: "exp-2", name: "スライム", x: 2, y: 2, hp: 5, maxHp: 5, exp: 30 };
+    dg2.monsters = [t2];
+    applyDamageToMonster(t2, 10, { dungeon: dg2, player: p2, messages: [], noExp: true });
+    expect(p2.exp).toBe(0);
+  });
 });
