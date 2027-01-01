@@ -48,7 +48,7 @@ function patrolDestination(monster, dungeon, occupied, blocked, player, distance
   const canEnter = (x, y) => {
     if (y <= 0 || y >= map.length - 1 || x <= 0 || x >= map[y].length - 1) return false;
     const tile = map[y][x];
-    if (!tile || tile === T.BWALL || (tile === T.WALL && !wallWalker)) return false;
+    if (!tile || ((tile === T.WALL || tile === T.BWALL) && !wallWalker)) return false;
     if (blocked.has(key(x, y))) return false;
     if (monsterOccupiesCell({ ...monster, x, y }, player.x, player.y)) return false;
     if (monsterBodyCells(monster, x, y).some(cell => occupied.has(key(cell.x, cell.y)))) return false;
@@ -69,7 +69,7 @@ function patrolDestination(monster, dungeon, occupied, blocked, player, distance
       visited.add(id);
       const next = { x, y, distance: pos.distance + 1, dx, dy };
       queue.push(next);
-      if (map[y][x] !== T.WALL) {
+      if (map[y][x] !== T.WALL && map[y][x] !== T.BWALL) {
         destinations.push(next);
         farthest = Math.max(farthest, next.distance);
       }

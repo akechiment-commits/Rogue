@@ -157,7 +157,7 @@ export function advanceMonsterUpkeep(dungeon, player, messages, {
   for (const monster of [...dungeon.monsters]) {
     if (monster.hp <= 0 || !monster.isBoss) continue;
     const tile = dungeon.map[monster.y]?.[monster.x];
-    const canRemainInWall = tile === T.WALL && monEffectiveWallWalker(monster);
+    const canRemainInWall = (tile === T.WALL || tile === T.BWALL) && monEffectiveWallWalker(monster);
     if ((tile !== T.WALL && tile !== T.BWALL) || canRemainInWall) {
       delete monster._wallEntryDamageTurn;
       continue;

@@ -192,6 +192,7 @@ describe("不在フロアの巡回と復帰", () => {
       [{ float: true }, T.WATER, true], [{ float: true, sealed: true }, T.WATER, false],
       [{ waterWalker: true, sealed: true }, T.WATER, true],
       [{ wallWalker: true }, T.WALL, true], [{ wallWalker: true, sealed: true }, T.WALL, false],
+      [{ wallWalker: true }, T.BWALL, true], [{ wallWalker: true, sealed: true }, T.BWALL, false],
     ]) {
       const { dungeon, player } = setup(extra);
       dungeon.map = dungeon.map.map(row => row.map(() => T.BWALL));

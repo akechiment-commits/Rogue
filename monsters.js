@@ -10060,7 +10060,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
       if (_plOnSanc) return;
       if (!_moveOnly && m.turnAttacks < monEffectiveMaxAttacks(m)) {
         m.turnAttacks++;
-        const _wwInWall = dg.map[m.y]?.[m.x] === T.WALL;
+        const _wwInWall = dg.map[m.y]?.[m.x] === T.WALL || dg.map[m.y]?.[m.x] === T.BWALL;
         monsterAttackPlayer(m, dg, pl, ml, d => _wwInWall
           ? `${m.name}が壁を突き抜けて攻撃！${d}ダメージ！`
           : `${m.name}の攻撃！${d}ダメージ！`, { onPlayerHit: _onHit, onPlayerMiss: _onMiss, luFn: _luFn });
@@ -10070,10 +10070,9 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
       /* 2回目以降は移動のみ → 経路探索へフォールスルー */
     }
     if (!_attackOnly && !_movementLocked) {
-      /* 外周・破壊不能壁以外は壁も含め通行可（他モンスターは bfsNext が迂回） */
+      /* 外周以外は通常壁・壊せる壁も含め通行可（他モンスターは bfsNext が迂回） */
       const _wwCan = (x, y) =>
-        x > 0 && x < MW - 1 && y > 0 && y < MH - 1 &&
-        dg.map[y]?.[x] !== T.BWALL;
+        x > 0 && x < MW - 1 && y > 0 && y < MH - 1;
       const _wwOk = (nx, ny) =>
         _wwCan(nx, ny) &&
         !(nx === pl.x && ny === pl.y) &&

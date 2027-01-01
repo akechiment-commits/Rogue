@@ -1200,7 +1200,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         _angerShopkeeper(target);
         if (drownMonsterIfNeeded(target, dg, p, ml, luFn, killerMon)) break;
         const landingTile = dg.map[target.y]?.[target.x];
-        const canRemainInWall = landingTile === T.WALL && monEffectiveWallWalker(target);
+        const canRemainInWall = (landingTile === T.WALL || landingTile === T.BWALL) && monEffectiveWallWalker(target);
         if ((landingTile === T.WALL || landingTile === T.BWALL) && !canRemainInWall) {
           if (target.isBoss) {
             target._wallEntryDamageTurn = worldTickDamageTurnForCurrentAction(p);
