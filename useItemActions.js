@@ -2265,6 +2265,9 @@ export function useItemActions({
               for (let _bx2 = 1; _bx2 < MW - 1; _bx2++) {
                 if (dg.map[_by2][_bx2] === T.WALL || dg.map[_by2][_bx2] === T.BWALL) {
                   dg.map[_by2][_bx2] = T.FLOOR; _bwCount++;
+                  for (const _wi of dg.items || []) {
+                    if (_wi.x === _bx2 && _wi.y === _by2 && _wi.wallEmbedded) uncoverWallEmbeddedItem(_wi, dg, p);
+                  }
                 }
               }
             }
@@ -2277,6 +2280,9 @@ export function useItemActions({
                 if (_bx2 === p.x && _by2 === p.y) continue;
                 if (dg.map[_by2][_bx2] === T.WALL || dg.map[_by2][_bx2] === T.BWALL) {
                   dg.map[_by2][_bx2] = T.FLOOR; _bwCount++;
+                  for (const _wi of dg.items || []) {
+                    if (_wi.x === _bx2 && _wi.y === _by2 && _wi.wallEmbedded) uncoverWallEmbeddedItem(_wi, dg, p);
+                  }
                 }
               }
             }

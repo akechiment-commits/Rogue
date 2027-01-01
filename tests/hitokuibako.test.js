@@ -1669,5 +1669,11 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(gameSrc).toContain("const _grStoneLabel = _grIt._hitokuibako?.identified");
     expect(gameSrc).toContain("const _grArrowLabel = _grIt._hitokuibako?.identified");
   });
+
+  it("壁崩しの巻物で壁を壊した時も壁埋めアイテムを露出させる", () => {
+    const useActionsSrc = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    const matches = useActionsSrc.match(/if \(_wi\.x === _bx2 && _wi\.y === _by2 && _wi\.wallEmbedded\) uncoverWallEmbeddedItem\(_wi, dg, p\);/g) || [];
+    expect(matches).toHaveLength(2);
+  });
 });
 
