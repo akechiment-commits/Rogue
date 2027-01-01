@@ -5055,7 +5055,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           /* 壺の容量-1のみ変化とみなす（食料含む通常呪いでは出現しない） */
           _wouldChange = item.type === "pot" && (item.capacity ?? 1) > 0;
         } else if (bb.kind === "trash") {
-          _wouldChange = true;
+          /* ゴミ箱はアイテムのまま消滅し出現しない */
+          _wouldChange = false;
         }
         if (_wouldChange) {
           revealHitokuibakoOnItemChange(dg, item, sr.current.player, ml, {

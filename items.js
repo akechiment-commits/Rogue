@@ -2118,7 +2118,7 @@ export function detonateNitroBox(bb, dg, p, ml, luFn, nameFn = null, center = nu
   stageBigbox(bb);
   dg.bigboxes = (dg.bigboxes || []).filter((b) => b !== bb);
   for (const item of contents) {
-    if (revealHitokuibakoOnItemChange(dg, item, p, ml, { x, y, nameFn })) continue;
+    /* ひとくいばこも含めアイテムのまま爆発で消滅し出現しない */
     ml.push(`${resolveItemName(item, nameFn)}がニトロ箱の爆発で消滅した！`);
   }
   doGunpowderExplosion(x, y, dg, p, ml, luFn, "ニトロ箱", killerMon, context);
@@ -5569,6 +5569,13 @@ export function absorbProjectileIntoMonster(monster, item, dg, p, ml, luFn, opts
   if (farcastMode === "farcast" || (sourceIsPlayer && farcastMode !== "cursed" && hasRingEffect(p, "farcast_ring"))) return false;
   if (monster.sealed) return false;
   if (monster.baseKind === "synthmonster") {
+    if (item._hitokuibako) {
+      const beforeName = nameFn ? nameFn(item) : resolveItemName(item);
+      if (!revealHitokuibakoItem(dg, item, p, ml, { x: monster.x, y: monster.y, beforeName, luFn })) {
+        placeItemAt(dg, monster.x, monster.y, item, ml, new Set(), 0, p);
+      }
+      return true;
+    }
     const box = ensureSynthMonsterBox(monster);
     if (bbFn) {
       bbFn(box, item, dg, ml, { killerMon, sourceIsPlayer, fireTrapFn });

@@ -56,6 +56,8 @@ import {
   confineMonsterInPot,
   confinePlayerInImprisonPot,
   scatterHitokuibakoInRoom,
+  detonateNitroBox,
+  absorbProjectileIntoMonster,
 } from "../items.js";
 import { fireTrapPlayer } from "../traps.js";
 import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
@@ -1339,6 +1341,100 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(modalsSrc).toContain("HITOKUIBAKO_DISGUISE_DESC");
     expect(modalsSrc).toContain("mobile && it.type === \"pot\" && !it._hitokuibako?.identified");
     expect(modalsSrc).toContain("!mobile && _selectedPot?.type === \"pot\" && !_selectedPot._hitokuibako?.identified");
+  });
+
+  it("ゴミ箱に入れたひとくいばこは出現せずアイテムのまま消滅する", () => {
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain('} else if (bb.kind === "trash") {\n          /* ゴミ箱はアイテムのまま消滅し出現しない */\n          _wouldChange = false;');
+  });
+
+  it("ニトロ箱のひとくいばこは出現せずアイテムのまま爆発して消滅する", () => {
+    const dg = makeEmptyDg();
+    const p = makePlayer({ x: 5, y: 5, hp: 100, maxHp: 100 });
+    const mimic = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      id: "nitro-mimic",
+      name: "回復薬",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const bb = {
+      id: "nitro-box-1",
+      kind: "nitro",
+      name: "ニトロ箱",
+      x: 6,
+      y: 5,
+      capacity: 1,
+      contents: [mimic],
+    };
+    dg.bigboxes.push(bb);
+    const ml = [];
+
+    expect(detonateNitroBox(bb, dg, p, ml, () => {})).toBe(true);
+    expect(dg.bigboxes).not.toContain(bb);
+    expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+    expect(ml.some((m) => m.includes("正体を現した"))).toBe(false);
+    expect(ml.some((m) => m.includes("ニトロ箱が爆発した"))).toBe(true);
+    expect(ml.some((m) => m.includes("ニトロ箱の爆発で消滅した"))).toBe(true);
+  });
+
+  it("合成獣にひとくいばこを投げ当てると入らず出現し、強化もされない", () => {
+    const p = makePlayer({ x: 4, y: 5, actionTime: 0 });
+    const dg = makeEmptyDg();
+    const existingItem = { ...ITEMS.find((i) => i.type === "weapon"), id: "existing-sword" };
+    const synth = {
+      name: "合成獣",
+      baseKind: "synthmonster",
+      x: 6,
+      y: 5,
+      hp: 48,
+      maxHp: 48,
+      atk: 24,
+      def: 8,
+      speed: 0.5,
+      synthBox: { kind: "synthesis", name: "合成獣", contents: [existingItem], capacity: 99, internalMonsterSynthesis: true },
+    };
+    dg.monsters.push(synth);
+    const mimic = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      id: "synth-mimic",
+      name: "回復薬",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const ml = [];
+
+    expect(absorbProjectileIntoMonster(synth, mimic, dg, p, ml, () => {})).toBe(true);
+    expect(synth.synthBox.contents).toEqual([existingItem]);
+    expect(synth.speed).toBe(0.5);
+    expect(synth.atk).toBe(24);
+    expect(synth._synthAtkBoost).toBeUndefined();
+    expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    expect(ml.some((m) => m.includes("飲み込んだ"))).toBe(false);
+    expect(ml.some((m) => m.includes("ひとくいばこだった！"))).toBe(true);
+
+    // 周囲が埋まって出現場所がない場合は正体判明済みで床に落ち、強化されない
+    const dgBlocked = makeEmptyDg();
+    for (let y = 2; y <= 10; y++) for (let x = 2; x <= 10; x++) dgBlocked.map[y][x] = T.WALL;
+    dgBlocked.map[6][6] = T.FLOOR;
+    const synth2 = { name: "合成獣", baseKind: "synthmonster", x: 6, y: 6, hp: 48, maxHp: 48, atk: 24, def: 8, speed: 0.5 };
+    dgBlocked.monsters.push(synth2);
+    const p2 = makePlayer({ x: 1, y: 1, actionTime: 0 });
+    const mimic2 = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      id: "synth-mimic-blocked",
+      name: "回復薬",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const ml2 = [];
+
+    expect(absorbProjectileIntoMonster(synth2, mimic2, dgBlocked, p2, ml2, () => {})).toBe(true);
+    expect(synth2.synthBox).toBeUndefined();
+    expect(synth2.speed).toBe(0.5);
+    expect(synth2.atk).toBe(24);
+    expect(synth2._synthAtkBoost).toBeUndefined();
+    expect(mimic2._hitokuibako.identified).toBe(true);
+    expect(dgBlocked.items).toContain(mimic2);
+    expect(dgBlocked.monsters.filter((m) => m.baseKind === "hitokuibako")).toHaveLength(0);
+    expect(ml2.some((m) => m.includes("出現場所がなかった"))).toBe(true);
   });
 });
 
