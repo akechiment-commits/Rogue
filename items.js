@@ -4739,6 +4739,10 @@ export function fireTrapItem(trap, item, dg, tx, ty, ml, ft, p = null, nameFn = 
           ml.push("重力の魔方陣の力で吹き飛ばされなかった！");
           return "restart";
         }
+        if (hasRingEffect(p, "core_ring")) {
+          ml.push("体幹の指輪の力で吹き飛ばされなかった！");
+          return "restart";
+        }
         const _pfd = p.facing || { dx: 0, dy: 1 };
         const _pbdx = -(_pfd.dx || 0), _pbdy = -(_pfd.dy || 0);
         const _blowFromX = p.x, _blowFromY = p.y;

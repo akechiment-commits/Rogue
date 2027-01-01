@@ -314,6 +314,10 @@ export function fireTrapPlayer(trap, p, dg, ml, nameFn = null, luFn = null, ctx 
         ml.push(`${trap.name}が発動！しかし重力の魔方陣の力で吹き飛ばされなかった！`);
         break;
       }
+      if (hasRingEffect(p, "core_ring")) {
+        ml.push(`${trap.name}が発動！しかし体幹の指輪の力で吹き飛ばされなかった！`);
+        break;
+      }
       const _pfd = p.facing || { dx: 0, dy: 1 };
       const _pbdx = -(_pfd.dx || 0), _pbdy = -(_pfd.dy || 0);
       const _blowFromX = p.x, _blowFromY = p.y;
