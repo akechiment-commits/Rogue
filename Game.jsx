@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, rotFood, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, markCarryInItemKnown, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, markCarryInItemKnown, isUnverifiedHitokuItem, scatterHitokuibakoInRoom,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -5063,7 +5063,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               _wouldChange = !(item.cursed && !item.blessed);
             }
           }
-        } else if (bb.kind === "scatter" || bb.kind === "trash") {
+        } else if (bb.kind === "trash") {
           _wouldChange = true;
         }
         if (_wouldChange) {
@@ -5311,7 +5311,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           : [];
         const _scPInRoom = _scRoom && p.x >= _scRoom.x && p.x < _scRoom.x + _scRoom.w && p.y >= _scRoom.y && p.y < _scRoom.y + _scRoom.h;
         const _scDnFn = (gi) => itemDisplayName(gi, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
-        if (_scMons.length === 0 && !_scPInRoom) {
+        if (item._hitokuibako) {
+          scatterHitokuibakoInRoom(bb, item, dg, p, ml, lu, {
+            killerMon,
+            nameFn: _scDnFn,
+            floorChanged,
+          });
+        } else if (_scMons.length === 0 && !_scPInRoom) {
           ml.push("しかし部屋には誰もいなかった。");
         } else {
           ml.push(`${_idn}が部屋中に拡散した！`);

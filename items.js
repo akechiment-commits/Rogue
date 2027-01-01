@@ -5316,6 +5316,51 @@ export function applyHitokuibakoPhysicalHitToPlayer(item, dg, p, ml, opts = {}) 
   return { blocked: false, dmg };
 }
 
+/**
+ * 拡散の大箱にひとくいばこを入れた時の共通処理。
+ * 部屋内全員（敵・プレイヤー）に純粋な物理投擲ダメージのみを与えて消滅する（出現しない・偽装先の特殊効果なし）。
+ */
+export function scatterHitokuibakoInRoom(bb, item, dg, p, ml, luFn, opts = {}) {
+  if (!bb || !item || !dg) return { roomFound: false, monstersHit: 0, playerHit: false };
+  const _scDnFn = opts.nameFn || null;
+  const _idn = resolveItemName(item, _scDnFn);
+  const _scRoom = findRoom(dg.rooms, bb.x, bb.y);
+  const _scMons = _scRoom
+    ? (dg.monsters || []).filter((m) => !m.disguisedAsItem && monsterBodyCells(m).some(
+      (c) => c.x >= _scRoom.x && c.x < _scRoom.x + _scRoom.w && c.y >= _scRoom.y && c.y < _scRoom.y + _scRoom.h,
+    ))
+    : [];
+  const _scPInRoom = !!(_scRoom && p && p.x >= _scRoom.x && p.x < _scRoom.x + _scRoom.w && p.y >= _scRoom.y && p.y < _scRoom.y + _scRoom.h);
+  if (_scMons.length === 0 && !_scPInRoom) {
+    ml?.push("しかし部屋には誰もいなかった。");
+    return { roomFound: !!_scRoom, monstersHit: 0, playerHit: false };
+  }
+  ml?.push(`${_idn}が部屋中に拡散した！`);
+  let monstersHit = 0;
+  for (const m of [..._scMons]) {
+    if (opts.floorChanged?.()) break;
+    if (!dg.monsters?.includes(m) || m.hp <= 0) continue;
+    applyHitokuibakoPhysicalHitToMonster(item, m, dg, p, ml, luFn, {
+      killerMon: opts.killerMon || null,
+      nameFn: _scDnFn,
+      hitMessage: (target, dmg) => `${_idn}が${target.name}に命中！${dmg}ダメージ！`,
+    });
+    monstersHit++;
+  }
+  let playerHit = false;
+  if (_scPInRoom && !opts.floorChanged?.()) {
+    applyHitokuibakoPhysicalHitToPlayer(item, dg, p, ml, {
+      nameFn: _scDnFn,
+      ignoreDefense: true,
+      applyFrozenMult: false,
+      deathCause: `${_idn}が当たって`,
+      hitMessage: (dmg) => `${_idn}が${pl()}に命中！${dmg}ダメージ！`,
+    });
+    playerHit = true;
+  }
+  return { roomFound: !!_scRoom, monstersHit, playerHit };
+}
+
 /** 腐った・ヤバイ食料の敵への攻撃力半減。ボスだけ毒矢と同じ時限効果にする。 */
 export function applyFoodAttackHalfToMonster(mon, ml, sourceName) {
   if (!mon || mon.hp <= 0) return false;

@@ -54,6 +54,7 @@ import {
   clearShopItemTags,
   confineMonsterInPot,
   confinePlayerInImprisonPot,
+  scatterHitokuibakoInRoom,
 } from "../items.js";
 import { fireTrapPlayer } from "../traps.js";
 import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
@@ -1173,6 +1174,44 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(useItemSrc).toContain("if (it._hitokuibako) {");
     expect(useItemSrc).toContain("applyHitokuibakoPhysicalHitToMonster");
     expect(useItemSrc).toContain("applyHitokuibakoPhysicalHitToPlayer");
+  });
+
+  it("拡散の大箱にひとくいばこを入れると部屋内全員に物理投擲ダメージだけ与えて消滅する", () => {
+    const samples = [
+      { ...ITEMS.find((i) => i.effect === "heal"), value: 40, id: "sc-heal" },
+      { ...ITEMS.find((i) => i.type === "wand"), effect: "lightning", charges: 5, id: "sc-wand" },
+      { ...POTS.find((x) => x.potEffect === "gunpowder"), id: "sc-gp", capacity: 3, contents: [] },
+      { type: "food", name: "ヤバイ肉", value: 20, yabai: true, id: "sc-yabai" },
+      { type: "arrow", name: "爆弾矢", atk: 6, bombArrow: true, count: 5, id: "sc-bomb" },
+      { type: "weapon", name: "鉄の剣", atk: 12, plus: 2, id: "sc-wep" },
+    ];
+    for (const base of samples) {
+      const mimic = { ...base, _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false } };
+      const monIn = { id: "m-in", name: "スライム", hp: 50, maxHp: 50, def: 0, x: 4, y: 4 };
+      const monOut = { id: "m-out", name: "別室の敵", hp: 50, maxHp: 50, def: 0, x: 18, y: 18 };
+      const p = makePlayer({ x: 6, y: 6, hp: 50, maxHp: 100 });
+      const bb = { kind: "scatter", name: "拡散の大箱", x: 5, y: 5, capacity: 3, contents: [] };
+      const dg = makeEmptyDg({
+        rooms: [{ x: 2, y: 2, w: 6, h: 6 }],
+        monsters: [monIn, monOut],
+        bigboxes: [bb],
+      });
+      const res = scatterHitokuibakoInRoom(bb, mimic, dg, p, [], () => {}, {});
+      expect(res.monstersHit).toBe(1);
+      expect(res.playerHit).toBe(true);
+      expect(monIn.hp).toBeLessThan(50);
+      expect(p.hp).toBeLessThan(50);
+      expect(monOut.hp).toBe(50);
+      expect(p.poisonTurns || 0).toBe(0);
+      expect(p.confusedTurns || 0).toBe(0);
+      expect(monIn.poisonTurns || 0).toBe(0);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+      expect(dg.bigboxes).toContain(bb);
+    }
+
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain("scatterHitokuibakoInRoom(bb, item, dg, p, ml, lu");
+    expect(gameSrc).not.toContain('bb.kind === "scatter" || bb.kind === "trash"');
   });
 });
 
