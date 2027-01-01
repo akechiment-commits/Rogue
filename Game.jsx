@@ -3360,6 +3360,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               const _hitX = _attackSlot.x, _hitY = _attackSlot.y;
               if (!dg.monsters.includes(attackMon) || !monsterOccupiesCell(attackMon, _hitX, _hitY) ||
                   !_inMeleeRange(attackMon)) continue;
+              let _meleePerformed = false;
             if (attackMon.isPlayerClone) {
               /* 分身へ歩き込むと、行商人と同じく互いの位置を入れ替える。 */
               if (mon === attackMon && Math.max(Math.abs(attackMon.x - p.x), Math.abs(attackMon.y - p.y)) === 1) {
@@ -3417,6 +3418,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               ml.push(`平和主義状態のため攻撃できない！(残り${p.pacifistTurns}ターン)`);
               acted = true;
             } else {
+              _meleePerformed = true;
               /* 近接命中率95%（必中状態なら100%） */
               const _meleeSureHit = (p.sureHitTurns || 0) > 0;
               if (checkMonsterEvasion(attackMon, { sureHit: _meleeSureHit, baseMissRate: 0.05 })) {
@@ -3606,6 +3608,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               } /* end guardian else */
               } /* end else (hit) */
             } /* end melee hit branches */
+            if (_meleePerformed) {
             const shots = (p.rings || []).filter(ring => ring.effect === "shoot_ring").length;
             for (let shot = 0; shot < shots && p.arrow?.count > 0 && p.hp > 0; shot++) {
               ml.push("【射撃の指輪】追加射撃！");
@@ -3618,6 +3621,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                   if (target.hp <= 0) _ad.damages.push({ type: "flash", x: target.x, y: target.y, color: "#ff2200", duration: 150 });
                 },
               });
+            }
             }
             }
             /* 武器の吹き飛ばし能力は全攻撃セル・連撃の後に、1体につき1回だけ適用する。 */

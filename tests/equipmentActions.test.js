@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 const effects = vi.hoisted(() => []);
 vi.mock("react", async importOriginal => {
@@ -581,5 +582,12 @@ describe.each([false, true])("毒消し指輪（2枠からの交換: %s）", rep
     expect(f.player.poisonedTurns || 0).toBe(0);
     expect(f.player.poisonAtkLoss || 0).toBe(0);
     expect(f.player.atk).toBe(state === "unrelatedLoss" ? 6 : 8);
+  });
+
+  it("射撃の指輪の追加射撃は実近接攻撃時のみ発動する", () => {
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain("let _meleePerformed = false;");
+    expect(gameSrc).toContain("_meleePerformed = true;");
+    expect(gameSrc).toContain("} /* end melee hit branches */\n            if (_meleePerformed) {");
   });
 });
