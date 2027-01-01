@@ -9077,22 +9077,27 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
     }
   }
 
-  /* ===== ボムスライム：HPが一桁になると警告→次ターンに爆発 ===== */
-  if (m.subtype === "deathbomb" && monCanUseExplosiveAbility(m) && m.hp > 0 && m.hp <= 9 && !m.deathBombExploded) {
-    if (m.deathBombReady) {
-      if (isFireExplosionNullified(dg, pl)) {
-        m.deathBombReady = false;
+  /* ===== ボムスライム：低HPで点滅警告（移動・攻撃は続行）、HPが一桁になると即自爆 ===== */
+  if (m.subtype === "deathbomb" && !m.deathBombExploded) {
+    const _dbWarnHp = (m.monLevel || 1) >= 3 ? 45 : (m.monLevel || 1) === 2 ? 30 : 20;
+    if (m.hp > _dbWarnHp) {
+      m.deathBombReady = false;
+    } else if (monCanUseExplosiveAbility(m)) {
+      if (m.hp > 0 && m.hp <= 9) {
+        if (_moveOnly) return;
+        if (isFireExplosionNullified(dg, pl)) {
+          m.deathBombReady = false;
+          return;
+        }
+        m.deathBombExploded = true;
+        const _dbX = m.x, _dbY = m.y, _dbName = m.name;
+        killMonster(m, dg, pl, ml, _luFn, true); // 自爆→経験値なし
+        doExplosion(_dbX, _dbY, dg, pl, ml, null, `${_dbName}の爆発`, null, _luFn, false, true, true, true);
         return;
+      } else if (m.hp >= 10 && !m.deathBombReady) {
+        m.deathBombReady = true;
+        ml.push(`${m.name}が点滅し始めた！爆発寸前だ！`);
       }
-      m.deathBombExploded = true;
-      const _dbX = m.x, _dbY = m.y, _dbName = m.name;
-      killMonster(m, dg, pl, ml, _luFn, true); // 自爆→経験値なし
-      doExplosion(_dbX, _dbY, dg, pl, ml, null, `${_dbName}の爆発`, null, _luFn, false, true, true, true);
-      return;
-    } else {
-      m.deathBombReady = true;
-      ml.push(`${m.name}が点滅し始めた！爆発寸前だ！`);
-      return;
     }
   }
 
