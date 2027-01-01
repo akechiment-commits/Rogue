@@ -1529,5 +1529,65 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(modalsSrc).not.toContain("_revealBbContents");
     expect(keySrc).not.toContain("_revealBbContents");
   });
+
+  it("判明済みひとくいばこ出現時に名前重複メッセージが出ず、拡散時は正体→拡散→命中の順で出る", () => {
+    // 判明済み・出現成功
+    const p1 = makePlayer({ x: 5, y: 5, actionTime: 0 });
+    const dg1 = makeEmptyDg();
+    const known1 = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      id: "known-msg-1",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: true },
+    };
+    p1.inventory.push(known1);
+    const ml1 = [];
+    expect(revealHitokuibakoItem(dg1, known1, p1, ml1, { beforeName: "ひとくいばこ" })).not.toBeNull();
+    expect(ml1).toContain("ひとくいばこが正体を現した！");
+    expect(ml1.some((m) => m.includes("ひとくいばこはひとくいばこだった"))).toBe(false);
+
+    // 判明済み・出現場所なし
+    const p2 = makePlayer({ x: 10, y: 10, actionTime: 0 });
+    const dg2 = makeEmptyDg();
+    for (let y = 6; y <= 14; y++) for (let x = 6; x <= 14; x++) dg2.map[y][x] = T.WALL;
+    dg2.map[10][10] = T.FLOOR;
+    const known2 = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      id: "known-msg-2",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: true },
+    };
+    p2.inventory.push(known2);
+    const ml2 = [];
+    expect(revealHitokuibakoItem(dg2, known2, p2, ml2, { beforeName: "ひとくいばこ" })).toBeNull();
+    expect(ml2).toContain("ひとくいばこは出現場所がなかった！");
+
+    // 拡散時（未判明）: 正体判明 → 拡散 → 敵命中 → プレイヤー命中
+    const hidden = {
+      ...ITEMS.find((i) => i.effect === "heal"),
+      name: "回復薬",
+      id: "sc-msg-hidden",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const monIn = { id: "m-sc", name: "スライム", hp: 50, maxHp: 50, def: 0, x: 4, y: 4 };
+    const p3 = makePlayer({ x: 6, y: 6, hp: 50, maxHp: 100 });
+    const bb = { kind: "scatter", name: "拡散の大箱", x: 5, y: 5, capacity: 3, contents: [] };
+    const dg3 = makeEmptyDg({ rooms: [{ x: 2, y: 2, w: 6, h: 6 }], monsters: [monIn], bigboxes: [bb] });
+    const ml3 = [];
+    scatterHitokuibakoInRoom(bb, hidden, dg3, p3, ml3, () => {}, {});
+    expect(ml3[0]).toBe("回復薬はひとくいばこだった！");
+    expect(ml3[1]).toBe("ひとくいばこが部屋中に拡散した！");
+    expect(ml3[2]).toMatch(/^ひとくいばこはスライムに当たった！\d+ダメージ！$/);
+    expect(ml3[3]).toMatch(/^ひとくいばこは.+に当たった！\d+ダメージ！$/);
+
+    // 拡散時（判明済み）: 重複の「ひとくいばこはひとくいばこだった！」を出さない
+    const knownSc = {
+      ...hidden,
+      id: "sc-msg-known",
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: true },
+    };
+    const ml4 = [];
+    scatterHitokuibakoInRoom(bb, knownSc, dg3, p3, ml4, () => {}, {});
+    expect(ml4[0]).toBe("ひとくいばこが部屋中に拡散した！");
+    expect(ml4.some((m) => m.includes("ひとくいばこはひとくいばこだった"))).toBe(false);
+  });
 });
 

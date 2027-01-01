@@ -5324,6 +5324,10 @@ export function scatterHitokuibakoInRoom(bb, item, dg, p, ml, luFn, opts = {}) {
   if (!bb || !item || !dg) return { roomFound: false, monstersHit: 0, playerHit: false };
   const _scDnFn = opts.nameFn || null;
   const _idn = resolveItemName(item, _scDnFn);
+  const _monName = item._hitokuibako?.name || "ひとくいばこ";
+  if (!item._hitokuibako?.identified && _idn !== _monName) {
+    ml?.push(`${_idn}は${_monName}だった！`);
+  }
   const _scRoom = findRoom(dg.rooms, bb.x, bb.y);
   const _scMons = _scRoom
     ? (dg.monsters || []).filter((m) => !m.disguisedAsItem && monsterBodyCells(m).some(
@@ -5335,7 +5339,7 @@ export function scatterHitokuibakoInRoom(bb, item, dg, p, ml, luFn, opts = {}) {
     ml?.push("しかし部屋には誰もいなかった。");
     return { roomFound: !!_scRoom, monstersHit: 0, playerHit: false };
   }
-  ml?.push(`${_idn}が部屋中に拡散した！`);
+  ml?.push(`${_monName}が部屋中に拡散した！`);
   let monstersHit = 0;
   for (const m of [..._scMons]) {
     if (opts.floorChanged?.()) break;
@@ -5343,7 +5347,7 @@ export function scatterHitokuibakoInRoom(bb, item, dg, p, ml, luFn, opts = {}) {
     applyHitokuibakoPhysicalHitToMonster(item, m, dg, p, ml, luFn, {
       killerMon: opts.killerMon || null,
       nameFn: _scDnFn,
-      hitMessage: (target, dmg) => `${_idn}が${target.name}に命中！${dmg}ダメージ！`,
+      hitMessage: (target, dmg) => `${_monName}は${target.name}に当たった！${dmg}ダメージ！`,
     });
     monstersHit++;
   }
@@ -5353,8 +5357,8 @@ export function scatterHitokuibakoInRoom(bb, item, dg, p, ml, luFn, opts = {}) {
       nameFn: _scDnFn,
       ignoreDefense: true,
       applyFrozenMult: false,
-      deathCause: `${_idn}が当たって`,
-      hitMessage: (dmg) => `${_idn}が${pl()}に命中！${dmg}ダメージ！`,
+      deathCause: `拡散した${_monName}に当たって`,
+      hitMessage: (dmg) => `${_monName}は${pl()}に当たった！${dmg}ダメージ！`,
     });
     playerHit = true;
   }
@@ -9919,10 +9923,14 @@ export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
   if (!item?._hitokuibako || !dg) return null;
   const tx = opts.x ?? p?.x ?? item.x ?? 1;
   const ty = opts.y ?? p?.y ?? item.y ?? 1;
+  const monName = item._hitokuibako.name || "ひとくいばこ";
+  const _alreadyKnown = !!item._hitokuibako.identified || !opts.beforeName || opts.beforeName === monName;
   const cell = findHitokuibakoSpawnCell(dg, tx, ty, p);
   if (!cell) {
     identifyHitokuibakoItem(item, opts.beforeName);
-    ml?.push(`${opts.beforeName ? `${opts.beforeName}\u306f` : ""}${item._hitokuibako.name || "\u3072\u3068\u304f\u3044\u3070\u3053"}\u3060\u3063\u305f\u304c\u51fa\u73fe\u5834\u6240\u304c\u306a\u304b\u3063\u305f\uff01`);
+    ml?.push(_alreadyKnown
+      ? `${monName}は出現場所がなかった！`
+      : `${opts.beforeName}は${monName}だったが出現場所がなかった！`);
     return null;
   }
   if (p?.inventory) {
@@ -9968,7 +9976,8 @@ export function revealHitokuibakoItem(dg, item, p, ml = null, opts = {}) {
   mon.turnAccum = -(mon.speed ?? 1);
   dg.monsters = dg.monsters || [];
   dg.monsters.push(mon);
-  const label = opts.beforeName ? `${opts.beforeName}は${mon.name}だった！` : `${mon.name}が正体を現した！`;
+  const _before = (_alreadyKnown || opts.beforeName === mon.name) ? null : opts.beforeName;
+  const label = _before ? `${_before}は${mon.name}だった！` : `${mon.name}が正体を現した！`;
   ml?.push(label);
   drownMonsterIfNeeded(mon, dg, p, ml, opts.luFn || null);
   /* 壺に化けていた場合は中身が散らばる（中身のひとくいばこは化けたまま床へ落ちる） */
@@ -9995,8 +10004,10 @@ export function revealHitokuibakoOnItemChange(dg, item, p, ml = null, opts = {})
   const beforeName = opts.beforeName
     ?? (item._hitokuibako.identified ? undefined : resolveItemName(item, opts.nameFn));
   if (!dg) {
+    const monName = item._hitokuibako.name || "ひとくいばこ";
+    const _alreadyKnown = !!item._hitokuibako.identified || !beforeName || beforeName === monName;
     identifyHitokuibakoItem(item, beforeName);
-    ml?.push(`${beforeName ? `${beforeName}は` : ""}${item._hitokuibako.name || "ひとくいばこ"}だった！`);
+    ml?.push(_alreadyKnown ? `${monName}が正体を現した！` : `${beforeName}は${monName}だった！`);
     return "identified";
   }
   return revealHitokuibakoItem(dg, item, p, ml, { ...opts, beforeName }) ? "spawned" : "identified";
