@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { grantDungeonStarterGear, ITEMS } from "../items.js";
 
@@ -120,5 +121,10 @@ describe("grantDungeonStarterGear", () => {
     const r2 = grantDungeonStarterGear(p2);
     expect(r2.dagger).toBeNull();
     expect(p2.weapon).toBe(realSword);
+  });
+
+  it("持ち込み30個のときに初期食料が30個目を追い出さない配線になっている", () => {
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain("if (p.inventory.length < (p.maxInventory || 30)) {\n      p.inventory.unshift(makeStarterFoodItem(favoriteFood));\n    }");
   });
 });

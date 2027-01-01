@@ -870,9 +870,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       weapon: null,
       armor: null,
       arrow: null,
-      inventory: [
-        makeStarterFoodItem(favoriteFood),
-      ],
+      inventory: [],
       spells: initialDungeonSpells(_initDt),
       spellLevels: initialDungeonSpellLevels(),
       turns: 0,
@@ -938,6 +936,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           p.inventory.push(copy);
         }
       }
+    }
+    /* 空き枠がある場合のみ先頭に初期食料を入れる（30個持参時は持参品を優先） */
+    if (p.inventory.length < (p.maxInventory || 30)) {
+      p.inventory.unshift(makeStarterFoodItem(favoriteFood));
     }
     /* 持ち込み装備を優先して自動装備。装備品がなければ短剣・革の鎧を補給する。 */
     grantDungeonStarterGear(p);
