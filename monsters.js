@@ -1359,7 +1359,6 @@ export function kingDustStorm(m, dg, pl, ml, onPlayerHit, onPlayerMiss, luFn) {
         }
       }
     }
-    if (victim.hp <= 0) killMonster(victim, dg, pl, ml, luFn, false, m);
   }
 }
 

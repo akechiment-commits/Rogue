@@ -185,4 +185,12 @@ describe('上級20階のキングベヒんもス',()=>{
     s.dungeon.visible[10][5]=false; ctx.fillRect.mockClear(); hazards(s); drawMeteorWarnings(ctx,s.dungeon,0,0,16);
     expect(ctx.fillRect).toHaveBeenCalledTimes(8); expect(ctx.fillText).toHaveBeenCalledWith('1',72,168);
   });
+  it('ダストストームで他モンスターを倒した時に撃破処理が1回だけ実行される',()=>{
+    vi.spyOn(Math,'random').mockReturnValue(0);
+    const s=setup({_kingDustStormReady:true}); s.player.x=8;
+    const weak={id:'weak',name:'スライム',x:12,y:10,hp:1,maxHp:1,def:0,exp:5};
+    s.dungeon.monsters.push(weak); attack(s);
+    expect(s.dungeon.monsters).not.toContain(weak);
+    expect(s.messages.filter(m=>m.includes('スライムはキングベヒんもスに倒された'))).toHaveLength(1);
+  });
 });
