@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import "../monsters.js";
 import {
   calcShopBuyPrice,
   applyShopUnpaidCharge,
@@ -11,6 +12,7 @@ import {
   makeArrowUnitFromStack,
   peelShopArrowUnit,
   chargeShopItem,
+  doExplosion,
   claimShopItemIfOutside,
   sellInventoryItemsToShop,
 } from "../items.js";
@@ -267,5 +269,21 @@ describe("shop marker charge proration", () => {
 
     placeItemAt(dg, 12, 12, marker, [], new Set(), 0, p);
     expect(shop.unpaidTotal).toBe(used);
+  });
+
+  it("爆発範囲内の壊れない店商品（武器・指輪）は請求・値札剥奪されず、燃える巻物だけ請求される", () => {
+    const { dg, shop, shopId } = makeShopRoom();
+    const p = { x: 2, y: 2, hp: 100, maxHp: 100, rings: [] };
+    const sword = { id: "sw1", name: "鉄の剣", type: "weapon", atk: 5, x: 12, y: 12, shopPrice: 500, _shopId: shopId };
+    const ring = { id: "rg1", name: "力の指輪", type: "ring", effect: "power_ring", x: 13, y: 12, shopPrice: 1000, _shopId: shopId };
+    const scroll = { id: "sc1", name: "灯りの巻物", type: "scroll", effect: "light", x: 12, y: 13, shopPrice: 300, _shopId: shopId };
+    dg.items.push(sword, ring, scroll);
+    doExplosion(12, 12, dg, p, []);
+    expect(dg.items).toContain(sword);
+    expect(dg.items).toContain(ring);
+    expect(sword.shopPrice).toBe(500);
+    expect(ring.shopPrice).toBe(1000);
+    expect(dg.items).not.toContain(scroll);
+    expect(shop.unpaidTotal).toBe(300);
   });
 });

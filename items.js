@@ -3003,7 +3003,7 @@ function _doExplosionInner(cx, cy, dg, p, ml, nameFn = null, srcLabel = "爆発"
         if (isItemProtected(it)) { ml.push(`${resolveItemName(it, nameFn)}は加護の力で爆発から守られた！`); continue; }
         if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
           && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: ax, y: ay, nameFn })) continue;
-        if (it.shopPrice) chargeShopItem(it, dg, ml, p);
+        if (it.shopPrice && ["scroll", "spellbook", "potion", "food", "pot", "wand", "item_mimic"].includes(it.type)) chargeShopItem(it, dg, ml, p);
         if (it.type === "scroll") {
           blasted.add(it); ml.push(`巻物「${resolveItemName(it, nameFn)}」が燃えてなくなった！`);
         } else if (it.type === "spellbook") {
@@ -3217,7 +3217,7 @@ function _doGunpowderExplosionInner(cx, cy, dg, p, ml, luFn, srcLabel = "火薬�
       if (it.type === "pot" && it.potEffect === "gunpowder") continue; /* 火薬壺は後で連鎖処理 */
       if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
         && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: it.x, y: it.y })) continue;
-      if (it.shopPrice) chargeShopItem(it, dg, ml, p);
+      if (it.shopPrice && ["scroll", "spellbook", "potion", "food", "pot", "wand", "item_mimic"].includes(it.type)) chargeShopItem(it, dg, ml, p);
       if (it.type === "scroll" || it.type === "spellbook") {
         _blasted.add(it); ml.push(`巻物「${resolveItemName(it)}」が爆風で燃えてなくなった！`);
       } else if (it.type === "potion") {
@@ -3433,7 +3433,7 @@ function _doTimeBombExplosionInner(cx, cy, dg, p, ml, luFn, nameFn = null, optio
         if (it.type === "pot" && it.potEffect === "gunpowder") continue; /* 後で連鎖 */
         if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
           && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: ax, y: ay, nameFn })) continue;
-        if (it.shopPrice) chargeShopItem(it, dg, ml, p);
+        if (it.shopPrice && ["scroll", "spellbook", "potion", "food", "pot", "wand", "item_mimic"].includes(it.type)) chargeShopItem(it, dg, ml, p);
         if (it.type === "scroll") {
           blasted.add(it); ml.push(`巻物「${resolveItemName(it, nameFn)}」が燃えてなくなった！`);
         } else if (it.type === "spellbook") {
@@ -8519,7 +8519,7 @@ function _triggerExplosionPentacle(mx, my, dg, p, ml, luFn) {
           if (isItemProtected(it)) { ml.push(`${resolveItemName(it)}は加護の力で爆発から守られた！`); continue; }
           if (["scroll", "spellbook", "potion", "food", "pot", "wand"].includes(it.type)
             && revealHitokuibakoOnItemChange(dg, it, p, ml, { x: ax, y: ay })) continue;
-          if (it.shopPrice) chargeShopItem(it, dg, ml, p);
+          if (it.shopPrice && ["scroll", "spellbook", "potion", "food", "pot", "wand", "item_mimic"].includes(it.type)) chargeShopItem(it, dg, ml, p);
           if (it.type === "scroll") { blasted.add(it); ml.push(`巻物「${resolveItemName(it)}」が燃えてなくなった！`); }
           else if (it.type === "potion") fireBreakFloorPotion(it, ax, ay, dg, p, ml, luFn, null, null);
           else if (it.type === "spellbook") { blasted.add(it); ml.push(`魔法書「${resolveItemName(it)}」が燃えてなくなった！`); }
