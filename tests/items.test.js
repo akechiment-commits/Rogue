@@ -882,6 +882,16 @@ describe("applyPotionEffect", () => {
     expect(mon.hp).toBe(20);
   });
 
+  it("通常の水をプレイヤーが浴びてもHPが回復せず、祝福の水では回復する", () => {
+    const p1 = { hp: 50, maxHp: 100, x: 1, y: 1, inventory: [] };
+    applyPotionEffect("water", 10, "player", null, dg, p1, [], () => {}, false, false);
+    expect(p1.hp).toBe(50);
+
+    const p2 = { hp: 50, maxHp: 100, x: 1, y: 1, inventory: [] };
+    applyPotionEffect("water", 10, "player", null, dg, p2, [], () => {}, true, false);
+    expect(p2.hp).toBe(70);
+  });
+
   it("通常の水は火ダルマにだけダメージを与える", () => {
     const mon = { name: "火ダルマ", baseKind: "firedemon", hp: 30, maxHp: 40, x: 2, y: 2, atk: 5 };
     const p = { hp: 100, maxHp: 100, x: 1, y: 1, inventory: [] };

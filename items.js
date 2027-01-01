@@ -5865,6 +5865,7 @@ export function applyPotionEffect(eff, val, kind, target, dg, p, ml, luFn, bless
         }
       }
       if (kind === "player") {
+        if (!blessed && !cursed) break;
         if (cursed) {
           p.deathCause = killerMon?.name
             ? `${killerMon.name}の呪われた水の飛散により`
