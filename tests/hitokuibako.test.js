@@ -191,7 +191,7 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(ml).toContain("青い薬はひとくいばこだった！");
   });
 
-  it("投擲で敵に命中すると本来の効果を出さず正体を現し、外れて床に落ちた時はアイテムのまま", () => {
+  it("投擲で敵に命中すると物理投擲ダメージを与えつつ偽装先の効果を出さず正体を現し、外れて床に落ちた時はアイテムのまま", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
     const p = makePlayer({ x: 2, y: 5 });
     const targetMon = { id: "m-1", name: "スライム", hp: 30, maxHp: 30, def: 2, x: 5, y: 5 };
@@ -202,7 +202,7 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     const ml = [];
     const hitRes = throwItemAlongLine(p, dg, thrown, 1, 0, 10, ml, p, () => {}, { hitChance: 1 });
     expect(hitRes.consumed).toBe(true);
-    expect(targetMon.hp).toBe(30);
+    expect(targetMon.hp).toBeLessThan(30);
     expect(targetMon.poisonTurns || 0).toBe(0);
     expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
 
@@ -735,7 +735,7 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(dg4.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
     expect(spr.contents).not.toContain(nugget);
 
-    // 金塊に化けたひとくいばこを敵に投げ当てると出現する
+    // 金塊に化けたひとくいばこを敵に投げ当てると物理投擲ダメージを与えつつ出現する
     Math.random.mockReturnValue(0.99);
     const targetMon = { id: "m-nugget", name: "スライム", hp: 30, maxHp: 30, def: 2, x: 8, y: 5 };
     const dg5 = makeEmptyDg({ monsters: [targetMon] });
@@ -743,7 +743,7 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     thrown._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
     const hitRes = throwItemAlongLine(p, dg5, thrown, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
     expect(hitRes.consumed).toBe(true);
-    expect(targetMon.hp).toBe(30);
+    expect(targetMon.hp).toBeLessThan(30);
     expect(dg5.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
   });
 
@@ -1092,6 +1092,87 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     // ヤドカリ壺荒らしは壺の種類を問わずひとくい壺で出現させ、押し込み個体を残さない
     const monSrc = readFileSync(new URL("../monsters.js", import.meta.url), "utf8");
     expect(monSrc).toContain("if (pot._hitokuibako) {\n    dungeon.monsters = (dungeon.monsters || []).filter((entry) => entry !== spawned);");
+  });
+
+  it("ひとくいばこの投擲命中は共通で物理ダメージを与えてから出現し、偽装先の特殊効果を出さない", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+
+    // 武器擬態：武器の投擲物理ダメージを与えて出現
+    {
+      const p = makePlayer({ x: 2, y: 5 });
+      const targetMon = { id: "m-wep", name: "スライム", hp: 50, maxHp: 50, def: 0, x: 5, y: 5 };
+      const dg = makeEmptyDg({ monsters: [targetMon] });
+      const sword = { type: "weapon", name: "鉄の剣", atk: 12, plus: 3, id: "wep-m" };
+      sword._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      const res = throwItemAlongLine(p, dg, sword, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+      expect(res.consumed).toBe(true);
+      expect(targetMon.hp).toBeLessThan(50);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // 回復薬擬態：敵は回復せず物理ダメージを受け、その後ひとくいばこが出現
+    {
+      const p = makePlayer({ x: 2, y: 5 });
+      const targetMon = { id: "m-heal", name: "スライム", hp: 20, maxHp: 50, def: 0, x: 5, y: 5 };
+      const dg = makeEmptyDg({ monsters: [targetMon] });
+      const heal = { ...ITEMS.find((i) => i.effect === "heal"), value: 40, id: "heal-m" };
+      heal._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      const res = throwItemAlongLine(p, dg, heal, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+      expect(res.consumed).toBe(true);
+      expect(targetMon.hp).toBeLessThan(20);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // プレイヤーに命中（敵投擲）：回復薬・ヤバイ食料でも物理ダメージのみ受けて出現
+    {
+      const p = makePlayer({ x: 5, y: 5, hp: 50, maxHp: 100 });
+      const shooter = { id: "m-sh", name: "ひょい河童", hp: 40, maxHp: 40, def: 0, x: 2, y: 5 };
+      const dg = makeEmptyDg({ monsters: [shooter] });
+      const yabai = { type: "food", name: "ヤバイ肉", value: 20, yabai: true, id: "yabai-m" };
+      yabai._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      const res = throwItemAlongLine(shooter, dg, yabai, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+      expect(res.consumed).toBe(true);
+      expect(res.hitPlayer).toBe(true);
+      expect(p.hp).toBeLessThan(50);
+      expect(p.hp).toBeGreaterThan(35); // ヤバイ追加ダメージ(15〜25)は出ない
+      expect(p.poisonTurns || 0).toBe(0);
+      expect(p.confusedTurns || 0).toBe(0);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // バリアがあれば物理ダメージは防ぐが、ひとくいばこは出現する
+    {
+      const p = makePlayer({ x: 2, y: 5 });
+      const targetMon = { id: "m-bar", name: "スライム", hp: 30, maxHp: 30, def: 0, barrier: 1, x: 5, y: 5 };
+      const dg = makeEmptyDg({ monsters: [targetMon] });
+      const pot = { ...ITEMS.find((i) => i.effect === "poison"), id: "bar-m" };
+      pot._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      throwItemAlongLine(p, dg, pot, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+      expect(targetMon.hp).toBe(30);
+      expect(targetMon.barrier).toBe(0);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // 物理投擲ダメージで相手を倒しても、着弾位置付近にひとくいばこが出現する
+    {
+      const p = makePlayer({ x: 2, y: 5 });
+      const weakMon = { id: "m-weak", name: "スライム", hp: 1, maxHp: 10, def: 0, exp: 5, x: 5, y: 5 };
+      const dg = makeEmptyDg({ monsters: [weakMon] });
+      const item = { type: "weapon", name: "鉄の剣", atk: 12, id: "kill-m" };
+      item._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      throwItemAlongLine(p, dg, item, 1, 0, 10, [], p, () => {}, { hitChance: 1 });
+      expect(dg.monsters).not.toContain(weakMon);
+      const spawned = dg.monsters.find((m) => m.baseKind === "hitokuibako");
+      expect(spawned).toBeDefined();
+      expect(spawned.x).toBe(5);
+      expect(spawned.y).toBe(5);
+    }
+
+    // プレイヤーの手動投擲も共通の物理ダメージ処理を通る
+    const useItemSrc = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    expect(useItemSrc).toContain("if (it._hitokuibako) {");
+    expect(useItemSrc).toContain("applyHitokuibakoPhysicalHitToMonster");
+    expect(useItemSrc).toContain("applyHitokuibakoPhysicalHitToPlayer");
   });
 });
 

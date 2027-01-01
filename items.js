@@ -5242,6 +5242,80 @@ export function thrownItemAttack(item) {
   return 3;
 }
 
+/** ひとくいばこが化けた投擲物の物理攻撃力（偽装先の特殊効果は一切出さない） */
+export function hitokuibakoThrownAttack(item, { bundleCount = null } = {}) {
+  if (item?.type === "arrow") {
+    const base = item.atk || (item.magicStone ? 5 : item.bombArrow ? 6 : 3);
+    const cnt = bundleCount ?? (Number(item.count) || 1);
+    return base + (cnt > 1 ? cnt : 0);
+  }
+  return thrownItemAttack(item);
+}
+
+/** ひとくいばこが敵にぶつかった時の純物理投擲ダメージ（偽装先の特殊効果は出さない） */
+export function applyHitokuibakoPhysicalHitToMonster(item, mon, dg, p, ml, luFn, opts = {}) {
+  if (!item || !mon || !dg) return { blocked: false, killed: false, dmg: 0 };
+  const {
+    nameFn = null,
+    killerMon = null,
+    bundleCount = null,
+    hitMessage = (target, dmg) => `${resolveItemName(item, nameFn)}が${target.name}に命中！${dmg}ダメージ！`,
+  } = opts;
+  const scaleSourceMon = opts.scaleSourceMon !== undefined ? opts.scaleSourceMon : killerMon;
+  const atk = hitokuibakoThrownAttack(item, { bundleCount });
+  return withParalysisHit(mon, ml, () => {
+    installMonsterHpHook(mon);
+    wakeIfDormant(mon, ml);
+    if (consumeBarrier(mon, ml)) {
+      if (mon.type === "shopkeeper") {
+        if (killerMon) beginNpcRetaliation(mon, killerMon, ml);
+        else if (p) markShopkeeperHostileToPlayer(mon, dg, p, ml);
+      }
+      return { blocked: true, killed: false, dmg: 0 };
+    }
+    const rawDmg = clampDmgFixed(mon, calcProjectileDmg(p, atk, mon.def), true);
+    const dmg = monScaleOutgoingDamage(scaleSourceMon, rawDmg);
+    mon.hp -= dmg;
+    ml?.push(hitMessage(mon, dmg));
+    triggerMushroomCounterSpore(mon, dg, p, ml);
+    if (mon.hp > 0) {
+      if (mon.type === "shopkeeper") {
+        if (killerMon) beginNpcRetaliation(mon, killerMon, ml);
+        else if (p) markShopkeeperHostileToPlayer(mon, dg, p, ml);
+      }
+      return { blocked: false, killed: false, dmg };
+    }
+    killMonster(mon, dg, p, ml, luFn, false, killerMon);
+    return { blocked: false, killed: true, dmg };
+  });
+}
+
+/** ひとくいばこがプレイヤーにぶつかった時の純物理投擲ダメージ（偽装先の特殊効果は出さない） */
+export function applyHitokuibakoPhysicalHitToPlayer(item, dg, p, ml, opts = {}) {
+  if (!item || !p) return { blocked: false, dmg: 0 };
+  const {
+    nameFn = null,
+    bundleCount = null,
+    ignoreDefense = false,
+    applyFrozenMult = true,
+    scaleSourceMon = null,
+    resolveParalysis = true,
+    deathCause = null,
+    hitMessage = (dmg) => `飛んできた${resolveItemName(item, nameFn)}が${pl()}に命中！${dmg}ダメージ！`,
+  } = opts;
+  if (consumeBarrier(p, ml)) return { blocked: true, dmg: 0 };
+  const atk = hitokuibakoThrownAttack(item, { bundleCount });
+  let dmg = calcProjectileDmg(p, atk, ignoreDefense ? 0 : calcPlayerDefense(p));
+  if (applyFrozenMult) dmg = applyFrozenPhysicalMult(dmg, p);
+  if (scaleSourceMon) dmg = monScaleOutgoingDamage(scaleSourceMon, dmg);
+  p.deathCause = deathCause || `飛んできた${resolveItemName(item, nameFn)}に`;
+  p.hp -= dmg;
+  ml?.push(hitMessage(dmg));
+  interruptPlayerSleep(p, ml);
+  if (resolveParalysis) resolveParalysisHit(p, ml);
+  return { blocked: false, dmg };
+}
+
 /** 腐った・ヤバイ食料の敵への攻撃力半減。ボスだけ毒矢と同じ時限効果にする。 */
 export function applyFoodAttackHalfToMonster(mon, ml, sourceName) {
   if (!mon || mon.hp <= 0) return false;
@@ -8971,10 +9045,6 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
       res.missedPlayer = true; res.x = hitX; res.y = hitY;
       return;
     }
-    if (item?._hitokuibako) {
-      res.consumed = true; res.x = hitX; res.y = hitY; res.hitMonster = mon; res._hitokuibakoHit = true;
-      return;
-    }
     if (absorbProjectileIntoMonster(mon, item, dg, p, mlx, luFn, {
       bbFn,
       killerMon,
@@ -8983,6 +9053,16 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
       nameFn,
     })) {
       res.consumed = true; res.swallowed = true; res.x = hitX; res.y = hitY; res.hitMonster = mon;
+      return;
+    }
+    if (item?._hitokuibako) {
+      applyHitokuibakoPhysicalHitToMonster(item, mon, dg, p, mlx, luFn, {
+        nameFn,
+        killerMon,
+        scaleSourceMon: initialKillerMon,
+        hitMessage: monHitMsg,
+      });
+      res.consumed = true; res.x = hitX; res.y = hitY; res.hitMonster = mon; res._hitokuibakoHit = true;
       return;
     }
     if (shooter === p && !reflectedBy && mon.type === "shopkeeper") markShopkeeperHostileToPlayer(mon, dg, p, mlx);
@@ -9038,6 +9118,17 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
     },
     customPlHit: (mlx) => {
       if (item?._hitokuibako) {
+        applyHitokuibakoPhysicalHitToPlayer(item, dg, p, mlx, {
+          nameFn,
+          scaleSourceMon: sourceIsPlayer() ? null : initialKillerMon,
+          resolveParalysis: false,
+          deathCause: reflectedBy?.name
+            ? `${reflectedBy.name}に跳ね返された${resolveItemName(item, nameFn)}に当たって`
+            : killerMon?.name
+              ? `${killerMon.name}が投げた${resolveItemName(item, nameFn)}に当たって`
+              : deathCausePhrase,
+          hitMessage: (dmg) => plHitMsg(dmg) + frozenPhysicalLabel(p),
+        });
         res.consumed = true; res.x = p.x; res.y = p.y; res.hitPlayer = true; res._hitokuibakoHit = true;
         return;
       }
@@ -9155,6 +9246,15 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
     },
     onSelfHit: (mon, lx, ly) => {
       /* 風で射手自身に戻った場合も、敵に実際に命中したので消費する。 */
+      if (item?._hitokuibako) {
+        applyHitokuibakoPhysicalHitToMonster(item, mon, dg, p, ml, luFn, {
+          nameFn,
+          killerMon,
+          scaleSourceMon: initialKillerMon,
+          hitMessage: monHitMsg,
+        });
+        res._hitokuibakoHit = true;
+      }
       res.consumed = true; res.hitMonster = mon; res.x = lx; res.y = ly;
     },
     onEnemyProjectileHit: (projectile, lx, ly) => {
@@ -9196,7 +9296,8 @@ function _throwItemAlongLine(shooter, dg, item, dx, dy, range, ml, p, luFn, opts
     res._hitokuibakoHit ||
     res.hitStatue ||
     res.gacha ||
-    (_isPotion && !res.spring && !res.bigbox)
+    res.hitEnemyProjectile ||
+    ((_isPotion || item.type === "bottle" || _isBombArrow) && !res.spring && !res.bigbox)
   );
   if (_breaksHitokuibako) {
     res.consumed = true;

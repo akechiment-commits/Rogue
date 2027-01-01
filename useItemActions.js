@@ -28,6 +28,7 @@ import {
   applyShopUnpaidCharge, shopPriceNote, hasLightningResist, reduceLightningDamage, lightningResistDamageLabel,
   revealAllFloorTraps,
   identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem,
+  hitokuibakoThrownAttack, applyHitokuibakoPhysicalHitToMonster, applyHitokuibakoPhysicalHitToPlayer,
 } from "./items.js";
 import { applyWandEffect, breakWandAoE, fireWandBolt, triggerWandBreakEffect, takeRandomSageInventoryItems } from "./wands.js";
 import { _itemPickupSuffix, itemDisplayName } from "./render.js";
@@ -4453,6 +4454,12 @@ export function useItemActions({
         const triggerLandingTrap = (x, y) =>
           triggerThrownItemLandingTrap(dg, x, y, it, p, ml, { nameFn: dnameRef, luFn: lu, bbFn: bigboxAddItem });
         const breakThrownPotionAt = (x, y) => {
+          if (it._hitokuibako) {
+            if (!revealHitokuibakoItem(dg, it, p, ml, { x, y, beforeName: dnameRef(it), luFn: lu })) {
+              placeItemAt(dg, x, y, it, ml, new Set(), 0, p);
+            }
+            return;
+          }
           if (it.effect === "water") applyWaterSplash(dg, x, y, !!it.blessed, !!it.cursed, ml, p, lu, dnameRef);
           else splashPotion(dg, x, y, it.effect, it.value || 0, p, ml, lu, !!it.blessed, !!it.cursed, dnameRef);
         };
@@ -4494,7 +4501,16 @@ export function useItemActions({
                 }
               });
             } else if (monReflectsProjectiles(_wakkaTarget)) {
-              if (it.type === "potion") reflectThrownPotion(_wakkaTarget, _wakkaTarget.x, _wakkaTarget.y);
+              if (it._hitokuibako) {
+                ml.push(`${_wakkaName}が${_wakkaTarget.name}に弾き返された！`);
+                pushItemReturnAnim(_wakkaTarget.x, _wakkaTarget.y, p.x, p.y, it.tile);
+                applyHitokuibakoPhysicalHitToPlayer(it, dg, p, ml, {
+                  nameFn: dnameRef,
+                  deathCause: `${_wakkaTarget.name}に跳ね返された${_wakkaName}に当たって`,
+                  hitMessage: (dmg) => `跳ね返された${_wakkaName}が${pl()}に命中！${dmg}ダメージ！`,
+                });
+                revealHitokuibakoItem(dg, it, p, ml, { x: p.x, y: p.y, beforeName: _wakkaName, luFn: lu });
+              } else if (it.type === "potion") reflectThrownPotion(_wakkaTarget, _wakkaTarget.x, _wakkaTarget.y);
               else reflectMagicStoneToPlayer(p, _wakkaTarget, _wakkaName, it.atk || 5, ml);
             } else {
               const _wakkaWasMole = monSubmergesProjectiles(_wakkaTarget);
@@ -4522,6 +4538,108 @@ export function useItemActions({
         }
         if (_wakkaRingThrow && !_isFarcast && !_wakkaTarget && !it.magicStone) {
           ml.push("近くに敵がいない！通常の軌道で投げた。");
+        }
+
+        /* ── ひとくいばこ：物理投擲ダメージのみ与えて出現する（偽装先の特殊効果は一切出さない） ── */
+        if (it._hitokuibako) {
+          p.inventory.splice(idx, 1);
+          if (p.arrow === it) p.arrow = null;
+          const _hCnt = it.type === "arrow" ? Math.max(1, Number(it.count) || 1) : 1;
+          const _hBase = dnameRef(it);
+          const _hName = _hCnt > 1
+            ? ((it.stone || it.magicStone || it.iceChunk || it.specialProjectile) ? `${_hBase}(${_hCnt}個)` : `${_hBase}(${_hCnt}本)`)
+            : _hBase;
+          if (_isFarcast) {
+            pushItemFlyAnimAlongWind(dg, p.x, p.y, dx, dy, _maxRange, it.tile, {
+              stopAtContainers: false,
+              stopAtPlayer: { x: p.x, y: p.y },
+              passWall: true,
+            });
+            ml.push(`${_hName}を投げた！`);
+            let _hcx = p.x, _hcy = p.y, _hdx = dx, _hdy = dy;
+            for (let d = 1; d <= _maxRange; d++) {
+              const _hs = stepProjectile(dg, _hcx, _hcy, _hdx, _hdy);
+              _hdx = _hs.dx; _hdy = _hs.dy;
+              const tx = _hs.x, ty = _hs.y;
+              _hcx = tx; _hcy = ty;
+              if (tx < 0 || tx >= MW || ty < 0 || ty >= MH) break;
+              const _hm = monsterAt(dg, tx, ty);
+              if (!_hm) continue;
+              if (monSubmergesProjectiles(_hm)) {
+                ml.push(`${_hm.name}が潜って${_hName}をかわした！`);
+                continue;
+              }
+              if (_forceMiss || checkMonsterEvasion(_hm, { sureHit: (p.sureHitTurns || 0) > 0, baseMissRate: 0.10 })) {
+                ml.push(`${_hName}は${_hm.name}に当たらなかった！`);
+                continue;
+              }
+              applyHitokuibakoPhysicalHitToMonster(it, _hm, dg, p, ml, lu, {
+                nameFn: () => _hName,
+                hitMessage: (target, dmg) => `${_hName}が${target.name}に命中！${dmg}ダメージ！`,
+              });
+            }
+            ml.push(`${_hName}は遠投の力で消滅した。`);
+          } else if (it.type === "arrow" && it.magicStone) {
+            const _hTarget = [...dg.monsters]
+              .filter(mn => !mn.disguisedAsItem && !mn.isPlayerClone && (mn.hp ?? 1) > 0 && Math.max(Math.abs(mn.x - p.x), Math.abs(mn.y - p.y)) <= 10)
+              .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+            ml.push(`${_hName}を投げた！`);
+            if (!_hTarget) {
+              ml.push(`近くに敵がいない！${_hName}は石と同じ距離を飛んだ。`);
+              withPitfallBag(() => throwItemAlongLine(p, dg, it, dx, dy, _isCursedFc ? 1 : 3, ml, p, lu, {
+                forceMiss: _forceMiss,
+                nameFn: () => _hName,
+                bbFn: bigboxAddItem,
+                wind: true,
+                hitChance: _forceMiss ? 0 : 0.9,
+              }));
+            } else {
+              pushItemFlyAnim(p.x, p.y, _hTarget.x, _hTarget.y, it.tile, null, { flightArc: true });
+              if (monReflectsProjectiles(_hTarget)) {
+                markWanderingNpcHostile(_hTarget, dg, p, ml);
+                pushItemReturnAnim(_hTarget.x, _hTarget.y, p.x, p.y, it.tile);
+                applyHitokuibakoPhysicalHitToPlayer(it, dg, p, ml, {
+                  nameFn: () => _hName,
+                  deathCause: `${_hTarget.name}に跳ね返された${_hName}に当たって`,
+                  hitMessage: (dmg) => `跳ね返された${_hName}が${pl()}に命中！${dmg}ダメージ！`,
+                });
+                revealHitokuibakoItem(dg, it, p, ml, { x: p.x, y: p.y, beforeName: _hName, luFn: lu });
+              } else {
+                const _hDodge = getDodgePentacleMode(dg, _hTarget.x, _hTarget.y);
+                if (_hDodge === "dodge" || _forceMiss || (_hDodge !== "sure" && checkMonsterEvasion(_hTarget, { sureHit: (p.sureHitTurns || 0) > 0, baseMissRate: 0.10 }))) {
+                  if (_hDodge === "dodge") ml.push(`みかわしの魔方陣の加護で${_hTarget.name}に${_hName}が当たらなかった！`);
+                  ml.push(`${_hName}は${_hTarget.name}に外れ、足元に落ちた！`);
+                  withPitfallBag(() => placeItemAt(dg, _hTarget.x, _hTarget.y, it, ml, new Set(), 0, p));
+                } else {
+                  applyHitokuibakoPhysicalHitToMonster(it, _hTarget, dg, p, ml, lu, {
+                    nameFn: () => _hName,
+                    hitMessage: (target, dmg) => `${_hName}が${target.name}にホーミング命中！${dmg}ダメージ！`,
+                  });
+                  if (!revealHitokuibakoItem(dg, it, p, ml, { x: _hTarget.x, y: _hTarget.y, beforeName: _hName, luFn: lu })) {
+                    withPitfallBag(() => placeItemAt(dg, _hTarget.x, _hTarget.y, it, ml, new Set(), 0, p));
+                  }
+                }
+              }
+            }
+          } else {
+            const _hRange = (it.stone || it.iceChunk || it.rightStone || it.type === "gold_nugget")
+              ? (_isCursedFc ? 1 : 3)
+              : _maxRange;
+            ml.push(`${_hName}を投げた！`);
+            withPitfallBag(() => throwItemAlongLine(p, dg, it, dx, dy, _hRange, ml, p, lu, {
+              forceMiss: _forceMiss,
+              nameFn: () => _hName,
+              bbFn: bigboxAddItem,
+              wind: true,
+              hitChance: _forceMiss ? 0 : 0.9,
+            }));
+          }
+          endTurn(sr.current, p, ml);
+          if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
+          setThrowMode(null);
+          sr.current = { ...sr.current };
+          setGs({ ...sr.current });
+          return;
         }
 
         /* ── インベントリから投げる特殊飛び道具 ── */
