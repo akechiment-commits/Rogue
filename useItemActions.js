@@ -1089,7 +1089,6 @@ export function useItemActions({
           ml.push(statusResultMessage(_poison, `食中毒になった！毒状態(${_poison.turns}ターン)になった！${_poison.atkLoss > 0 ? "攻撃力が下がった！" : ""}`));
         }
         applyInnateFoodEffectOnHit(it, "player", p, dg, p, ml, lu, foodEffectTier(it), foodEffectMultiplier(it));
-        if (it.potFlavors?.includes("yogurt")) applyYogurtFoodEffect(p, ml, foodEffectMultiplier(it));
       } else {
       const _foodVal = foodHungerAmount(it, _foodBm);
       p.inventory.splice(idx, 1);
@@ -1307,6 +1306,7 @@ export function useItemActions({
           }
         }
       }
+      } // end else (non-rotten food)
       if (!it.yabai && foodEffectMultiplier(it) < 1) {
         applyFoodEffectsOnHit(it, "player", p, dg, p, ml, lu, null, { skipHunger: true, skipInnate: true });
         if (it.iceCream) {
@@ -1397,7 +1397,6 @@ export function useItemActions({
           }
         }
       }
-      } // end else (non-rotten food)
     } else if (it.type === "scroll") {
       /* 暗闇中は巻物を読めない（消費なし・ターン消費） */
       if ((p.darknessTurns || 0) > 0) {

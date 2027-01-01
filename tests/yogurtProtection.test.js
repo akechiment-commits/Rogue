@@ -152,4 +152,21 @@ describe("ヨーグルトによる毒・混乱免疫", () => {
     expect(player.poisonAtkLoss).toBe(0);
     expect(player.confusedTurns).toBe(0);
   });
+
+  it("腐った食料でも燻製や各種壺味が弱体化して発動する", () => {
+    const player = makePlayer({ hunger: 0, maxHunger: 100, hp: 100, maxHp: 100, mp: 10, maxMp: 50 });
+    consume({
+      type: "food",
+      name: "腐った激辛味噌燻製パン",
+      cooked: true,
+      rotten: true,
+      value: 10,
+      smoked: true,
+      potFlavors: ["spicy", "miso", "coconut"],
+    }, player);
+    expect(player.maxHunger).toBe(101);
+    expect(player.spicyAtkTurns).toBe(10);
+    expect(player.misoDefTurns).toBe(10);
+    expect(player.mp).toBe(11);
+  });
 });
