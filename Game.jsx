@@ -2405,7 +2405,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const spawnFlockStalker = useCallback((st, p, dg, ml, dir) => {
     if (!st || !p || !dg || st.dungeonType !== "legend") return false;
     const hasAbyssTome = p.inventory?.some(i => i.name === "深淵の禁書" || i.type === "goal");
-    if (!hasAbyssTome) return false;
+    const stalkerHasStolenBook = !!(st._flockStalkerSnapshot?._hasStolenBook || st._flockStalkerSnapshot?.stolenGoalItem);
+    if (!hasAbyssTome && !stalkerHasStolenBook) return false;
     if (p.flockStalkerKilled || st.flockStalkerKilled) return false;
 
     const isReturning = dir === -1 || (st._flockStalkerActive && dir != null);
