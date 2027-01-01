@@ -1575,8 +1575,8 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     scatterHitokuibakoInRoom(bb, hidden, dg3, p3, ml3, () => {}, {});
     expect(ml3[0]).toBe("回復薬はひとくいばこだった！");
     expect(ml3[1]).toBe("ひとくいばこが部屋中に拡散した！");
-    expect(ml3[2]).toMatch(/^ひとくいばこはスライムに当たった！\d+ダメージ！$/);
-    expect(ml3[3]).toMatch(/^ひとくいばこは.+に当たった！\d+ダメージ！$/);
+    expect(ml3[2]).toMatch(/^ひとくいばこがスライムに命中！\d+ダメージ！$/);
+    expect(ml3[3]).toMatch(/^ひとくいばこが.+に命中！\d+ダメージ！$/);
 
     // 拡散時（判明済み）: 重複の「ひとくいばこはひとくいばこだった！」を出さない
     const knownSc = {

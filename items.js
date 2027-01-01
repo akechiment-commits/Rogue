@@ -5347,7 +5347,7 @@ export function scatterHitokuibakoInRoom(bb, item, dg, p, ml, luFn, opts = {}) {
     applyHitokuibakoPhysicalHitToMonster(item, m, dg, p, ml, luFn, {
       killerMon: opts.killerMon || null,
       nameFn: _scDnFn,
-      hitMessage: (target, dmg) => `${_monName}は${target.name}に当たった！${dmg}ダメージ！`,
+      hitMessage: (target, dmg) => `${_monName}が${target.name}に命中！${dmg}ダメージ！`,
     });
     monstersHit++;
   }
@@ -5358,7 +5358,7 @@ export function scatterHitokuibakoInRoom(bb, item, dg, p, ml, luFn, opts = {}) {
       ignoreDefense: true,
       applyFrozenMult: false,
       deathCause: `拡散した${_monName}に当たって`,
-      hitMessage: (dmg) => `${_monName}は${pl()}に当たった！${dmg}ダメージ！`,
+      hitMessage: (dmg) => `${_monName}が${pl()}に命中！${dmg}ダメージ！`,
     });
     playerHit = true;
   }
