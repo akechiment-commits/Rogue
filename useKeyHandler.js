@@ -1724,7 +1724,7 @@ export function useKeyHandler({
             fn: () => setShowDesc((p) => (p === ai ? null : ai)),
           });
           const _nik = getIdentKey(it);
-          if (_nik && gs?.ident && !gs.ident.has(_nik)) {
+          if (_nik && gs?.ident && !gs.ident.has(_nik) && !it._hitokuibako?.identified) {
             a.push({
               label: "名付ける",
               fn: () => {

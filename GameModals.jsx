@@ -4532,6 +4532,7 @@ export function InventoryModal({
                         <div style={ITEM_DESC_TEXT_STYLE}>{(() => {
                           if (_fRole === "trap") return formatItemDesc(floorTrapDesc(entry) || entry.desc);
                           if (_fRole !== "item") return formatItemDesc(entry.desc);
+                          if (entry._hitokuibako?.identified) return HITOKUIBAKO_DISGUISE_DESC;
                           const _kk = getIdentKey(entry);
                           return (_kk && gs?.ident && !gs.ident.has(_kk)) ? "未識別のためわからない。" : formatFoodItemDesc(entry);
                         })()}</div>
@@ -4574,7 +4575,7 @@ export function InventoryModal({
             if (!_isCursedEquipped && !it.noThrow) acts.push({ label: it.type === "arrow" ? "投げる(束)" : "投げる", fn: () => { doThrow(i); setInvMenuSel(null); } }); }
           acts.push({ label: "説明", fn: () => { setShowDesc((prev) => (prev === i ? null : i)); setInvMenuSel(null); } });
           { const _nik = getIdentKey(it);
-            if (_nik && gs?.ident && !gs.ident.has(_nik)) {
+            if (_nik && gs?.ident && !gs.ident.has(_nik) && !it._hitokuibako?.identified) {
               acts.push({ label: "名付ける", fn: () => { setNicknameMode({ identKey: _nik }); setNicknameInput(gs?.nicknames?.[_nik] || ''); setShowInv(false); setSelIdx(null); setShowDesc(null); setInvMenuSel(null); } });
             }
           }

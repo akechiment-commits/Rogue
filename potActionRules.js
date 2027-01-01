@@ -30,7 +30,7 @@ export function getPotItemActions(item, { canUseFn, useLabelFn, ident, player } 
   }
   actions.push({ id: "desc", label: "説明" });
   const identKey = getIdentKey(item);
-  if (identKey && ident && !ident.has(identKey)) {
+  if (identKey && ident && !ident.has(identKey) && !item._hitokuibako?.identified) {
     actions.push({ id: "nickname", label: "名付ける" });
   }
   return actions;

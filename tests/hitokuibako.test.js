@@ -64,6 +64,7 @@ import { fireTrapPlayer } from "../traps.js";
 import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
 import { itemDisplayName, _itemPickupSuffix } from "../render.js";
 import { formatInventoryItem, HITOKUIBAKO_DISGUISE_DESC } from "../inventoryLabel.js";
+import { getPotItemActions } from "../potActionRules.js";
 import { isScrollTargetCandidate } from "../scrollTargetRules.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 import { takeDueActions } from "../actionClock.js";
@@ -1633,6 +1634,27 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(body).toContain("if (item._hitokuibako) {");
     expect(body).toContain("identifyHitokuibakoItem(item);");
     expect(body).toContain("return;");
+  });
+
+  it("正体判明済みひとくいばこは足元説明を専用文にし、名付ける選択肢を表示しない", () => {
+    const modalsSrc = readFileSync(new URL("../GameModals.jsx", import.meta.url), "utf8");
+    const keySrc = readFileSync(new URL("../useKeyHandler.js", import.meta.url), "utf8");
+    expect(modalsSrc).toContain('if (entry._hitokuibako?.identified) return HITOKUIBAKO_DISGUISE_DESC;');
+    expect(modalsSrc).toContain("if (_nik && gs?.ident && !gs.ident.has(_nik) && !it._hitokuibako?.identified)");
+    expect(keySrc).toContain("if (_nik && gs?.ident && !gs.ident.has(_nik) && !it._hitokuibako?.identified)");
+
+    const knownPotItem = {
+      ...ITEMS.find((i) => i.type === "potion" && i.effect === "heal"),
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: true },
+    };
+    const unknownPotItem = {
+      ...ITEMS.find((i) => i.type === "potion" && i.effect === "heal"),
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const knownActs = getPotItemActions(knownPotItem, { ident: new Set() });
+    const unknownActs = getPotItemActions(unknownPotItem, { ident: new Set() });
+    expect(knownActs.some((a) => a.id === "nickname")).toBe(false);
+    expect(unknownActs.some((a) => a.id === "nickname")).toBe(true);
   });
 });
 
