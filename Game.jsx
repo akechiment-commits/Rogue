@@ -6775,6 +6775,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       floorPotRef.current = null;
       if (_bottle && typeof _bottle === 'object') placeItemAt(_dg, _p.x, _p.y, _bottle, [], new Set(), 0, _p);
     }
+    if (item.type === "arrow" && !throwModeRef.current && floorArrowRef.current === item) {
+      floorArrowRef.current = null;
+      if (_p.inventory.includes(item)) restoreFloorItem();
+    }
     /* keepInInventory=falseの場合、残ったアイテムを床に戻す */
     if (!keepInInventory) {
       const _si = _p.inventory.indexOf(item);

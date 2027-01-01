@@ -1502,5 +1502,25 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(modalsSrc).toContain("(result.broken || result.hitokuibako)");
     expect(keySrc).toContain("(result.broken || result.hitokuibako)");
   });
+
+  it("投擲物・矢に化けたひとくいばこは投げる・束で投げる・射る時点で飛ばずに即出現する", () => {
+    const useActionsSrc = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    const throwIdx = useActionsSrc.indexOf("const doThrow = useCallback(");
+    const shootIdx = useActionsSrc.indexOf("const doShoot = useCallback(");
+    expect(throwIdx).toBeGreaterThan(-1);
+    expect(shootIdx).toBeGreaterThan(throwIdx);
+    const throwBody = useActionsSrc.slice(throwIdx, shootIdx);
+    expect(throwBody).toContain('if (_it?.type === "arrow" && _it?._hitokuibako)');
+    expect(throwBody).toContain("revealHitokuibakoItem(dg, _it, p, ml, { beforeName: _beforeName });");
+    const waveIdx = useActionsSrc.indexOf("const doWaveWand = useCallback(");
+    const shootBody = useActionsSrc.slice(shootIdx, waveIdx);
+    expect(shootBody).toContain("if (_it?._hitokuibako)");
+    expect(shootBody).toContain("revealHitokuibakoItem(dg, _it, p, ml, { beforeName: _beforeName });");
+    // 魔法の石専用の非吸収分岐が削除されている
+    expect(useActionsSrc).not.toContain('} else if (it.type === "arrow" && it.magicStone) {');
+
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(gameSrc).toContain('if (item.type === "arrow" && !throwModeRef.current && floorArrowRef.current === item)');
+  });
 });
 

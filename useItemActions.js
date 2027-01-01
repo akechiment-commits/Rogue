@@ -3092,6 +3092,20 @@ export function useItemActions({
         return;
       }
     }
+    if (_it?.type === "arrow" && _it?._hitokuibako) {
+      const { player: p, dungeon: dg } = sr.current;
+      const ml = installPlayerHpMessageHook([], p);
+      const _beforeName = itemDisplayName(_it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+      revealHitokuibakoItem(dg, _it, p, ml, { beforeName: _beforeName });
+      setShowInv(false);
+      setSelIdx(null);
+      setShowDesc(null);
+      endTurn(sr.current, p, ml);
+      setMsgs((prev) => [...prev.slice(-80), ...ml]);
+      sr.current = { ...sr.current };
+      setGs({ ...sr.current });
+      return;
+    }
     setShowInv(false);
     setSelIdx(null);
     setShowDesc(null);
@@ -4575,48 +4589,6 @@ export function useItemActions({
               });
             }
             ml.push(`${_hName}は遠投の力で消滅した。`);
-          } else if (it.type === "arrow" && it.magicStone) {
-            const _hTarget = [...dg.monsters]
-              .filter(mn => !mn.disguisedAsItem && !mn.isPlayerClone && (mn.hp ?? 1) > 0 && Math.max(Math.abs(mn.x - p.x), Math.abs(mn.y - p.y)) <= 10)
-              .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-            ml.push(`${_hName}を投げた！`);
-            if (!_hTarget) {
-              ml.push(`近くに敵がいない！${_hName}は石と同じ距離を飛んだ。`);
-              withPitfallBag(() => throwItemAlongLine(p, dg, it, dx, dy, _isCursedFc ? 1 : 3, ml, p, lu, {
-                forceMiss: _forceMiss,
-                nameFn: () => _hName,
-                bbFn: bigboxAddItem,
-                wind: true,
-                hitChance: _forceMiss ? 0 : 0.9,
-              }));
-            } else {
-              pushItemFlyAnim(p.x, p.y, _hTarget.x, _hTarget.y, it.tile, null, { flightArc: true });
-              if (monReflectsProjectiles(_hTarget)) {
-                markWanderingNpcHostile(_hTarget, dg, p, ml);
-                pushItemReturnAnim(_hTarget.x, _hTarget.y, p.x, p.y, it.tile);
-                applyHitokuibakoPhysicalHitToPlayer(it, dg, p, ml, {
-                  nameFn: () => _hName,
-                  deathCause: `${_hTarget.name}に跳ね返された${_hName}に当たって`,
-                  hitMessage: (dmg) => `跳ね返された${_hName}が${pl()}に命中！${dmg}ダメージ！`,
-                });
-                revealHitokuibakoItem(dg, it, p, ml, { x: p.x, y: p.y, beforeName: _hName, luFn: lu });
-              } else {
-                const _hDodge = getDodgePentacleMode(dg, _hTarget.x, _hTarget.y);
-                if (_hDodge === "dodge" || _forceMiss || (_hDodge !== "sure" && checkMonsterEvasion(_hTarget, { sureHit: (p.sureHitTurns || 0) > 0, baseMissRate: 0.10 }))) {
-                  if (_hDodge === "dodge") ml.push(`みかわしの魔方陣の加護で${_hTarget.name}に${_hName}が当たらなかった！`);
-                  ml.push(`${_hName}は${_hTarget.name}に外れ、足元に落ちた！`);
-                  withPitfallBag(() => placeItemAt(dg, _hTarget.x, _hTarget.y, it, ml, new Set(), 0, p));
-                } else {
-                  applyHitokuibakoPhysicalHitToMonster(it, _hTarget, dg, p, ml, lu, {
-                    nameFn: () => _hName,
-                    hitMessage: (target, dmg) => `${_hName}が${target.name}にホーミング命中！${dmg}ダメージ！`,
-                  });
-                  if (!revealHitokuibakoItem(dg, it, p, ml, { x: _hTarget.x, y: _hTarget.y, beforeName: _hName, luFn: lu })) {
-                    withPitfallBag(() => placeItemAt(dg, _hTarget.x, _hTarget.y, it, ml, new Set(), 0, p));
-                  }
-                }
-              }
-            }
           } else {
             const _hRange = (it.stone || it.iceChunk || it.rightStone || it.type === "gold_nugget")
               ? (_isCursedFc ? 1 : 3)
