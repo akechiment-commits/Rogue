@@ -9077,16 +9077,18 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
     }
   }
 
-  /* ===== ボムスライム：低HPで点滅警告（移動・攻撃は続行）、HPが一桁になると即自爆 ===== */
+  /* ===== ボムスライム：低HPで行動停止して点滅し3ターン後に自爆、HPが一桁になると即自爆 ===== */
   if (m.subtype === "deathbomb" && !m.deathBombExploded) {
     const _dbWarnHp = (m.monLevel || 1) >= 3 ? 45 : (m.monLevel || 1) === 2 ? 30 : 20;
     if (m.hp > _dbWarnHp) {
       m.deathBombReady = false;
+      delete m.deathBombCountdown;
     } else if (monCanUseExplosiveAbility(m)) {
       if (m.hp > 0 && m.hp <= 9) {
         if (_moveOnly) return;
         if (isFireExplosionNullified(dg, pl)) {
           m.deathBombReady = false;
+          delete m.deathBombCountdown;
           return;
         }
         m.deathBombExploded = true;
@@ -9094,9 +9096,29 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
         killMonster(m, dg, pl, ml, _luFn, true); // 自爆→経験値なし
         doExplosion(_dbX, _dbY, dg, pl, ml, null, `${_dbName}の爆発`, null, _luFn, false, true, true, true);
         return;
-      } else if (m.hp >= 10 && !m.deathBombReady) {
-        m.deathBombReady = true;
-        ml.push(`${m.name}が点滅し始めた！爆発寸前だ！`);
+      } else if (m.hp >= 10) {
+        if (_moveOnly) return;
+        if (m.deathBombCountdown == null) {
+          m.deathBombReady = true;
+          m.deathBombCountdown = 3;
+          ml.push(`${m.name}が点滅し始めた！爆発寸前だ！(あと3ターン)`);
+          return;
+        }
+        m.deathBombCountdown -= 1;
+        if (m.deathBombCountdown <= 0) {
+          if (isFireExplosionNullified(dg, pl)) {
+            m.deathBombReady = false;
+            delete m.deathBombCountdown;
+            return;
+          }
+          m.deathBombExploded = true;
+          const _dbX = m.x, _dbY = m.y, _dbName = m.name;
+          killMonster(m, dg, pl, ml, _luFn, true); // 自爆→経験値なし
+          doExplosion(_dbX, _dbY, dg, pl, ml, null, `${_dbName}の爆発`, null, _luFn, false, true, true, true);
+          return;
+        }
+        ml.push(`${m.name}が激しく点滅している…(あと${m.deathBombCountdown}ターン)`);
+        return;
       }
     }
   }

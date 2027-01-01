@@ -60,7 +60,7 @@ describe("爆発系モンスターの封印", () => {
     expect(messages.some((message) => message.includes("自爆") || message.includes("誘爆"))).toBe(false);
   });
 
-  it("ボムスライム系はレベル別の低HP(10以上)で警告のみ出し、HP1桁では警告なしでも即爆発する", () => {
+  it("ボムスライム系はレベル別の低HP(10以上)で停止して3ターン後に自爆し、HP1桁で即爆発・回復でリセットする", () => {
     const base = MONS.find((m) => m.baseKind === "bombslime");
     for (const [lv, warnHp] of [[1, 20], [2, 30], [3, 45]]) {
       const mSafe = makeMonsterFromBase(base, lv, 5, 5);
@@ -73,20 +73,58 @@ describe("爆発系モンスターの封印", () => {
 
       const mWarn = makeMonsterFromBase(base, lv, 5, 5);
       mWarn.hp = warnHp;
+      const pl = makePlayer({ x: 6, y: 5, hp: 100, maxHp: 100 });
       const dgWarn = makeEmptyDg({ rooms: [], monsters: [mWarn] });
       const mlWarn = [];
-      monsterAI(mWarn, dgWarn, makePlayer({ x: 10, y: 5 }), mlWarn, { attackOnly: true });
-      expect(mlWarn.some((s) => s.includes("点滅し始めた"))).toBe(true);
+      // 警告ターン: moveOnly と attackOnly を両方通しても1回だけ警告し、移動も攻撃もしない
+      monsterAI(mWarn, dgWarn, pl, mlWarn, { moveOnly: true });
+      monsterAI(mWarn, dgWarn, pl, mlWarn, { attackOnly: true });
+      expect(mlWarn.some((s) => s.includes("あと3ターン"))).toBe(true);
+      expect(mWarn.x).toBe(5);
+      expect(mWarn.y).toBe(5);
+      expect(pl.hp).toBe(100);
       expect(dgWarn.monsters).toContain(mWarn);
-      expect(mWarn.deathBombReady).toBe(true);
     }
 
+    // 3ターン経過で爆発（カウントダウン: 開始→2→1→爆発）
+    const mCd = makeMonsterFromBase(base, 1, 5, 5);
+    mCd.hp = 20;
+    const plCd = makePlayer({ x: 10, y: 5 });
+    const dgCd = makeEmptyDg({ rooms: [], monsters: [mCd] });
+    const mlCd = [];
+    monsterAI(mCd, dgCd, plCd, mlCd, { moveOnly: true });
+    monsterAI(mCd, dgCd, plCd, mlCd, { attackOnly: true });
+    expect(mCd.deathBombCountdown).toBe(3);
+    monsterAI(mCd, dgCd, plCd, mlCd, { moveOnly: true });
+    monsterAI(mCd, dgCd, plCd, mlCd, { attackOnly: true });
+    expect(mCd.deathBombCountdown).toBe(2);
+    expect(dgCd.monsters).toContain(mCd);
+    monsterAI(mCd, dgCd, plCd, mlCd, { moveOnly: true });
+    monsterAI(mCd, dgCd, plCd, mlCd, { attackOnly: true });
+    expect(mCd.deathBombCountdown).toBe(1);
+    expect(dgCd.monsters).toContain(mCd);
+    monsterAI(mCd, dgCd, plCd, mlCd, { moveOnly: true });
+    monsterAI(mCd, dgCd, plCd, mlCd, { attackOnly: true });
+    expect(dgCd.monsters).not.toContain(mCd);
+    expect(mCd.deathBombExploded).toBe(true);
+
+    // 回復でしきい値超えになればカウントリセット
+    const mHeal = makeMonsterFromBase(base, 1, 5, 5);
+    mHeal.hp = 20;
+    const dgHeal = makeEmptyDg({ rooms: [], monsters: [mHeal] });
+    monsterAI(mHeal, dgHeal, makePlayer({ x: 10, y: 5 }), [], { attackOnly: true });
+    expect(mHeal.deathBombCountdown).toBe(3);
+    mHeal.hp = 21;
+    monsterAI(mHeal, dgHeal, makePlayer({ x: 10, y: 5 }), [], { attackOnly: true });
+    expect(mHeal.deathBombReady).toBe(false);
+    expect(mHeal.deathBombCountdown).toBeUndefined();
+
+    // カウント中でもHP1桁なら即爆発
     const mOneDigit = makeMonsterFromBase(base, 1, 5, 5);
     mOneDigit.hp = 9;
-    mOneDigit.deathBombReady = false;
+    mOneDigit.deathBombCountdown = 3;
     const dgBang = makeEmptyDg({ rooms: [], monsters: [mOneDigit] });
-    const mlBang = [];
-    monsterAI(mOneDigit, dgBang, makePlayer({ x: 10, y: 5 }), mlBang, { attackOnly: true });
+    monsterAI(mOneDigit, dgBang, makePlayer({ x: 10, y: 5 }), [], { attackOnly: true });
     expect(dgBang.monsters).not.toContain(mOneDigit);
     expect(mOneDigit.deathBombExploded).toBe(true);
   });
