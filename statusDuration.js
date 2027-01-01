@@ -256,7 +256,9 @@ export function statusTurns(status, opts = {}) {
     turns >= PERMANENT_TURNS &&
     BOSS_FINITE_WHEN_PERMANENT.has(status)
   ) {
-    return Math.min(BOSS_MAX_STATUS_TURNS, Math.max(1, Math.ceil(BOSS_SEAL_TURNS / 2)));
+    const baseBossTurns = blessed ? BOSS_SEAL_TURNS * 2 : BOSS_SEAL_TURNS;
+    const maxBossTurns = blessed ? BOSS_BLESSED_MAX_STATUS_TURNS : BOSS_MAX_STATUS_TURNS;
+    return Math.min(maxBossTurns, Math.max(1, Math.ceil(baseBossTurns / 2)));
   }
 
   // ボスは原則付与時点で半分から始め、通常上限10ターン（祝福由来のみ例外で上限20ターン）とする。奇数は切り上げ、最低1ターンを保証する。

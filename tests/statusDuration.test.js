@@ -36,7 +36,9 @@ describe("statusTurns", () => {
 
   it("ボスへの永続封印は付与時に半分の10T", () => {
     expect(statusTurns("seal", { kind: "monster", target: { isBoss: true } })).toBe(10);
+    expect(statusTurns("seal", { kind: "monster", blessed: true, target: { isBoss: true } })).toBe(20);
     expect(statusTurns("seal", { kind: "monster", target: { isBoss: false } })).toBe(PERMANENT_TURNS);
+    expect(statusTurns("seal", { kind: "monster", blessed: true, target: { isBoss: false } })).toBe(PERMANENT_TURNS);
   });
 });
 
