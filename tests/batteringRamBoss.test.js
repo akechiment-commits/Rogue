@@ -429,4 +429,25 @@ describe("上級ダンジョン5階ボス：バタリングラム", () => {
     expect(messages.filter(m => m.includes("大型標的は石化してしまった"))).toHaveLength(1);
     expect(messages.some(m => m.includes("状態異常への耐性で無効化"))).toBe(false);
   });
+
+  it("ラムチャージで壁へ激突した際に追加5ダメージが入る", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.1);
+    const map = Array.from({ length: 20 }, () => Array(30).fill(T.FLOOR));
+    map[10][14] = T.WALL;
+    const boss = {
+      ...BATTERING_RAM,
+      id: "ram-wall",
+      x: 10,
+      y: 10,
+      aware: true,
+      turnAttacks: 0,
+      _ramChargeReady: true,
+    };
+    const player = makePlayer({ x: 12, y: 10, hp: 100 });
+    const dg = makeEmptyDg({ map, monsters: [boss] });
+    const messages = [];
+    monsterAI(boss, dg, player, messages, { attackOnly: true });
+    expect(messages.some(m => m.includes("5ダメージ"))).toBe(true);
+    expect(player.x).toBe(13);
+  });
 });

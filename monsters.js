@@ -1296,7 +1296,7 @@ function ramCharge(m, dg, pl, ml, opts = {}, onHit = null, onMiss = null, luFn =
       onHit?.(damage, m);
       if (pl.hp <= 0) return;
       const fromX = pl.x, fromY = pl.y;
-      pushEntity(dg, pl.x, pl.y, shoveX, shoveY, 3, ml, "player", pl, pl, luFn, 0, m);
+      pushEntity(dg, pl.x, pl.y, shoveX, shoveY, 3, ml, "player", pl, pl, luFn, 5, m);
       if (pl.x === fromX && pl.y === fromY) return;
       ml.push(`${m.name}の強烈な体当たりで吹き飛ばされた！`);
       const landingTrap = (dg.traps || []).find(trap => trap.x === pl.x && trap.y === pl.y);
