@@ -1486,7 +1486,15 @@ export function canConfineMonsterInPot(mon) {
 
 export const canConfineMonsterInImprisonPot = canConfineMonsterInPot;
 
-export function confineMonsterInPot(pot, mon, dg, ml, nameFn = null) {
+export function confineMonsterInPot(pot, mon, dg, ml, nameFn = null, p = null) {
+  if (pot?._hitokuibako) {
+    revealHitokuibakoItem(dg, pot, p, ml, {
+      x: mon?.x ?? pot.x,
+      y: mon?.y ?? pot.y,
+      beforeName: resolveItemName(pot, nameFn),
+    });
+    return false;
+  }
   if (!pot.confinedMonsters) pot.confinedMonsters = [];
   const snap = JSON.parse(JSON.stringify(mon));
   pot.confinedMonsters.push(snap);
@@ -1494,6 +1502,7 @@ export function confineMonsterInPot(pot, mon, dg, ml, nameFn = null) {
   const _pn = nameFn ? resolveItemName(pot, nameFn) : "壺";
   ml.push(`${_mn}を${_pn}に閉じ込めた！`);
   removeMonster(dg, mon);
+  return true;
 }
 
 export const confineMonsterInImprisonPot = confineMonsterInPot;
@@ -1839,6 +1848,14 @@ function _playerOnWaterTile(p, dg) {
 }
 
 export function confinePlayerInImprisonPot(pot, p, dg, ml, nameFn = null) {
+  if (pot?._hitokuibako) {
+    revealHitokuibakoItem(dg, pot, p, ml, {
+      x: p?.x ?? pot.x,
+      y: p?.y ?? pot.y,
+      beforeName: resolveItemName(pot, nameFn),
+    });
+    return false;
+  }
   const rem = imprisonPotRemainingCapacity(pot);
   if (rem <= 0) {
     ml.push("壺に空きがない。");

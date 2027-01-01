@@ -2812,7 +2812,8 @@ function insertSpawnedPotRaider(mon, spawned, dungeon, player, messages, luFn) {
   if (!Array.isArray(dungeon.monsters)) dungeon.monsters = [];
   if (!dungeon.monsters.includes(spawned)) dungeon.monsters.push(spawned);
 
-  if (pot._hitokuibako && (pot.potEffect === "boil" || potConsumesInsertedContent(pot))) {
+  if (pot._hitokuibako) {
+    dungeon.monsters = (dungeon.monsters || []).filter((entry) => entry !== spawned);
     revealHitokuibakoOnItemChange(dungeon, pot, player, messages);
     return true;
   }

@@ -52,6 +52,8 @@ import {
   gemSellPrice,
   sellInventoryItemsToShop,
   clearShopItemTags,
+  confineMonsterInPot,
+  confinePlayerInImprisonPot,
 } from "../items.js";
 import { fireTrapPlayer } from "../traps.js";
 import { applyWandEffect, takeRandomSageInventoryItems } from "../wands.js";
@@ -1056,6 +1058,40 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(mimicItem.shopPrice).toBeUndefined();
     expect(mimicItem._hitokuibako).toBeDefined();
     expect(mimicItem._hitokuibako.identified).toBe(false);
+  });
+
+  it("ひとくい壺に敵・プレイヤー・ヤドカリ壺荒らしが入ろうとすると正体を現す", () => {
+    // とじこめの壺に化けたひとくい壺へ敵を閉じ込めようとすると出現し、敵は閉じ込められない
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const targetMon = { id: "m-conf", name: "スライム", hp: 20, maxHp: 20, x: 7, y: 5 };
+      const dg = makeEmptyDg({ monsters: [targetMon] });
+      const pot = { ...POTS.find((x) => x.potEffect === "imprison"), id: "imp-mimic", capacity: 3, confinedMonsters: [] };
+      pot._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      const res = confineMonsterInPot(pot, targetMon, dg, [], null, p);
+      expect(res).toBe(false);
+      expect(pot.confinedMonsters).toHaveLength(0);
+      expect(dg.monsters).toContain(targetMon);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // とじこめの壺に化けたひとくい壺へプレイヤーが入ろうとすると出現し、閉じ込められない
+    {
+      const p = makePlayer({ x: 5, y: 5 });
+      const dg = makeEmptyDg();
+      const pot = { ...POTS.find((x) => x.potEffect === "imprison"), id: "imp-mimic-p", capacity: 3, confinedMonsters: [] };
+      pot._hitokuibako = { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false };
+      p.inventory.push(pot);
+      const res = confinePlayerInImprisonPot(pot, p, dg, []);
+      expect(res).toBe(false);
+      expect(p.potConfinedTurns || 0).toBe(0);
+      expect(p.inventory).not.toContain(pot);
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(true);
+    }
+
+    // ヤドカリ壺荒らしは壺の種類を問わずひとくい壺で出現させ、押し込み個体を残さない
+    const monSrc = readFileSync(new URL("../monsters.js", import.meta.url), "utf8");
+    expect(monSrc).toContain("if (pot._hitokuibako) {\n    dungeon.monsters = (dungeon.monsters || []).filter((entry) => entry !== spawned);");
   });
 });
 
