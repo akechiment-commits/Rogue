@@ -1158,8 +1158,7 @@ export function applyPotEffect(pot, item, ml, nameFn = null, dg = null, p = null
       pe === "hagen_dazs"
       || ((pe === "enhance" || pe === "weaken") && _plusType)
       || (pe === "bless_pot" && item.type === "pot")
-      || (pe === "curse_pot" && item.type === "pot"
-        && ((item.capacity ?? 1) > 0 || item.blessed || item.cursed))
+      || (pe === "curse_pot" && item.type === "pot" && (item.capacity ?? 1) > 0)
       || (pe === "smoke" && item.type === "food" && !item.smoked)
       || (OIL_POT_EFFECTS.has(pe) && (item.type === "weapon" || item.type === "armor") && !hasAbility(item, OIL_PROOF_ABILITY))
       || (!!POT_FOOD_PREFIX[pe] && item.type === "food" && !(item.potFlavors || []).includes(pe));
@@ -7519,7 +7518,7 @@ export function applyWaterSplash(dg, cx, cy, blessed, cursed, ml, p = null, luFn
       ml.push(`${resolveItemName(it)}が祝福の水を浴びた！(容量+1 → ${it.capacity})【祝】`);
     } else if (cursed) {
       const result = reducePotCapacity(it, 1, dg, p, ml, dnFn);
-      if (!result.broken) {
+      if (!result.broken && !result.hitokuibako) {
         ml.push(`${resolveItemName(it)}が呪いの水を浴びた！(容量-1 → ${it.capacity})【呪】`);
       }
     }

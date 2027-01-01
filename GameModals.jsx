@@ -1658,8 +1658,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
           } else if (mode.mode === 'bless') {
             _wouldChange = _selIt.type === 'pot';
           } else if (mode.mode === 'curse') {
-            _wouldChange = _selIt.type === 'pot'
-              && ((_selIt.capacity ?? 1) > 0 || !!_selIt.blessed || !!_selIt.cursed);
+            _wouldChange = _selIt.type === 'pot' && (_selIt.capacity ?? 1) > 0;
           } else if (mode.mode === 'duplicate') {
             _wouldChange = !!mode.cursed && _selIt.type !== "goal";
           }
@@ -1740,7 +1739,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
         const _capacityMsgs = [];
         const result = reducePotCapacity(_selIt, 1, sr.current.dungeon, _p_ui, _capacityMsgs, () => _selItDN);
         if (result.removedAt >= 0 && mode.scrollIdx != null && result.removedAt < mode.scrollIdx) mode.scrollIdx--;
-        _msgResult = result.broken ? _capacityMsgs : `${_selItDN}を呪った！(容量-1 → ${_selIt.capacity})【呪】`;
+        _msgResult = (result.broken || result.hitokuibako) ? _capacityMsgs : `${_selItDN}を呪った！(容量-1 → ${_selIt.capacity})【呪】`;
       } else { setPlayerItemProperties(sr.current.player, _selIt, { cursed: true, blessed: false, bcKnown: true }); _msgResult = `${_selItDN}を呪った！【呪】`; }
     } else if (mode.mode === 'duplicate') {
       const _dupCount = mode.cursed ? 0 : 1;

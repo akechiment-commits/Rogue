@@ -1436,5 +1436,71 @@ describe("ひとくいばこ（トルネコ3準拠）", () => {
     expect(dgBlocked.monsters.filter((m) => m.baseKind === "hitokuibako")).toHaveLength(0);
     expect(ml2.some((m) => m.includes("出現場所がなかった"))).toBe(true);
   });
+
+  it("軟化・穴掘りの杖で床の壺を壊しても中身のひとくいばこは化けたまま床に落ちる", () => {
+    for (const eff of ["soften", "dig"]) {
+      const p = makePlayer({ x: 4, y: 5, actionTime: 0 });
+      const dg = makeEmptyDg();
+      const insideMimic = {
+        ...ITEMS.find((i) => i.effect === "heal"),
+        id: `inside-${eff}`,
+        name: "回復薬",
+        _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+      };
+      const pot = { ...makePot("floor"), potEffect: "none", capacity: 3, x: 6, y: 5, contents: [insideMimic] };
+      dg.items.push(pot);
+      const ml = [];
+      applyWandEffect(eff, "item", pot, 1, 0, dg, p, ml, () => {});
+      expect(dg.monsters.some((m) => m.baseKind === "hitokuibako")).toBe(false);
+      expect(dg.items.some((i) => i === insideMimic && i._hitokuibako && !i._hitokuibako.identified)).toBe(true);
+    }
+  });
+
+  it("容量0の祝呪付き壺擬態は呪いの壺・呪いの杖で出現せず、reducePotCapacity呼び出し元がhitokuibakoをガードする", () => {
+    const mimicPot = {
+      ...makePot("floor"),
+      potEffect: "none",
+      capacity: 0,
+      blessed: true,
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    const dg = makeEmptyDg();
+    const p = makePlayer({ x: 5, y: 5, actionTime: 0 });
+    p.inventory.push(mimicPot);
+    const cursePot = { ...makePot("floor"), potEffect: "curse_pot", capacity: 3 };
+    applyPotEffect(cursePot, mimicPot, [], null, dg, p);
+    expect(dg.monsters).toHaveLength(0);
+    expect(mimicPot._hitokuibako).toBeDefined();
+
+    const dg2 = makeEmptyDg();
+    const p2 = makePlayer({ x: 5, y: 5, actionTime: 0 });
+    const floorMimicPot = {
+      ...makePot("floor"),
+      potEffect: "none",
+      capacity: 0,
+      x: 6,
+      y: 5,
+      cursed: true,
+      _hitokuibako: { baseKind: "hitokuibako", monLevel: 1, name: "ひとくいばこ", identified: false },
+    };
+    dg2.items.push(floorMimicPot);
+    applyWandEffect("curse_wand", "item", floorMimicPot, 1, 0, dg2, p2, [], () => {});
+    expect(dg2.monsters).toHaveLength(0);
+    expect(dg2.items).toContain(floorMimicPot);
+
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const useActionsSrc = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    const wandsSrc = readFileSync(new URL("../wands.js", import.meta.url), "utf8");
+    const itemsSrc = readFileSync(new URL("../items.js", import.meta.url), "utf8");
+    const modalsSrc = readFileSync(new URL("../GameModals.jsx", import.meta.url), "utf8");
+    const keySrc = readFileSync(new URL("../useKeyHandler.js", import.meta.url), "utf8");
+    expect(gameSrc).toContain("!result.broken && !result.hitokuibako");
+    expect(useActionsSrc).toContain("!result.broken && !result.hitokuibako");
+    expect(itemsSrc).toContain("!result.broken && !result.hitokuibako");
+    expect(wandsSrc).toContain("!_r.broken && !_r.hitokuibako");
+    expect(wandsSrc).toContain("_r.broken || _r.hitokuibako");
+    expect(modalsSrc).toContain("(result.broken || result.hitokuibako)");
+    expect(keySrc).toContain("(result.broken || result.hitokuibako)");
+  });
 });
 

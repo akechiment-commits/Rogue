@@ -5822,7 +5822,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         const _ci = _cursable[Math.floor(Math.random() * _cursable.length)];
         if (_ci.type === "pot") {
           const result = reducePotCapacity(_ci, 1, dg, p, ml, dnameRef);
-          if (!result.broken) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})`);
+          if (!result.broken && !result.hitokuibako) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})`);
         } else {
           setPlayerItemProperties(p, _ci, { cursed: true, blessed: false, bcKnown: true });
           ml.push(`${dnameRef(_ci)}が黒く染まった！呪われてしまった！`);

@@ -48,7 +48,7 @@ import {
 
 function changeInventoryPotCapacity(pot, delta, p, dg, ml, nameFn = null) {
   if (pot?.type !== "pot") return false;
-  if (pot._hitokuibako && (delta > 0 || (pot.capacity ?? 1) > 0 || pot.blessed || pot.cursed)) {
+  if (pot._hitokuibako && (delta > 0 || (pot.capacity ?? 1) > 0)) {
     revealHitokuibakoOnItemChange(dg, pot, p, ml, { nameFn });
     return true;
   }
@@ -56,7 +56,8 @@ function changeInventoryPotCapacity(pot, delta, p, dg, ml, nameFn = null) {
   delete pot.blessed;
   delete pot.cursed;
   if (delta < 0) {
-    if (reducePotCapacity(pot, -delta, dg, p, ml, nameFn).broken) return true;
+    const _r = reducePotCapacity(pot, -delta, dg, p, ml, nameFn);
+    if (_r.broken || _r.hitokuibako) return true;
   } else {
     pot.capacity = Math.max(0, (pot.capacity ?? 1) + delta);
   }
@@ -330,7 +331,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       if (target.type === "pot") {
         const _curseDir = (eff === "bless_wand") === (blMult < 1);
         if (!(_curseDir && _prot)) {
-          _wouldChange = !_curseDir || (target.capacity ?? 1) > 0 || !!target.blessed || !!target.cursed;
+          _wouldChange = !_curseDir || (target.capacity ?? 1) > 0;
         }
       }
     }
@@ -1132,9 +1133,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         } else if (target.type === "pot" && target.contents && target.contents.length > 0) {
           const _sfFts = new Set();
           for (const _ci of [...target.contents]) {
-            if (!revealHitokuibakoOnItemChange(dg, _ci, p, ml, { x: target.x, y: target.y, container: target, nameFn })) {
-              placeItemAt(dg, target.x, target.y, _ci, ml, _sfFts, 0, p);
-            }
+            placeItemAt(dg, target.x, target.y, _ci, ml, _sfFts, 0, p);
           }
           ml.push(`軟化の魔法弾で${_dname_item(target)}が崩れ落ちた！中身が飛び出した！`);
         } else {
@@ -1337,9 +1336,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           } else if (target.contents && target.contents.length > 0) {
             const ft = new Set();
             for (const ci of [...target.contents]) {
-              if (!revealHitokuibakoOnItemChange(dg, ci, p, ml, { x: target.x, y: target.y, container: target, nameFn })) {
-                placeItemAt(dg, target.x, target.y, ci, ml, ft, 0, p);
-              }
+              placeItemAt(dg, target.x, target.y, ci, ml, ft, 0, p);
             }
             ml.push(`${resolveItemName(target, nameFn)}が壊れて中身が飛び出した！`);
           } else {
@@ -1681,7 +1678,8 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
             break;
           }
           if (target.type === "pot") {
-            if (!reducePotCapacity(target, 1, dg, p, ml, nameFn).broken) {
+            const _r = reducePotCapacity(target, 1, dg, p, ml, nameFn);
+            if (!_r.broken && !_r.hitokuibako) {
               ml.push(`${_dname_item(target)}が呪いで容量が減った！(容量-1 → ${target.capacity})【呪】`);
             }
           } else {
@@ -1780,7 +1778,8 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         }
         if (target.type === "pot") {
           const _potLoss = _cwBlessed ? 2 : 1;
-          if (!reducePotCapacity(target, _potLoss, dg, p, ml, nameFn).broken) {
+          const _r = reducePotCapacity(target, _potLoss, dg, p, ml, nameFn);
+          if (!_r.broken && !_r.hitokuibako) {
             ml.push(`${_dname_item(target)}が呪いで容量が減った！(容量-${_potLoss} → ${target.capacity})${_cwBlessed ? "【祝】" : ""}`);
           }
         } else {

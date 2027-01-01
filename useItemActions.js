@@ -804,7 +804,7 @@ export function useItemActions({
             const _ci = _cursable[Math.floor(Math.random() * _cursable.length)];
             if (_ci.type === "pot") {
               const result = reducePotCapacity(_ci, 1, dg, p, ml, dnameRef);
-              if (!result.broken) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})【呪】`);
+              if (!result.broken && !result.hitokuibako) ml.push(`${dnameRef(_ci)}が黒く染まった！容量が1減った！(${_ci.capacity})【呪】`);
             } else {
               setPlayerItemProperties(p, _ci, { cursed: true, blessed: false, bcKnown: true });
               ml.push(`${dnameRef(_ci)}が黒く染まった！呪われてしまった！`);
@@ -3507,7 +3507,7 @@ export function useItemActions({
             }
           } else if (_target.type === "pot") {
             const result = reducePotCapacity(_target, 1, dg, p, ml, dnameRef);
-            if (!result.broken) {
+            if (!result.broken && !result.hitokuibako) {
               ml.push(`${_targetName}が呪われ、容量が1減った！`);
             }
           } else {
@@ -4503,7 +4503,9 @@ export function useItemActions({
                   deathCause: `${_wakkaTarget.name}に跳ね返された${_wakkaName}に当たって`,
                   hitMessage: (dmg) => `跳ね返された${_wakkaName}が${pl()}に命中！${dmg}ダメージ！`,
                 });
-                revealHitokuibakoItem(dg, it, p, ml, { x: p.x, y: p.y, beforeName: _wakkaName, luFn: lu });
+                if (!revealHitokuibakoItem(dg, it, p, ml, { x: p.x, y: p.y, beforeName: _wakkaName, luFn: lu })) {
+                  withPitfallBag(() => placeItemAt(dg, p.x, p.y, it, ml, new Set(), 0, p));
+                }
               } else if (it.type === "potion") reflectThrownPotion(_wakkaTarget, _wakkaTarget.x, _wakkaTarget.y);
               else reflectMagicStoneToPlayer(p, _wakkaTarget, _wakkaName, it.atk || 5, ml);
             } else {
