@@ -121,7 +121,7 @@ function hubItemLabel(it) {
     s += ` [${it.charges}回]`;
   } else if (it.type === "pot") {
     s += ` [${potOccupancyCount(it)}/${it.capacity}]`;
-  } else if (it.type === "ring" && ["power_ring","defense_ring","life_ring"].includes(it.effect)) {
+  } else if (it.type === "ring" && ["power_ring","defense_ring","life_ring","niebelung_ring"].includes(it.effect)) {
     s += `+${it.plus || 0}`;
   } else if (it.type === "potion" && (it.effect === "heal" || it.effect === "heal_big")) {
     s += ` (HP+${it.value})`;
@@ -193,18 +193,22 @@ function ItemManagementPanel({ saveData, updateSave, onClose }) {
 
   const moveToWarehouse = (idx) => {
     if (wh.length >= MAX) return;
+    let moved = false;
     updateSave(prev => {
       const inv  = prev.hubInventory || [];
+      const curWh = prev.warehouse || [];
+      const maxWh = prev.warehouseMax || 100;
+      if (idx < 0 || idx >= inv.length || curWh.length >= maxWh) return prev;
       const item = inv[idx];
       if (!item) return prev;
+      moved = true;
       return {
         ...prev,
         hubInventory: inv.filter((_, i) => i !== idx),
-        warehouse: sortWarehouseItems(
-          [...(prev.warehouse || []), { ...item }].slice(0, prev.warehouseMax || 100)
-        ),
+        warehouse: sortWarehouseItems([...curWh, { ...item }]),
       };
     });
+    if (!moved) return;
     setFocusIdx(p => Math.max(0, p - 1)); setActionSel(0); setShowDescIdx(null);
     setCheckedIdxs(prev => remapCheckedAfterRemoval(prev, idx));
   };
@@ -1006,13 +1010,24 @@ function HubShopPanel({ saveData, updateSave, onClose }) {
       }
       return;
     }
+    let purchased = false;
+    updateSave(prev => {
+      const stock = prev.hubShopStock || [];
+      if (!stock.includes(item)) return prev;
+      const curWh = prev.warehouse || [];
+      const maxWh = prev.warehouseMax || 100;
+      const curGold = prev.hubGold || 0;
+      if (!validateHubShopPurchase(curWh.length, maxWh, curGold, price).ok) return prev;
+      purchased = true;
+      return {
+        ...prev,
+        hubGold:   curGold - price,
+        warehouse: sortWarehouseItems([...curWh, { ...item, id: uid() }]),
+        hubShopStock: stock.filter(stockItem => stockItem !== item),
+      };
+    });
+    if (!purchased) return;
     triggerSE("shopBuy");
-    updateSave(prev => ({
-      ...prev,
-      hubGold:   prev.hubGold - price,
-      warehouse: sortWarehouseItems([...(prev.warehouse || []), { ...item, id: uid() }]),
-      hubShopStock: (prev.hubShopStock || []).filter(stockItem => stockItem !== item),
-    }));
     setFocusIdx(current => Math.max(0, Math.min(current, shopItems.length - 2)));
   };
 
@@ -1536,7 +1551,7 @@ function RankingPanel({ saveData, onClose }) {
           display:"flex", flexWrap:"wrap", gap:6,
           padding: focusArea === 3 ? 4 : 0,
           borderRadius:6,
-          border: focusArea === 4 ? "1px solid #2a4a6a" : "1px solid transparent",
+          border: focusArea === 3 ? "1px solid #2a4a6a" : "1px solid transparent",
         }}>
           {[
             { id:"none", label:"持ち込みなし" },
@@ -1592,7 +1607,7 @@ function RankingPanel({ saveData, onClose }) {
       ) : entries.length === 0 ? (
         <div style={{
           color:"#666", padding:20, textAlign:"center",
-          border: focusArea === 4 ? "1px solid #2a4a6a" : "1px solid transparent",
+          border: focusArea === 3 ? "1px solid #2a4a6a" : "1px solid transparent",
           borderRadius:6,
         }}>
           {scope === "mine" ? "まだ自分の記録がありません。" : "まだ記録がありません。"}
@@ -1600,7 +1615,7 @@ function RankingPanel({ saveData, onClose }) {
       ) : (
         <div style={{
           overflowX:"auto",
-          border: focusArea === 4 ? "1px solid #2a4a6a" : "1px solid transparent",
+          border: focusArea === 3 ? "1px solid #2a4a6a" : "1px solid transparent",
           borderRadius:6,
           padding: focusArea === 4 ? 4 : 0,
         }}>

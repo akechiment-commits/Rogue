@@ -175,4 +175,14 @@ describe("sortWarehouseItems", () => {
     expect(hubSrc).toContain("startDepth:  effectiveStartDepth,");
     expect(hubSrc).toContain("開始階: B{effectiveStartDepth}F");
   });
+
+  it("HubScreenはniebelung_ringの+値表示・原子的な倉庫移動/購入ガード・ranking border focusArea===3を持つ", () => {
+    const hubSrc = readFileSync(new URL("../HubScreen.jsx", import.meta.url), "utf8");
+    expect(hubSrc).toContain('["power_ring","defense_ring","life_ring","niebelung_ring"].includes(it.effect)');
+    expect(hubSrc).toContain("if (idx < 0 || idx >= inv.length || curWh.length >= maxWh) return prev;");
+    expect(hubSrc).not.toContain(".slice(0, prev.warehouseMax || 100)");
+    expect(hubSrc).toContain("if (!stock.includes(item)) return prev;");
+    expect(hubSrc).toContain("if (!validateHubShopPurchase(curWh.length, maxWh, curGold, price).ok) return prev;");
+    expect(hubSrc).toContain('border: focusArea === 3 ? "1px solid #2a4a6a" : "1px solid transparent",');
+  });
 });
