@@ -4,7 +4,7 @@ import { rng, pick, uid, clamp, MW, MH, T, TI, getShops, isNarrowPassage, shuffl
 import { MONS, MON_LEVELS, BOSSES, INTERMEDIATE_BOSSES, KING_BEHINMOS, BATTERING_RAM, CHIRANIKUTSUNNOKU, TAISAIJIN, OHPLENTY, MIREU, KORGON_BOSS, GWEN_BOSS, GWEN_VETERAN_BOSS, FLOCK_BOSS, FLOCK_REVENGE_BOSS, PYROBOLOS_BOSS, KRAKEN_BIO_BOSS, OMEGA_BOSS, SHINRYU_BOSS, ABSOLUTE_VIRTUE_BOSS, makeMonster, makeMonsterFromBase, pickMonsterDef, pickFloodedWaterMonsterDef, pickWaterOnlyMonsterDef, monLevelUp } from './monsters.js';
 import {
   ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility, createTrapInstance,
-  SPELLBOOKS, MAGIC_MARKER, ARROW_T, STONE_T, makeStone, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
+  SPELLBOOKS, MAGIC_MARKER, ARROW_T, STONE_T, MAGIC_STONE_T, makeStone, makeMagicStone, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
   GEM_TYPES, RAW_FOODS, COOKED_FOODS, penInitialCharges, rollGeneratedWandCharges, markItemIdentifiedForDungeon, applyGeneratedRingPlus,
   maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount, maybeDisguiseAsHitokuibako,
 } from './items.js';
@@ -595,7 +595,7 @@ function buildUniPool(depth, dungeonType) {
   const potPool = lootPoolForDungeon(POTS, dungeonType, floor);
   const ringPool = lootPoolForDungeon(RINGS, dungeonType, floor);
   const _pens = lootPoolForDungeon(ITEMS.filter((i) => i.type === "pen"), dungeonType, floor);
-  const _arrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === "arrow"), STONE_T], dungeonType, floor);
+  const _arrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === "arrow"), STONE_T, MAGIC_STONE_T], dungeonType, floor);
   const gens = [
     { w: 10, fn: () => ({ ...genFood(), id: uid() }) },
     { w: 10, fn: () => lootOrFood(iPool.filter(i => i.type === "potion")) },
@@ -611,6 +611,7 @@ function buildUniPool(depth, dungeonType) {
       const t = pickLootFromPool(_arrowPool);
       if (!t) return { ...ARROW_T, id: uid(), count: rollArrowBundleCount("矢", "floor") ?? rng(5, 12) };
       if (t.stone) return makeStone(rng(3, 8));
+      if (t.magicStone) return makeMagicStone(rng(3, 8));
       const c = rollArrowBundleCount(t.name, "floor");
       return { ...t, id: uid(), count: c ?? rng(3, 8) };
     } },
@@ -4042,7 +4043,7 @@ export function genDungeon(depth, dungeonType = "beginner", _retries = 0) {
   const _BB_EXCLUDE = dungeonType === "beginner" ? ["identify"] : [];
   /* ── アイテム生成（統合重みプール・完全ランダム個数） ── */
   const _penPool = lootPoolForDungeon(ITEMS.filter((i) => i.type === "pen"), dungeonType, lootFloor);
-  const _ugArrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === "arrow"), STONE_T], dungeonType, lootFloor);
+  const _ugArrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === "arrow"), STONE_T, MAGIC_STONE_T], dungeonType, lootFloor);
   const _ugGens = [
     { w: 10, fn: () => ({ ...genFood(), id: uid() }) },
     { w: 10, fn: () => lootOrFood(_ITEMS_POOL.filter(i => i.type === "potion")) },
@@ -4058,6 +4059,7 @@ export function genDungeon(depth, dungeonType = "beginner", _retries = 0) {
       const t = pickLootFromPool(_ugArrowPool);
       if (!t) return { ...ARROW_T, id: uid(), count: rollArrowBundleCount("矢", "floor") ?? rng(5, 12) };
       if (t.stone) return makeStone(rng(3, 8));
+      if (t.magicStone) return makeMagicStone(rng(3, 8));
       const c = rollArrowBundleCount(t.name, "floor");
       return { ...t, id: uid(), count: c ?? rng(3, 8) };
     } },

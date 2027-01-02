@@ -764,7 +764,7 @@ export const STRONG_ARROW_T  = { name:"強矢",     type:"arrow", atk:8, strong:
 export const RIGHT_STONE_CHANCE = 0.05;
 export const STONE_T        = { name:"石",       type:"arrow", atk:3, stone:true,      rarity:"E", weight:12, sellPrice:5,   desc:"必ず3マス先に着弾し、途中の敵や物体を飛び越える。束投げは全個数を消費し、攻撃力が束数分上がる。99個まで束にできる。",  count:1, tile:TI.STONE_PROJECTILE };
 export const RIGHT_STONE_T    = { ...STONE_T, name:"右", rightStone:true, desc:"必ず3マス右に着弾し、途中の敵や物体を飛び越える。", };
-export const MAGIC_STONE_T  = { name:"魔法の石", type:"arrow", atk:5, magicStone:true, rarity:"D", weight:8,  sellPrice:30,  desc:"10マス以内の最も近い敵にホーミングする。敵がいなければ石と同じ距離を飛ぶ。束投げは全個数を消費し、攻撃力が束数分上がる。99個まで束にできる。",                                    count:1, tile:TI.STONE_PROJECTILE };
+export const MAGIC_STONE_T  = { name:"魔法の石", type:"arrow", atk:5, magicStone:true, rarity:"C", weight:4,  sellPrice:30,  desc:"10マス以内の最も近い敵にホーミングする。敵がいなければ石と同じ距離を飛ぶ。束投げは全個数を消費し、攻撃力が束数分上がる。99個まで束にできる。",                                    count:1, tile:TI.STONE_PROJECTILE };
 export const ICE_CHUNK_T    = { name:"氷塊",     type:"arrow", atk:3, iceChunk:true, rarity:"E", weight:0, sellPrice:5,   desc:"石と同じように飛び、途中の敵や物体を飛び越える。束投げは全個数を消費し、攻撃力が束数分上がる。炎で優先的に溶ける。", count:1, tile:TI.ICE_CHUNK };
 export const BOMB_ARROW_T   = { name:"爆弾矢",   type:"arrow", atk:6, bombArrow:true,  rarity:"B", weight:2,  sellPrice:120, desc:"着弾点で爆発する矢。周囲8マスに地雷と同じ爆発効果。爆発範囲内の地雷・時限爆弾も誘爆する。\n99本まで束にできる。",                            count:1, tile:23 };
 export const TORPEDO_T      = { name:"魚雷",     type:"arrow", atk:70, specialProjectile:"torpedo",      rarity:"C", weight:4, sellPrice:150, desc:"水上を1マスずつ進み、水中では近くの敵を追尾する。敵に当たると、通常命中と同等の無属性ダメージを着弾点と周囲1マスに1回だけ与え、爆発範囲内の地雷・時限爆弾も誘爆する。地上の爆発は自分にも自分の防御力で計算したダメージを与え、水中の爆発はプレイヤーに当たらない。敵に当たらず水の外に出ると、その場にアイテムとして残る。99個まで束にできる。", count:1, tile:23 };
@@ -774,9 +774,9 @@ export const HOMING_SHOT_T  = { name:"誘導弾",   type:"arrow", atk:7, special
    通常の矢は従来範囲。石・右・魔法の石・氷塊は対象外（現行維持）。 */
 export const ARROW_BUNDLE_RANGES = {
   "這いずり爆弾": { shop: [1, 3],  loot: [1, 2], floor: [1, 2] },
-  "誘導弾":       { shop: [2, 6],  loot: [2, 4], floor: [2, 3] },
+  "誘導弾":       { shop: [3, 6],  loot: [3, 6], floor: [3, 6] },
   "魚雷":         { shop: [2, 5],  loot: [1, 3], floor: [1, 3] },
-  "爆弾矢":       { shop: [2, 6],  loot: [2, 4], floor: [2, 3] },
+  "爆弾矢":       { shop: [3, 6],  loot: [3, 6], floor: [3, 6] },
   "強矢":         { shop: [3, 8],  loot: [2, 6], floor: [3, 8] },
   "貫きの矢":     { shop: [3, 10], loot: [3, 8], floor: [2, 5] },
   "毒矢":         { shop: [3, 10], loot: [2, 6], floor: [2, 4] },

@@ -673,8 +673,8 @@ describe("genCorridorFloor", () => {
     expect(dSrc).toContain("const _ringPick = buildUniPool(depth, dungeonType);");
     expect(dSrc).toContain("const _mhPick = buildUniPool(depth, dungeonType);");
     expect(dSrc).toContain("const _bossPick = buildUniPool(depth, dungeonType);");
-    expect(dSrc).toContain("const _arrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === \"arrow\"), STONE_T], dungeonType, floor);");
-    expect(dSrc).toContain("const _ugArrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === \"arrow\"), STONE_T], dungeonType, lootFloor);");
+    expect(dSrc).toContain("const _arrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === \"arrow\"), STONE_T, MAGIC_STONE_T], dungeonType, floor);");
+    expect(dSrc).toContain("const _ugArrowPool = lootPoolForDungeon([ARROW_T, ...ITEMS.filter((i) => i.type === \"arrow\"), STONE_T, MAGIC_STONE_T], dungeonType, lootFloor);");
   });
 });
 

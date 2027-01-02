@@ -6,7 +6,9 @@ import {
   POTS,
   SPELLBOOKS,
   GEM_TYPES,
+  MAGIC_STONE_T,
 } from "../items.js";
+import { lootAllowedInDungeon } from "../dungeonContent.js";
 import {
   LOOT_LUCK,
   MONSTER_RANDOM_DROP_RATE,
@@ -104,5 +106,11 @@ describe("pickLootFromPool", () => {
     const poison = ITEMS.find((i) => i.name === "毒矢");
     expect(strong).toMatchObject({ rarity: "D", weight: 8 });
     expect(poison).toMatchObject({ rarity: "C", weight: 4 });
+  });
+
+  it("魔法の石はレア度C・重み4で、初心者には出ず中級以上から出る", () => {
+    expect(MAGIC_STONE_T).toMatchObject({ rarity: "C", weight: 4 });
+    expect(lootAllowedInDungeon(MAGIC_STONE_T, "beginner", 10)).toBe(false);
+    expect(lootAllowedInDungeon(MAGIC_STONE_T, "intermediate", 1)).toBe(true);
   });
 });

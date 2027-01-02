@@ -5,9 +5,9 @@ describe("arrow bundle ranges", () => {
   it("種別×経路の範囲表が承認値と一致する", () => {
     expect(ARROW_BUNDLE_RANGES).toEqual({
       "這いずり爆弾": { shop: [1, 3], loot: [1, 2], floor: [1, 2] },
-      "誘導弾": { shop: [2, 6], loot: [2, 4], floor: [2, 3] },
+      "誘導弾": { shop: [3, 6], loot: [3, 6], floor: [3, 6] },
       "魚雷": { shop: [2, 5], loot: [1, 3], floor: [1, 3] },
-      "爆弾矢": { shop: [2, 6], loot: [2, 4], floor: [2, 3] },
+      "爆弾矢": { shop: [3, 6], loot: [3, 6], floor: [3, 6] },
       "強矢": { shop: [3, 8], loot: [2, 6], floor: [3, 8] },
       "貫きの矢": { shop: [3, 10], loot: [3, 8], floor: [2, 5] },
       "毒矢": { shop: [3, 10], loot: [2, 6], floor: [2, 4] },
