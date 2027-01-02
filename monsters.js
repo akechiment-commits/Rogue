@@ -4773,10 +4773,19 @@ export function _resolveMonsterWandBolt(m, dg, pl, ml, opts) {
         ml.push(`${wandLabel}の魔法弾を受けた！しかし状態防止中のため効かなかった！`);
       } else if (!ignoreStatusProtection && proofAbility && hasAbility(pl.armor, proofAbility)) {
         ml.push(`${wandLabel}の魔法弾を受けた！しかし防具が防いだ！`);
+      } else if (!onImpact && consumeBarrier(pl, ml)) {
+        /* プレイヤーのバリアで魔法弾を防いだ */
       } else {
         weakenOrClearParalysis(pl, ml);
-        if (onImpact) onImpact("player", pl, _tx, _ty, ml);
-        else onPlayerHit(ml);
+        pl._inParalysisHit = (pl._inParalysisHit || 0) + 1;
+        try {
+          if (onImpact) onImpact("player", pl, _tx, _ty, ml);
+          else onPlayerHit(ml);
+        } finally {
+          if (pl._inParalysisHit > 1) pl._inParalysisHit--;
+          else delete pl._inParalysisHit;
+          if ((pl.paralyzeTurns || 0) > 0 || pl.paralyzed) pl._paralyzeHp = pl.hp;
+        }
       }
       _hit = true; break;
     }

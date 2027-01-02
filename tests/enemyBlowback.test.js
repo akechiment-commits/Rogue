@@ -3,11 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FLOCK_REVENGE_BOSS, monsterAI, MONS, makeMonsterFromBase, findRoom, resolveMonsterWandEffect, _resolveMonsterWandBolt } from "../monsters.js";
 import { fireTrapPlayer } from "../traps.js";
 import { takeDueActions } from "../actionClock.js";
-import { hasCursedTeleportPentacle, hasPlayerMagicReflect, playerMagicReflectLabel, inMagicSealRoom, runMineExplosion, killMonster, setPitfallBag, clearPitfallBag, doGunpowderExplosion, doExplosion, doTimeBombExplosion, applyPotionEffect } from "../items.js";
+import { hasCursedTeleportPentacle, hasPlayerMagicReflect, playerMagicReflectLabel, inMagicSealRoom, runMineExplosion, killMonster, setPitfallBag, clearPitfallBag, doGunpowderExplosion, doExplosion, doTimeBombExplosion, applyPotionEffect, reducePotCapacity, multiplyCursedMagicDamage, breakBigboxContents } from "../items.js";
 import { itemDisplayName } from "../render.js";
 import { isFloorOccupancyBlocked, pickFreeFloorObjectCell } from "../floorObjectPlacement.js";
-import { hasGravityPentacle, isPlayerTeleportCellUnoccupied, pick, randomTeleportDest, MH, MW, T } from "../utils.js";
+import { hasGravityPentacle, isPlayerTeleportCellUnoccupied, pick, randomTeleportDest, MH, MW, T, consumeBarrier, rng } from "../utils.js";
 import { interruptPlayerSleep } from "../turnUpkeep.js";
+import { isStatusImmune, resolveParalysisHit, statusTurns, applyPlayerConfusion } from "../statusDuration.js";
+import { blockLargeMonsterStatus, startLargeMonsterStatusCooldown } from "../largeMonsterStatus.js";
+import { wakeIfDormant } from "../monsters.js";
 import { trackTrap } from "../DiscoveryTracker.js";
 import { applyWandEffect, fireWandBolt, monsterFireLightning } from "../wands.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
@@ -28,6 +31,8 @@ function moveEnemiesFor(state) {
     resolveMonsterWandEffect, _resolveMonsterWandBolt, hasGravityPentacle, pickFreeFloorObjectCell,
     isFloorOccupancyBlocked, isPlayerTeleportCellUnoccupied, pick, randomTeleportDest, hasCursedTeleportPentacle, MH, MW, T,
     interruptPlayerSleep, itemDisplayName, killMonster, chgFloor, trackTrap, hasPlayerMagicReflect, playerMagicReflectLabel,
+    isStatusImmune, reducePotCapacity, wakeIfDormant, resolveParalysisHit, consumeBarrier, statusTurns,
+    blockLargeMonsterStatus, startLargeMonsterStatusCooldown, multiplyCursedMagicDamage, rng, applyPlayerConfusion, breakBigboxContents,
     bbDisplayName: box => box.name, bigboxAddItem: createGameBigboxHandlers(state).bigboxAddItem, lu: () => {}, spawnFlockStalker: () => false };
   const moveMons = new Function(...Object.keys(deps), `${source.slice(start, end)}; return moveMons;`)(...Object.values(deps));
   return { moveMons, chgFloor, destination };
@@ -1302,5 +1307,119 @@ describe("敵が飛ばして壊した床の杖の使用者", () => {
     expect(player.exp).toBe(0);
     expect(mage.monLevel).toBe(2);
     expect(messages.filter(message => message.includes("はぐれ乱波に命中！30ダメージ"))).toHaveLength(2);
+  });
+});
+
+describe("敵の杖弾・バリア・状態防止・呪いの壺・擬態テレポ同期", () => {
+  const makeMage = (wandEffect, x = 5, y = 5) => {
+    const base = MONS.find(mon => mon.baseKind === "witchdoc");
+    const mage = makeMonsterFromBase(base, 1, x, y);
+    Object.assign(mage, { wandEffect, randomStatusWands: false, randomElementalWands: false, aware: true, alwaysUseSpecial: true, _phaseActionCount: 1, _movesMadeThisPhase: 0, turnAttacks: 0 });
+    return mage;
+  };
+
+  it("状態防止中でも炎の杖・吹き飛ばしの杖・HP吸収の魔法はプレイヤーに命中してダメージを与える", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    // fire_wand
+    {
+      const mage = makeMage("fire_wand");
+      const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100, statusImmune: 10 });
+      const dg = makeEmptyDg({ monsters: [mage], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+      moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+      expect(p.hp).toBeLessThan(100);
+    }
+    // blowback_wand
+    {
+      const mage = makeMage("blowback_wand");
+      const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100, statusImmune: 10 });
+      const dg = makeEmptyDg({ monsters: [mage], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+      moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+      expect(p.hp).toBeLessThan(100);
+      expect(p.x).toBeGreaterThan(8);
+    }
+    // drain_hp
+    {
+      const flock = makeMonsterFromBase(FLOCK_REVENGE_BOSS, 1, 5, 5);
+      Object.assign(flock, { aware: true, _phaseActionCount: 1, _movesMadeThisPhase: 0, _flockPendingSpell: "drain_hp", turnAttacks: 0 });
+      const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100, statusImmune: 10, sleepTurns: 5 });
+      const dg = makeEmptyDg({ monsters: [flock], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+      moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+      expect(p.hp).toBeLessThan(100);
+      expect(p.sleepTurns).toBe(0);
+    }
+  });
+
+  it("プレイヤーのバリアは眠り・混乱・テレポートの杖弾を1回消費して防ぐ", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    for (const eff of ["sleep_wand", "confuse_wand", "teleport_wand"]) {
+      const mage = makeMage(eff);
+      const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100, barrier: 1 });
+      const dg = makeEmptyDg({ monsters: [mage], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+      moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+      expect(p.barrier).toBe(0);
+      expect(p.sleepTurns || 0).toBe(0);
+      expect(p.confusedTurns || 0).toBe(0);
+      expect([p.x, p.y]).toEqual([8, 5]);
+    }
+  });
+
+  it("吹き飛ばしの杖はプレイヤーの強金縛りを1発で全解除せず弱体化する", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const mage = makeMage("blowback_wand");
+    const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100, paralyzeTurns: 5, paralyzeHits: 2 });
+    const dg = makeEmptyDg({ monsters: [mage], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+    moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+    expect(p.paralyzeHits).toBe(1);
+    expect(p.paralyzeTurns).toBe(5);
+  });
+
+  it("状態防止中のモンスターは眠り・混乱・呪いの杖弾を受けない", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    for (const eff of ["sleep_wand", "confuse_wand", "curse_wand"]) {
+      const mage = makeMage(eff);
+      const target = { id: "t1", name: "耐性敵", x: 7, y: 5, hp: 50, maxHp: 50, speed: 1, statusImmune: 10, _phaseActionCount: 0 };
+      const p = makePlayer({ x: 10, y: 5 });
+      const dg = makeEmptyDg({ monsters: [mage, target], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+      moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+      expect(target.sleepTurns || 0).toBe(0);
+      expect(target.confusedTurns || 0).toBe(0);
+      expect(target.speed).toBe(1);
+    }
+  });
+
+  it("呪いの杖弾が床の壺に当たるとcursedにせず容量を減らし、金塊とキーアイテムは無視する", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    // 壺: 容量減少（満杯なら破損）
+    {
+      const mage = makeMage("curse_wand");
+      const pot = { id: "p1", name: "保存の壺", type: "pot", potEffect: "none", capacity: 2, contents: [{ id: "i1", name: "パン", type: "food" }, { id: "i2", name: "薬", type: "potion" }], x: 7, y: 5 };
+      const p = makePlayer({ x: 10, y: 5 });
+      const dg = makeEmptyDg({ monsters: [mage], items: [pot], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+      moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+      expect(pot.cursed).toBeFalsy();
+      expect(dg.items).not.toContain(pot);
+      expect(dg.items.length).toBe(2);
+    }
+    // 金塊・キーアイテムは無変化
+    for (const type of ["gold_nugget", "goal"]) {
+      const mage = makeMage("curse_wand");
+      const it = { id: "k1", name: "品", type, x: 7, y: 5 };
+      const p = makePlayer({ x: 10, y: 5 });
+      const dg = makeEmptyDg({ monsters: [mage], items: [it], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+      moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+      expect(it.cursed).toBeFalsy();
+    }
+  });
+
+  it("テレポートの杖弾が擬態アイテムに当たるとアイテムモドキ本体の座標も同期する", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const mage = makeMage("teleport_wand");
+    const mimicItem = { id: "mi1", name: "アイテムモドキ", type: "potion", x: 7, y: 5, itemMimicId: "mm1" };
+    const mimicMon = { id: "mm1", name: "アイテムモドキ", subtype: "itemMimic", disguisedAsItem: true, x: 7, y: 5, hp: 30, maxHp: 30, _phaseActionCount: 0 };
+    const p = makePlayer({ x: 12, y: 5 });
+    const dg = makeEmptyDg({ monsters: [mage, mimicMon], items: [mimicItem], rooms: [{ x: 1, y: 1, w: 20, h: 10 }] });
+    moveEnemiesFor({ player: p, dungeon: dg, ident: new Set() }).moveMons(dg, p, [], "attackOnly");
+    expect([mimicItem.x, mimicItem.y]).not.toEqual([7, 5]);
+    expect([mimicMon.x, mimicMon.y]).toEqual([mimicItem.x, mimicItem.y]);
   });
 });

@@ -120,7 +120,7 @@ import { suspendFloor, resumeFloor } from "./floorAbsence.js";
 import { generateSessionFloor } from "./floorGeneration.js";
 import { synchronizeFloorArrival } from "./floorArrival.js";
 import { placeFallenEntities } from "./pitfallPlacement.js";
-import { statusTurns, applyPlayerPoison, applyPlayerConfusion, applyYabaiPoison, clearStatusEffectsOnHpZero, isAttackSealed } from "./statusDuration.js";
+import { statusTurns, applyPlayerPoison, applyPlayerConfusion, applyYabaiPoison, clearStatusEffectsOnHpZero, isAttackSealed, resolveParalysisHit } from "./statusDuration.js";
 import { isAlcoholDirectionRandomized } from "./intoxication.js";
 import { blockLargeMonsterStatus, startLargeMonsterStatusCooldown } from "./largeMonsterStatus.js";
 import { withLargeMonsterDamageTurn } from "./largeMonsterDamage.js";
@@ -1633,7 +1633,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             const power = Math.max(1, Number(m.flockMagicPowerMultiplier) || 1);
             const damage = Math.max(1, multiplyCursedMagicDamage(Math.round(rng(18, 28) * power), target, dg));
             target.hp -= damage;
-            if (target === pl) target.deathCause = `${m.name}のHP吸収の魔法により`;
+            if (target === pl) {
+              target.deathCause = `${m.name}のHP吸収の魔法により`;
+              interruptPlayerSleep(pl, ml);
+            } else {
+              wakeIfDormant(target, ml);
+              resolveParalysisHit(target, ml);
+            }
             const healed = Math.min(damage, Math.max(0, (recipient.maxHp || recipient.hp) - recipient.hp));
             recipient.hp += healed;
             ml.push(`HP吸収の魔法が${target.name || "プレイヤー"}に命中！${damage}ダメージ、${healed}HP吸収！`);
@@ -1641,6 +1647,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           };
           _resolveMonsterWandBolt(m, dg, pl, ml, {
             dx, dy, range: 10, boltColor: "#d452ff", reflectColor: "#d452ff", wandLabel: "HP吸収の魔法",
+            ignoreStatusProtection: true,
             onPlayerHit: () => drain(pl, m),
             onMonsterHit: (target) => drain(target, m),
             onWallReflect: () => drain(m, m),
@@ -1722,6 +1729,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             fireMsg: _isFlockSpellCaster
               ? null
               : `${m.name}が${_wandBlessed ? "祝福された" : ""}${_wandLabel}の杖を振った！`,
+            ignoreStatusProtection: true,
             itemNameFn: _wbItemNameFn, bbNameFn: _wbBbNameFn,
             onPlayerHit: (mlx) => _applyMonsterWandEffect(_we, "player", pl, dx, dy, mlx),
             onMonsterHit: (mon, mlx) => _applyMonsterWandEffect(_we, "monster", mon, dx, dy, mlx),
@@ -1758,6 +1766,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 : `毒の魔法で毒が強まった！(残り${poison.remaining}ターン)`);
               return;
             }
+            if (isStatusImmune(target, mlx, target.name)) return;
             if (blockLargeMonsterStatus(target, "poison", mlx)) return;
             startLargeMonsterStatusCooldown(target, "poison");
             const turns = statusTurns("poison", { kind: "monster", target });
@@ -1788,9 +1797,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             fireMsg: _isFlockSpellCaster
               ? null
               : `${m.name}が${_wandBlessed ? "祝福された" : ""}呪いの杖を振った！`,
+            ignoreStatusProtection: true,
             itemNameFn: _wbItemNameFn, bbNameFn: _wbBbNameFn,
             onPlayerHit: (mlx) => _applyMonsterWandEffect("curse_wand", "player", pl, dx, dy, mlx),
             onMonsterHit: (mon, mlx) => {
+              if (isStatusImmune(mon, mlx, mon.name)) return;
               if (blockLargeMonsterStatus(mon, "slow", mlx)) return;
               startLargeMonsterStatusCooldown(mon, "slow");
               if (mon.isBoss && mon._preSlowSpeed === undefined) mon._preSlowSpeed = mon.speed;
@@ -1800,6 +1811,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               mlx.push(`呪いの魔法弾が${mon.name}に命中！鈍足になった！${mon.isBoss ? `(${_slowT}ターン)` : "(永続)"}`);
             },
             onWallReflect: (mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "slow", mlx)) return;
               startLargeMonsterStatusCooldown(m, "slow");
               if (m.isBoss && m._preSlowSpeed === undefined) m._preSlowSpeed = m.speed;
@@ -1809,6 +1821,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               mlx.push(`呪いの魔法弾が壁に跳ね返り${m.name}に命中！鈍足になった！${m.isBoss ? `(${_slowT}ターン)` : "(永続)"}`);
             },
             onMagicReflect: (refl, mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "slow", mlx)) return;
               startLargeMonsterStatusCooldown(m, "slow");
               if (m.isBoss && m._preSlowSpeed === undefined) m._preSlowSpeed = m.speed;
@@ -1818,6 +1831,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               mlx.push(`呪いが${m.name}に反射！鈍足になった！${m.isBoss ? `(${_slowT}ターン)` : "(永続)"}`);
             },
             onPlayerReflect: (mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "slow", mlx)) return;
               startLargeMonsterStatusCooldown(m, "slow");
               if (m.isBoss && m._preSlowSpeed === undefined) m._preSlowSpeed = m.speed;
@@ -1839,7 +1853,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             },
             onItem: (it, mlx) => {
               const _hitDN = _wbItemNameFn(it);
-              if (it.type === "gold" || it.type === "arrow") { mlx.push(`呪いの魔法弾が${_hitDN}に命中したが効果がなかった。`); return; }
+              if (it.type === "gold" || it.type === "arrow" || it.type === "goal" || it.type === "gold_nugget") { mlx.push(`呪いの魔法弾が${_hitDN}に命中したが効果がなかった。`); return; }
+              if (it.type === "pot") {
+                const _cr = reducePotCapacity(it, 1, dg, pl, mlx, _wbItemNameFn);
+                if (!_cr.broken && !_cr.hitokuibako) mlx.push(`呪いの魔法弾が${_hitDN}に命中！(容量-1 → ${it.capacity})`);
+                return;
+              }
               if (it.blessed) { it.blessed = false; mlx.push(`呪いの魔法弾が${_hitDN}に命中！祝福が解けた！`); }
               else if (!it.cursed) { it.cursed = true; mlx.push(`呪いの魔法弾が${_hitDN}に命中！呪われた！【呪】`); }
               else mlx.push(`呪いの魔法弾が${_hitDN}に命中！（既に呪われている）`);
@@ -1854,12 +1873,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           _resolveMonsterWandBolt(m, dg, pl, ml, {
             dx, dy, boltColor: "blowback_wand", reflectColor: "#20e0c0", wandLabel: "吹き飛ばし",
             fireMsg: `${m.name}が${_wandBlessed ? "祝福された" : ""}吹き飛ばしの杖を振った！`,
+            ignoreStatusProtection: true,
             itemNameFn: _wbItemNameFn, bbNameFn: _wbBbNameFn,
             onPlayerHit: (mlx) => {
               if (hasGravityPentacle(dg, pl.x, pl.y)) { mlx.push("重力の魔方陣の力で吹き飛ばしが無効になった！"); return; }
               applyWandEffect("knockback", "player", pl, dx, dy, dg, pl, mlx, lu, bigboxAddItem, _wandBlMult, _wbItemNameFn, 5 * _wandBlMult, m, null, false, m, opts.fireTrapFn);
               interruptPlayerSleep(pl, mlx);
-              if (pl.paralyzeTurns > 0) { pl.paralyzeTurns = 0; mlx.push("衝撃で金縛りが解けた！"); }
             },
             onMonsterHit: (mon, mlx) => {
               applyWandEffect("knockback", "monster", mon, dx, dy, dg, pl, mlx, lu, bigboxAddItem, _wandBlMult, _wbItemNameFn, 5 * _wandBlMult, m, null, false);
@@ -1899,6 +1918,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               }
             },
             onMonsterHit: (mon, mlx) => {
+              if (isStatusImmune(mon, mlx, mon.name)) return;
               if (blockLargeMonsterStatus(mon, "confuse", mlx)) return;
               startLargeMonsterStatusCooldown(mon, "confuse");
               const _prev = mon.confusedTurns || 0;
@@ -1906,18 +1926,21 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               mlx.push(_prev > 0 ? `混乱の魔法弾が${mon.name}に命中！混乱が延長された！(混乱${mon.confusedTurns}ターン)` : `混乱の魔法弾が${mon.name}に命中！混乱した！(混乱${mon.confusedTurns}ターン)`);
             },
             onWallReflect: (mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "confuse", mlx)) return;
               startLargeMonsterStatusCooldown(m, "confuse");
               m.confusedTurns = (m.confusedTurns || 0) + statusTurns("confuse", { kind: "monster", blessed: _wandBlessed, target: m });
               mlx.push(`混乱の魔法弾が壁に跳ね返り${m.name}に命中！混乱した！(混乱${m.confusedTurns}ターン)`);
             },
             onMagicReflect: (refl, mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "confuse", mlx)) return;
               startLargeMonsterStatusCooldown(m, "confuse");
               m.confusedTurns = (m.confusedTurns || 0) + statusTurns("confuse", { kind: "monster", blessed: _wandBlessed, target: m });
               mlx.push(`混乱が${m.name}に反射した！(混乱${m.confusedTurns}ターン)`);
             },
             onPlayerReflect: (mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "confuse", mlx)) return;
               startLargeMonsterStatusCooldown(m, "confuse");
               const _prev = m.confusedTurns || 0;
@@ -1937,6 +1960,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               mlx.push(_prev > 0 ? `眠りの魔法弾を受けた！眠りが延長された！(眠り${pl.sleepTurns}ターン)` : `眠りの魔法弾を受けた！眠ってしまった！(眠り${pl.sleepTurns}ターン)`);
             },
             onMonsterHit: (mon, mlx) => {
+              if (isStatusImmune(mon, mlx, mon.name)) return;
               if (blockLargeMonsterStatus(mon, "sleep", mlx)) return;
               startLargeMonsterStatusCooldown(mon, "sleep");
               const _prev = mon.sleepTurns || 0;
@@ -1944,18 +1968,21 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               mlx.push(_prev > 0 ? `眠りの魔法弾が${mon.name}に命中！眠りが延長された！(眠り${mon.sleepTurns}ターン)` : `眠りの魔法弾が${mon.name}に命中！眠ってしまった！(眠り${mon.sleepTurns}ターン)`);
             },
             onWallReflect: (mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "sleep", mlx)) return;
               startLargeMonsterStatusCooldown(m, "sleep");
               m.sleepTurns = (m.sleepTurns || 0) + statusTurns("sleep", { kind: "monster", blessed: _wandBlessed, target: m });
               mlx.push(`眠りの魔法弾が壁に跳ね返り${m.name}に命中！眠ってしまった！(眠り${m.sleepTurns}ターン)`);
             },
             onMagicReflect: (refl, mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "sleep", mlx)) return;
               startLargeMonsterStatusCooldown(m, "sleep");
               m.sleepTurns = (m.sleepTurns || 0) + statusTurns("sleep", { kind: "monster", blessed: _wandBlessed, target: m });
               mlx.push(`眠りが${m.name}に反射した！(眠り${m.sleepTurns}ターン)`);
             },
             onPlayerReflect: (mlx) => {
+              if (isStatusImmune(m, mlx, m.name)) return;
               if (blockLargeMonsterStatus(m, "sleep", mlx)) return;
               startLargeMonsterStatusCooldown(m, "sleep");
               const _prev = m.sleepTurns || 0;
@@ -1993,6 +2020,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           _resolveMonsterWandBolt(m, dg, pl, ml, {
             dx, dy, boltColor: "teleport_wand", reflectColor: "#ff9900", wandLabel: "テレポート",
             fireMsg: `${m.name}が${_wandBlessed ? "祝福された" : ""}テレポートの杖を振った！`,
+            ignoreStatusProtection: true,
             itemNameFn: _wbItemNameFn, bbNameFn: _wbBbNameFn,
             onPlayerHit: (mlx) => {
               if (_wandBlessed) {
@@ -2068,7 +2096,14 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             onItem: (it, mlx) => {
               if (_teleportBlocked(mlx)) return;
               const _rp = _tpFloorObject(it);
-              if (_rp) { it.x = _rp.x; it.y = _rp.y; mlx.push(`テレポートの魔法弾が${_wbItemNameFn(it)}に命中！どこかへテレポートした！`); }
+              if (_rp) {
+                const _oldX = it.x, _oldY = it.y;
+                it.x = _rp.x; it.y = _rp.y;
+                const _mimic = dg.monsters?.find(mn =>
+                  mn.disguisedAsItem && (it.itemMimicId ? mn.id === it.itemMimicId : (mn.x === _oldX && mn.y === _oldY)));
+                if (_mimic) { _mimic.x = _rp.x; _mimic.y = _rp.y; }
+                mlx.push(`テレポートの魔法弾が${_wbItemNameFn(it)}に命中！どこかへテレポートした！`);
+              }
               else mlx.push("テレポートに失敗した。");
             },
             onTrap: (trap, mlx) => {
