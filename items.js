@@ -7635,7 +7635,8 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
       && ["ロングソード", "カタナ", "短剣", "バトルアクス", "戦神の斧"].includes(item.name);
     let _wouldChange = false;
     if (item.type === "food" && item.yabai) _wouldChange = !isItemProtected(item);
-    else if (item.iceCream || item.type === "gold" || item.type === "gold_nugget" || item.type === "bottle") _wouldChange = true;
+    else if (item.iceCream) _wouldChange = !isItemProtected(item);
+    else if (item.type === "gold" || item.type === "gold_nugget" || item.type === "bottle") _wouldChange = true;
     else if (item.type === "weapon" || item.type === "armor") {
       if (!_permanent) _wouldChange = true;
       else if (_specialWeapon) {
@@ -7643,9 +7644,9 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
         _wouldChange = Math.random() < _chance;
       }
     }
-    else if (item.type === "scroll") _wouldChange = item.effect !== "blank";
-    else if (item.type === "spellbook") _wouldChange = !!item.spell;
-    else if (item.type === "pot" && item.potEffect === "gunpowder") _wouldChange = true;
+    else if (item.type === "scroll") _wouldChange = item.effect !== "blank" && !isItemProtected(item);
+    else if (item.type === "spellbook") _wouldChange = !!item.spell && !isItemProtected(item);
+    else if (item.type === "pot" && item.potEffect === "gunpowder") _wouldChange = !isItemProtected(item);
     if (_wouldChange) {
       const _res = revealHitokuibakoOnItemChange(dg, item, pl, ml, { x: spr.x, y: spr.y, nameFn: dnFn });
       if (_res === "identified") {
@@ -7662,8 +7663,13 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
     if (dg) chargeShopItem(item, dg, ml, pl);
     consumedCapacity = true;
   } else if (item.iceCream) {
-    ml.push(`${_dn(item)}が泉に落ちて溶けて消滅した！`);
-    consumedCapacity = true;
+    if (isItemProtected(item)) {
+      ml.push(`${_dn(item)}は加護の力で守られた！`);
+      spr.contents.push(item);
+    } else {
+      ml.push(`${_dn(item)}が泉に落ちて溶けて消滅した！`);
+      consumedCapacity = true;
+    }
   } else if (item.type === "gold") {
     const coinValue = Math.max(0, Number(item.value) || 0);
     consumedCapacity = true;
@@ -7786,7 +7792,9 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
     spr.contents.push(item);
   } else if (item.type === "scroll") {
     const _curseNote = item.cursed ? "呪いは解けなかった！" : "";
-    if (item.effect !== "blank") {
+    if (item.effect !== "blank" && isItemProtected(item)) {
+      ml.push(`${_dn(item)}は加護の力で守られた！${_curseNote}`);
+    } else if (item.effect !== "blank") {
       const oldName = _dn(item); /* 名前変更前に取得 */
       item.name = "白紙の巻物";
       item.effect = "blank";
@@ -7798,7 +7806,9 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
     spr.contents.push(item);
   } else if (item.type === "spellbook") {
     const _curseNote = item.cursed ? "呪いは解けなかった！" : "";
-    if (item.spell) {
+    if (item.spell && isItemProtected(item)) {
+      ml.push(`${_dn(item)}は加護の力で守られた！${_curseNote}`);
+    } else if (item.spell) {
       const oldName = _dn(item); /* 名前変更前に取得 */
       item.name = "白紙の魔法書";
       item.spell = null;
@@ -7819,6 +7829,10 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
     }
     spr.contents.push(item);
   } else if (item.type === "pot" && item.potEffect === "gunpowder") {
+    if (isItemProtected(item)) {
+      ml.push(`${_dn(item)}は加護の力で守られた！${item.cursed ? "呪いは解けなかった！" : ""}`);
+      spr.contents.push(item);
+    } else {
     /* 火薬壺を泉に浸す/投げ入れると保存の壺に変化（中身保持） */
     const _savedContents = item.contents || [];
     const _preserveTpl = POTS.find(pp => pp.potEffect === "none");
@@ -7829,6 +7843,7 @@ export function soakItemIntoSpring(spr, item, ml, dg = null, dnFn = null, pl = n
     item.contents = _savedContents;
     ml.push(`火薬壺が泉に浸され、保存の壺に変化した！中身は保たれている。${item.cursed ? "呪いは解けなかった！" : ""}`);
     spr.contents.push(item);
+    }
   } else {
     const _elseNote = item.cursed ? "呪いは解けなかった！" : "";
     ml.push(_dn(item) + "が泉に落ちた。" + _elseNote);

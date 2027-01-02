@@ -43,7 +43,7 @@ import {
   hasCursedExplosionPentacle, hasCursedTeleportPentacle, isFireExplosionNullified, announceFireExplosionNullified, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, calcHungerDrainRate, calcShopBuyPrice, shopPriceNote, applyShopUnpaidCharge, getShopItemCharge, isPlayerFloating, canPlayerWalkOnWater, hasWaterBreathRing, applySoakedFromWaterWalk, doExplosion, doTimeBombExplosion, foodNameForSize, applyWeaponStatusInflictions, grantDungeonStarterGear, markItemIdentifiedForDungeon, setDungeonAllBcKnown,
   hasLightningResist, reduceLightningDamage, lightningResistDamageLabel, multiplyCursedMagicDamage, ELEM_RESIST_ABILITIES,
   applyPotionEffect, applyThrownItemToMonster, absorbProjectileIntoMonster, applyFoodEffectsOnHit, tickDamagedFoodReveals, thrownItemAttack, getBlessMultiplier, doGunpowderExplosion, calcProjectileDmg,
-  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, markCarryInItemKnown, isUnverifiedHitokuItem, scatterHitokuibakoInRoom,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, revealHitokuibakoSynthesisMaterials, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, markHitokuibakoSafe, markCarryInItemKnown, isUnverifiedHitokuItem, isItemProtected, scatterHitokuibakoInRoom,
   itemPrice, gemSellPrice, shopResaleListPrice, setPortalFloorsGetter, setTrapIdentGetter, removeTrap, removeTraps, runMineExplosion, detonateNitroBox,
   releaseConfinedMonstersFromPot, resolveImprisonPotExit, potOccupancyCount, canAcceptPotItem, isPotStorableItem, getPotInputTargets, canShowPotTakeAction, isPreservationPot,
   tickBubbleGold, getFixtureItemDeps, makeGachaPrize,
@@ -5883,7 +5883,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       ml.push(`泉の底から金貨が${_gv}枚流れ出てきた！`);
     } else if (r < 0.63) {
       // 所持品がランダムで祝福される（壺は容量+1）
-      const _blessable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && (i.type === "pot" || !i.blessed));
+      const _blessable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && i.type !== "goal" && (i.type === "pot" || !i.blessed));
       if (_blessable.length > 0) {
         const _bi = _blessable[Math.floor(Math.random() * _blessable.length)];
         if (_bi._hitokuibako && _bi.type === "pot" && revealHitokuibakoOnItemChange(dg, _bi, p, ml, { nameFn: dnameRef })) {
@@ -5945,7 +5945,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       }
     } else if (r < 0.95) {
       // 所持品がランダムで呪われる（壺は容量-1）
-      const _cursable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && (i.type === "pot" || !i.cursed));
+      const _cursable = p.inventory.filter(i => i.type !== "gold" && i.type !== "gold_nugget" && i.type !== "arrow" && i.type !== "goal" && (i.type === "pot" || !i.cursed));
       if (_cursable.length > 0) {
         const _ci = _cursable[Math.floor(Math.random() * _cursable.length)];
         if (_ci.type === "pot") {
@@ -6033,11 +6033,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         setGs({ ...sr.current });
         return;
       } else if (it._hitokuibako && (
-        (_targetSpring && it.type === "food" && it.yabai && !it.protected)
+        (_targetSpring && it.type === "food" && it.yabai && !isItemProtected(it))
+        || (it.iceCream && !isItemProtected(it))
         || it.type === "bottle"
-        || (it.type === "scroll" && it.effect !== "blank")
-        || (it.type === "spellbook" && !!it.spell)
-        || (it.type === "pot" && it.potEffect === "gunpowder")
+        || (it.type === "scroll" && it.effect !== "blank" && !isItemProtected(it))
+        || (it.type === "spellbook" && !!it.spell && !isItemProtected(it))
+        || (it.type === "pot" && it.potEffect === "gunpowder" && !isItemProtected(it))
       )) {
         revealHitokuibakoOnItemChange(dg, it, p, ml, { nameFn: dnameRef });
         const _driedHitoku = consumeActiveSpring(dg, p, ml);
@@ -6055,6 +6056,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         return;
       } else if (_targetSpring && crumbleYabaiFood(it, "泉の水", ml, dnameRef)) {
         p.inventory.splice(idx, 1);
+      } else if (it.iceCream) {
+        if (isItemProtected(it)) {
+          ml.push(`${dnameRef(it)}は加護の力で守られた！`);
+        } else {
+          p.inventory.splice(idx, 1);
+          ml.push(`${dnameRef(it)}が泉に浸かって溶けて消滅した！`);
+        }
       } else if (it.type === "bottle") {
         p.inventory.splice(idx, 1);
         const wb = { ...WATER_BOTTLE, id: uid() };
@@ -6067,7 +6075,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         ml.push(`${dnameRef(it)}に水を汲んだ。${dnameRef(wb)}を手に入れた！${_sfx}`);
       } else if (it.type === "scroll") {
         const _curseNote = it.cursed ? "呪いは解けなかった！" : "";
-        if (it.effect !== "blank") {
+        if (it.effect !== "blank" && isItemProtected(it)) {
+          ml.push(`${dnameRef(it)}は加護の力で守られた！${_curseNote}`);
+        } else if (it.effect !== "blank") {
           const _scrDN = dnameRef(it);
           it.name = "白紙の巻物";
           it.effect = "blank";
@@ -6078,7 +6088,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         }
       } else if (it.type === "spellbook") {
         const _curseNote = it.cursed ? "呪いは解けなかった！" : "";
-        if (it.spell) {
+        if (it.spell && isItemProtected(it)) {
+          ml.push(`${dnameRef(it)}は加護の力で守られた！${_curseNote}`);
+        } else if (it.spell) {
           const _sbDN = dnameRef(it);
           it.name = "白紙の魔法書";
           it.spell = null;
@@ -6088,6 +6100,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           ml.push(`白紙の魔法書を泉に浸した...何も起こらなかった。${_curseNote}`);
         }
       } else if (it.type === "pot" && it.potEffect === "gunpowder") {
+        if (isItemProtected(it)) {
+          ml.push(`${dnameRef(it)}は加護の力で守られた！${it.cursed ? "呪いは解けなかった！" : ""}`);
+        } else {
         const _savedContents = it.contents || [];
         const _preserveTpl = POTS.find(pp => pp.potEffect === "none");
         const _origCap = it.capacity;
@@ -6096,6 +6111,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           desc: _preserveTpl.desc, tile: _preserveTpl.tile });
         it.contents = _savedContents;
         ml.push(`火薬壺を泉に浸した...保存の壺に変化した！中身は保たれている。${it.cursed ? "呪いは解けなかった！" : ""}`);
+        }
       } else {
         ml.push(it.cursed
           ? `${dnameRef(it)}を泉に浸したが、呪いは解けなかった。`

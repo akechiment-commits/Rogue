@@ -239,4 +239,34 @@ describe("泉の効果", () => {
     expect(drinkBlock).toContain("consumeActiveSpring(dg, p, ml)");
     expect(gameSrc).not.toContain("springTryDry");
   });
+
+  it("soakItemIntoSpring は加護付きのアイス・巻物・魔法書・火薬壺を守る", () => {
+    const spr = createSpring(5, 5, { capacity: 10 });
+    const dg = makeEmptyDg({ springs: [spr] });
+    const p = makePlayer({ x: 5, y: 5 });
+    const ml = [];
+
+    const ice = { id: "ice1", name: "バニラアイス", type: "food", iceCream: true, protected: true };
+    const scr = { id: "scr1", name: "炎の巻物", type: "scroll", effect: "flame", protected: true };
+    const sb = { id: "sb1", name: "炎の魔法書", type: "spellbook", spell: "fire_bolt", protected: true };
+    const pot = { id: "pot1", name: "火薬壺", type: "pot", potEffect: "gunpowder", capacity: 3, contents: [], protected: true };
+    const iceUnprot = { id: "ice2", name: "チョコアイス", type: "food", iceCream: true };
+
+    for (const it of [ice, scr, sb, pot, iceUnprot]) soakItemIntoSpring(spr, it, ml, dg, null, p);
+
+    expect(spr.contents).toContain(ice);
+    expect(spr.contents).not.toContain(iceUnprot);
+    expect(scr.effect).toBe("flame");
+    expect(sb.spell).toBe("fire_bolt");
+    expect(pot.potEffect).toBe("gunpowder");
+  });
+
+  it("Game.jsx の springDrink は goal を祝呪対象から除外し、springDoSoak は加護とアイス溶解を処理する", () => {
+    const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const drink = gameSrc.match(/const springDrink = useCallback\(\(\) => \{[\s\S]*?\}, \[endTurn, consumeActiveSpring, resolveActiveSpring\]\);/)[0];
+    expect((drink.match(/i\.type !== "goal"/g) || []).length).toBe(2);
+    const soak = gameSrc.slice(gameSrc.indexOf("const springDoSoak ="), gameSrc.indexOf("const _doFloorSpring"));
+    expect(soak).toContain("else if (it.iceCream)");
+    expect(soak).toContain("isItemProtected(it)");
+  });
 });
