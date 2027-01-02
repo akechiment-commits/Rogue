@@ -443,6 +443,7 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
       ml.push(`${_baName}は消滅した。`);
     } else {
       let _baLx = p.x, _baLy = p.y;
+      let _baSwallowed = false;
       const _baMaxR = _isCursedFc ? 1 : 10;
       for (let d = 1; d <= _baMaxR; d++) {
         const tx = p.x + dx * d, ty = p.y + dy * d;
@@ -473,6 +474,16 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
             _baLx = _baRx; _baLy = _baRy;
             break;
           }
+          if (absorbProjectileIntoMonster(_baM, makeArrowUnitFromStack(_arItem), dg, p, ml, lu, {
+            bbFn: bigboxAddItem,
+            sourceIsPlayer: true,
+            nameFn: (x) => x.name || _baName,
+            messagePrefix: "",
+          })) {
+            _baSwallowed = true;
+            _baLx = tx; _baLy = ty;
+            break;
+          }
           if (consumeBarrier(_baM, ml)) {
             // 直撃ダメージをバリアで防ぐ（爆発は続く）
           } else {
@@ -497,7 +508,9 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
         }
         _baLx = tx; _baLy = ty;
       }
-      detonateBombArrow(_baLx, _baLy, _arItem, dg, p, ml, lu, _arItem.atk || 6, nameFn);
+      if (!_baSwallowed) {
+        detonateBombArrow(_baLx, _baLy, _arItem, dg, p, ml, lu, _arItem.atk || 6, nameFn);
+      }
     }
     if (usedLastAmmo) {
       ml.push(`${_baName}を使い切った。`);
@@ -4749,6 +4762,13 @@ export function useItemActions({
                 ml.push(`${_invStName}は${_msTarget2.name}に外れ、足元に落ちた！`);
                 const _msft2 = new Set();
                 withPitfallBag(() => placeItemAt(dg, _msTarget2.x, _msTarget2.y, _invStDrop(), ml, _msft2, 0, p));
+              } else if (absorbProjectileIntoMonster(_msTarget2, _invStDrop(), dg, p, ml, lu, {
+                bbFn: bigboxAddItem,
+                sourceIsPlayer: true,
+                nameFn: (x) => x.name || _invStName,
+                messagePrefix: "",
+              })) {
+                _invStPeel();
               } else {
                 if (consumeBarrier(_msTarget2, ml)) {
                   markWanderingNpcHostile(_msTarget2, dg, p, ml);
@@ -4838,6 +4858,13 @@ export function useItemActions({
                 ml.push(`${_invStName}は${_stM2.name}に外れた！`);
                 const _stft2 = new Set();
                 withPitfallBag(() => placeItemAt(dg, _stLx2, _stLy2, _invStDrop(), ml, _stft2, 0, p));
+              } else if (absorbProjectileIntoMonster(_stM2, _invStDrop(), dg, p, ml, lu, {
+                bbFn: bigboxAddItem,
+                sourceIsPlayer: true,
+                nameFn: (x) => x.name || _invStName,
+                messagePrefix: "",
+              })) {
+                _invStPeel();
               } else {
                 if (consumeBarrier(_stM2, ml)) {
                   _invStPeel();
@@ -4894,6 +4921,7 @@ export function useItemActions({
           } else {
             let _baLx2 = p.x, _baLy2 = p.y;
             let _baHitEnemyProjectile2 = false;
+            let _baSwallowed2 = false;
             const _baMaxR2 = _isCursedFc ? 1 : 10;
             for (let d = 1; d <= _baMaxR2; d++) {
               const tx = p.x + dx * d, ty = p.y + dy * d;
@@ -4926,6 +4954,16 @@ export function useItemActions({
                   _baLx2 = _baRx2; _baLy2 = _baRy2;
                   break;
                 }
+                if (absorbProjectileIntoMonster(_baM2, _bundleThrow2 ? it : makeArrowUnitFromStack(it), dg, p, ml, lu, {
+                  bbFn: bigboxAddItem,
+                  sourceIsPlayer: true,
+                  nameFn: (x) => x.name || _baName2,
+                  messagePrefix: "",
+                })) {
+                  _baSwallowed2 = true;
+                  _baLx2 = tx; _baLy2 = ty;
+                  break;
+                }
                 if (consumeBarrier(_baM2, ml)) {
                   // 直撃ダメージをバリアで防ぐ
                 } else {
@@ -4949,7 +4987,7 @@ export function useItemActions({
               }
               _baLx2 = tx; _baLy2 = ty;
             }
-            if (!_baHitEnemyProjectile2) {
+            if (!_baHitEnemyProjectile2 && !_baSwallowed2) {
               detonateBombArrow(_baLx2, _baLy2, it, dg, p, ml, lu, _baAtk2, _baNF2);
             }
           }

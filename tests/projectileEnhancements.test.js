@@ -4,7 +4,7 @@ vi.mock('react', () => ({
   useEffect: () => {},
   useRef: (value) => ({ current: value })
 }));
-import { useItemActions } from '../useItemActions.js';
+import { useItemActions, shootEquippedProjectile } from '../useItemActions.js';
 import { makeEmptyDg, makePlayer } from './helpers.js';
 import { MW, MH } from '../utils.js';
 
@@ -237,5 +237,71 @@ describe('飛び道具・投擲のバリア・状態解除・反射防具検証'
     expect(player.confusedTurns || 0).toBe(0);
     expect(player.slowTurns || 0).toBe(0);
     expect(msgs.some(m => m.includes("耐ヤバイ食料"))).toBe(true);
+  });
+
+  it("合成獣・ゼラチンキューブは所持品の石・魔法の石・金塊・装備爆弾矢・所持爆弾矢を飲み込む", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const makeCtx = (inv, arrow, monBaseKind = "synthmonster") => {
+      const player = makePlayer({ x: 2, y: 5, depth: 1, hp: 100, maxHp: 100, inventory: inv, arrow });
+      const mon = { id: "s1", name: monBaseKind === "gelcube" ? "ゼラチンキューブ" : "合成獣", baseKind: monBaseKind, x: 5, y: 5, hp: 80, maxHp: 80, atk: 10, def: 0 };
+      const dungeon = makeEmptyDg({ depth: 1, rooms: [], monsters: [mon] });
+      const sr = { current: { player, dungeon, ident: new Set() } };
+      const msgs = [];
+      const actions = useItemActions({
+        sr, endTurn: vi.fn(), dnameRef: (it) => it.name, lu: () => {},
+        setGs: () => {}, setMsgs: (fn) => msgs.push(...fn([])), setShowInv: () => {}, setSelIdx: () => {}, setShowDesc: () => {},
+        setThrowMode: vi.fn(), throwMode: { idx: 0, mode: "throw" },
+        pushAnim: () => {}, withPitfallBag: (fn) => fn(), bigboxAddItem: (bb, it) => bb.contents.push(it),
+      });
+      return { player, mon, dungeon, msgs, actions };
+    };
+
+    // 1. 所持品の石
+    {
+      const stone = { id: "st", name: "石", type: "arrow", stone: true, count: 2, atk: 3 };
+      const { mon, msgs, actions } = makeCtx([stone], null, "gelcube");
+      actions.execDirection(1, 0);
+      expect(mon.hp).toBe(80);
+      expect(msgs.some(m => m.includes("飲み込まれた"))).toBe(true);
+    }
+    // 2. 所持品の魔法の石
+    {
+      const mstone = { id: "ms", name: "魔法の石", type: "arrow", magicStone: true, count: 2, atk: 5 };
+      const { mon, msgs, actions } = makeCtx([mstone], null, "synthmonster");
+      actions.execDirection(1, 0);
+      expect(mon.hp).toBe(80);
+      expect(mon.synthBox.contents).toHaveLength(1);
+    }
+    // 3. 金塊
+    {
+      const gold = { id: "gn", name: "金塊", type: "gold_nugget", value: 100 };
+      const { mon, msgs, actions } = makeCtx([gold], null, "gelcube");
+      actions.execDirection(1, 0);
+      expect(mon.hp).toBe(80);
+      expect(msgs.some(m => m.includes("飲み込まれた"))).toBe(true);
+    }
+    // 4. 所持品の爆弾矢（爆発しない）
+    {
+      const barrow = { id: "ba", name: "爆弾矢", type: "arrow", bombArrow: true, count: 2, atk: 6 };
+      const { mon, msgs, actions } = makeCtx([barrow], null, "synthmonster");
+      actions.execDirection(1, 0);
+      expect(mon.hp).toBe(80);
+      expect(mon.synthBox.contents).toHaveLength(1);
+      expect(msgs.some(m => m.includes("爆発"))).toBe(false);
+    }
+    // 5. 装備中の爆弾矢（爆発しない）
+    {
+      const barrow = { id: "eba", name: "爆弾矢", type: "arrow", bombArrow: true, count: 2, atk: 6 };
+      const { player, mon, dungeon, msgs } = makeCtx([barrow], barrow, "synthmonster");
+      shootEquippedProjectile(player, dungeon, 1, 0, msgs, {
+        lu: () => {},
+        bigboxAddItem: (bb, it) => bb.contents.push(it),
+        nameFn: (it) => it.name,
+        withPitfallBag: (fn) => fn(),
+      });
+      expect(mon.hp).toBe(80);
+      expect(mon.synthBox.contents).toHaveLength(1);
+      expect(msgs.some(m => m.includes("爆発"))).toBe(false);
+    }
   });
 });
