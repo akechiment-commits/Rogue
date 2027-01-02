@@ -188,4 +188,47 @@ describe("ひったくり", () => {
     expect(bigbox.contents.some((item) => item.id === held.id)).toBe(true);
     expect(dg.items.some((item) => item.id === held.id)).toBe(false);
   });
+
+  it("呪われたテレポートの魔方陣下でも泥棒はturnAttacks上限を超えて2重に盗まない", () => {
+    const base = MONS.find((m) => m.subtype === "thief");
+    const thief = makeMonsterFromBase(base, 1, 5, 5, { aware: true, alwaysUseSpecial: true, turnAttacks: 0 });
+    const item1 = { id: "it1", name: "パン", type: "food" };
+    const item2 = { id: "it2", name: "薬", type: "potion" };
+    const player = makePlayer({ x: 6, y: 5, inventory: [item1, item2] });
+    const dg = makeEmptyDg({
+      rooms: [],
+      monsters: [thief],
+      pentacles: [{ kind: "teleport_trap", cursed: true, x: 1, y: 1 }],
+      visible: Array.from({ length: 30 }, () => Array(60).fill(true)),
+    });
+    const messages = [];
+    monsterAI(thief, dg, player, messages, { attackOnly: true });
+    monsterAI(thief, dg, player, messages, { attackOnly: true });
+    expect(player.inventory).toHaveLength(1);
+    expect(thief.turnAttacks).toBe(1);
+  });
+
+  it("ひったくりが盗んだ薬を25%ミスで外しても無傷の瓶は落ちずその場で割れる", () => {
+    const base = MONS.find((m) => m.baseKind === "stealthrower");
+    const thief = makeMonsterFromBase(base, 1, 5, 5, { aware: true });
+    const player = makePlayer({ x: 5, y: 8, hp: 50, maxHp: 50 });
+    const dg = makeEmptyDg({
+      rooms: [],
+      monsters: [thief],
+      visible: Array.from({ length: 30 }, () => Array(60).fill(true)),
+    });
+    const held = { id: "stolen-fire-pot", name: "炎の薬", type: "potion", effect: "fire", value: 10 };
+    thief._stealthrowerHeldItem = held;
+    thief.heldItems = [held];
+    const messages = [];
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.01);
+    try {
+      monsterAI(thief, dg, player, messages, { attackOnly: true });
+    } finally {
+      random.mockRestore();
+    }
+    expect(dg.items.some((item) => item.id === held.id)).toBe(false);
+    expect(messages.some((m) => m.includes("瓶が割れて中身が飛び散った"))).toBe(true);
+    expect(player.hp).toBeLessThan(50);
+  });
 });

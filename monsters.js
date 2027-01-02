@@ -66,7 +66,7 @@ import {
   resolveRuntimeSpawnPoolFloor, checkPlayerPhysicalAttackEvasion, checkMonsterEvasion,
   rollArmorDodge, playerThornRatio, rollAntiSteal
 } from "./utils.js";
-import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, rollIceStatusProtection, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, createTrapInstance, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem, maybeDisguiseGeneratedItem, revealHitokuibakoOnItemChange } from "./items.js";
+import { weakenOrClearParalysis, resolveItemName, getFarcastMode, absorbProjectileIntoMonster, placeItemAt, makeStone, makeRightStone, makeMagicStone, makeArrow, makeStrongArrow, makePiercingArrow, applyLightningToInventory, hasFireResist, hasIceResist, rollIceStatusProtection, reduceFireDamage, reduceIceDamage, reduceWaterDamage, fireResistDamageLabel, iceResistDamageLabel, waterResistDamageLabel, hasCursedExplosionPentacle, isFireExplosionNullified, hasCursedTeleportPentacle, killMonster, doExplosion, fireTrapItem, cookFoodMeta, genFood, soakItemIntoSpring, TRAPS, pickTrap, createTrapInstance, rotFood, burnFoodItem, recookYabaiFood, splashPotion, scatterPotContents, getBlessMultiplier, hasRingEffect, hasPlayerMagicReflect, playerMagicReflectLabel, SOBURO_T, maybeKatanaToSoboro, CHARGED_FUZZBALL_T, throwItemAlongLine, dropProjectileAtFeetByGravity, resolveMonsterForcedMoveLanding, inMagicSealRoom, removeTrap, trapStepBreakChance, maybeBreakTrapAfterStep, applyWaterGunToInventory, applySoakedStatus, applySoakedStatusToMonster, hasWaterProof, freezeWaterTile, applyWaterIceFreeze, isPlayerOnWater, applyFrozenPhysicalMult, frozenPhysicalLabel, getFixtureItemDeps, applyPlayerTrip, launchMonsterHomingProjectile, destroyEnemyHomingProjectileAt, pushEntity, blockPlayerStatus, applyPlayerSeal, imprisonPotRemainingCapacity, potOccupancyCount, potConsumesInsertedContent, canMonsterSurviveOnWater, detonateNitroBox, isItemProtected, isPlayerPermanentTrapVisible, isPlayerTrapVisible, canStealInventoryItem, maybeDisguiseGeneratedItem, revealHitokuibakoOnItemChange, revealHitokuibakoItem, triggerThrownItemLandingTrap } from "./items.js";
 import { pushMonsterBoltAnim, pushSplashAnim, pushBoltAnim, pushAnim, pushPlayerKnockbackAnim } from "./animEvents.js";
 import { unequipPlayerItem } from "./equipmentEffects.js";
 import { hitStatueWithAction, setStatueSpawnHandler } from "./fixtures.js";
@@ -11027,9 +11027,10 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
       const _tdx = pl.x - m.x, _tdy = pl.y - m.y;
       const _adj = Math.abs(_tdx) <= 1 && Math.abs(_tdy) <= 1;
       if (_adj && _moveOnly) return; /* moveOnlyフェーズ：隣接済みなので移動しない */
-      if (_adj) {
+      if (_adj && m.turnAttacks < monEffectiveMaxAttacks(m)) {
         /* 50%は様子を見るだけ（無駄行動） */
         if (!m.alwaysUseSpecial && Math.random() < MONSTER_SPECIAL_RATE.steal) {
+          m.turnAttacks++;
           ml.push(`${m.name}はこちらの様子を伺っている…`);
           return;
         }
@@ -11047,6 +11048,7 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
             return;
           }
           const _stolen = pick(_stealable);
+          m.turnAttacks++;
           const _sidx = pl.inventory.indexOf(_stolen);
           detachPlayerEquipment(pl, _stolen);
           pl.inventory.splice(_sidx, 1);
@@ -11328,6 +11330,28 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
                   ml.push(`${m.name}が盗んだ${_throwItem.name}を投げてきたが外れた！`);
                   /* 帯電毛玉は床に存在できないため、外れても落下配置しない。 */
                   placeItemAt(dg, pl.x, pl.y, _throwItem, ml, new Set());
+                } else if (_throwItem.type === "potion" || _throwItem.type === "pot") {
+                  ml.push(`${m.name}が盗んだ${_throwItem.name}を投げてきたが外れた！`);
+                  const _srCaught = triggerThrownItemLandingTrap(dg, pl.x, pl.y, _throwItem, pl, ml, {
+                    luFn: _luFn, bbFn: opts.bbFn,
+                  });
+                  if (!_srCaught) {
+                    if (_throwItem._hitokuibako) {
+                      if (!revealHitokuibakoItem(dg, _throwItem, pl, ml, { x: pl.x, y: pl.y, luFn: _luFn })) {
+                        placeItemAt(dg, pl.x, pl.y, _throwItem, ml, new Set(), 0, pl);
+                      }
+                    } else if (_throwItem.type === "potion") {
+                      const _hpBefore = pl.hp;
+                      splashPotion(dg, pl.x, pl.y, _throwItem.effect, _throwItem.value || 0, pl, ml, _luFn, !!_throwItem.blessed, !!_throwItem.cursed, null, m);
+                      if (_onHit && pl.hp < _hpBefore) _onHit(Math.max(0, _hpBefore - pl.hp), m);
+                    } else {
+                      const _hpBefore = pl.hp;
+                      scatterPotContents(_throwItem, dg, pl.x, pl.y, pl, ml, _luFn, null, {
+                        killerMon: m, sourceIsPlayer: false, fireTrapFn: opts.fireTrapFn,
+                      });
+                      if (_onHit && pl.hp < _hpBefore) _onHit(Math.max(0, _hpBefore - pl.hp), m);
+                    }
+                  }
                 } else {
                   ml.push(`${m.name}が盗んだ${_throwItem.name}を投げてきたが外れた！足元に落ちた。`);
                   const _srDrop = safeArrowDrop(pl.x, pl.y, dg);
