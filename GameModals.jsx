@@ -2325,6 +2325,10 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
           const fis = _sellModalShop ? dg2.items.filter(
             (i) =>
               !i.shopPrice &&
+              i.type !== "gold" &&
+              i.type !== "goal" &&
+              !i.itemMimicId &&
+              !i.noPickup &&
               i.x >= _sellModalShop.room.x &&
               i.x < _sellModalShop.room.x + _sellModalShop.room.w &&
               i.y >= _sellModalShop.room.y &&
@@ -2354,6 +2358,10 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
                   const rem = _curSellSh ? dg3.items.filter(
                     (i2) =>
                       !i2.shopPrice &&
+                      i2.type !== "gold" &&
+                      i2.type !== "goal" &&
+                      !i2.itemMimicId &&
+                      !i2.noPickup &&
                       i2.x >= _curSellSh.room.x &&
                       i2.x < _curSellSh.room.x + _curSellSh.room.w &&
                       i2.y >= _curSellSh.room.y &&
@@ -3366,7 +3374,7 @@ export function BigboxModal({ mode, setMode, gs, setMsgs, bigboxRef, page, setPa
                 </div>
               ) : (
                 _pi.map((it, i) => {
-                    const isEff = _bbIsRevealed && _bb && isBbEffective(_bb.kind, it);
+                    const isEff = _bbIsRevealed && _bb && isBbEffective(_bb.kind, it, _bb);
                     return (
                     <div
                       key={page * _ps + i}
@@ -3546,7 +3554,7 @@ export function PriestModal({ mode, setMode, gs, priestRef, actionsRef, menuSel,
   const heading = mode === "menu"
     ? "司祭：「望む加護を選ぶがよい。」"
     : mode === "cure_status"
-      ? `司祭：「状態異常を全て取り除く。依頼${serviceCount + 1}回目の料金だ。」（所持金: ${(p.gold || 0).toLocaleString()}G）`
+      ? `司祭：「状態異常を全て取り除く。依頼${cureServiceCount + 1}回目の料金だ。」（所持金: ${(p.gold || 0).toLocaleString()}G）`
     : `司祭：「対象を選べ。依頼${serviceCount + 1}回目の料金だ。」（所持金: ${(p.gold || 0).toLocaleString()}G）`;
   return (
     <div style={{ position: "absolute", top: mobile ? 8 : 28, left: mobile ? 4 : 16, right: mobile ? 4 : 16,

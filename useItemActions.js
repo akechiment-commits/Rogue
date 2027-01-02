@@ -5682,7 +5682,7 @@ export function useItemActions({
                   if (m.hp <= 0) {
                     killMonster(m, dg, p, ml, lu);
                     if (it.type === "bottle") {
-                      const _bottleDrop = makeRandomPotion();
+                      const _bottleDrop = makeRandomPotion(Math.random, sr.current?.dungeonType ?? dg.dungeonType, p.depth);
                       const _bottleFt = new Set();
                       withPitfallBag(() => placeItemAt(dg, tx, ty, _bottleDrop, ml, _bottleFt, 0, p));
                       /* 未識別なら偽名／ニックネームで表示（真名は出さない） */

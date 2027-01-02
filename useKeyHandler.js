@@ -1068,7 +1068,21 @@ export function useKeyHandler({
         }
         const digit = getDigitNumber(e);
         if (k === "enter" || k === "z" || digit !== null) {
-          const selected = digit !== null ? digit - 1 : merchantMenuSel;
+          let selected = merchantMenuSel;
+          if (digit !== null) {
+            if (merchantMode === "menu") {
+              if (digit > 3) return;
+              selected = digit - 1;
+            } else {
+              const currentPage = merchantMenuSel >= itemCount ? pageCount - 1 : Math.floor(merchantMenuSel / 10);
+              const pageStart = currentPage * 10;
+              const pageItemCount = Math.min(10, Math.max(0, itemCount - pageStart));
+              const localIdx = digit - 1;
+              if (localIdx < pageItemCount) selected = pageStart + localIdx;
+              else if (currentPage === pageCount - 1 && localIdx === pageItemCount) selected = itemCount;
+              else return;
+            }
+          }
           if (merchantMode === "menu") {
             if (selected === 0) { setMerchantMode("buy"); setMerchantMenuSel(0); }
             else if (selected === 1) { setMerchantMode("sell"); setMerchantMenuSel(0); }
