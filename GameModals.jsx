@@ -1515,7 +1515,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       const _bbEffectMsgs = [];
       if (_bb) {
         const _bbT = BB_TYPES.find(t => t.kind === _bb.kind);
-        const _bbDN = (isBigboxKindIdentified(_bb, sr.current) || mode.mode === 'identify')
+        const _bbDN = (isBigboxKindIdentified(_bb, sr.current) || (mode.mode === 'identify' && !mode.cursed))
           ? _bb.name
           : (sr.current.bbFakeNames?.[_bb.kind] || "謎の大箱");
         /* 大箱が消える・壊れる効果では、保持中のモンスターは壊れた時と同じく放出する */
@@ -4137,11 +4137,8 @@ export function SpellListModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel,
         ml2.push("魔法が封印されている！MPは消費しない。");
         endTurn(sr.current, p2, ml2); setMsgs((prev) => [...prev.slice(-80), ...ml2]); sr.current = { ...sr.current }; setGs({ ...sr.current });
       } else if (spell.effect === "identify_magic") {
-        const _spellFootBb = (sr.current?.dungeon || gs?.dungeon)?.bigboxes?.find(b => b.x === p2.x && b.y === p2.y);
-        const _idt = p2.inventory.filter(_ii => {
-          if (isBcInstanceType(_ii)) return !_ii.fullIdent && !_ii.bcKnown;
-          const _k = getIdentKey(_ii); return !!_k && (!sr.current.ident.has(_k) || (!_ii.fullIdent && !_ii.bcKnown));
-        });
+        const _spellFootBb = (sr.current?.dungeon || gs?.dungeon)?.bigboxes?.find(b => b.x === p2.x && b.y === p2.y && !isBigboxKindIdentified(b, sr.current));
+        const _idt = p2.inventory.filter((_ii, _idx) => isScrollTargetCandidate({ mode: "identify" }, _ii, _idx, sr.current.ident));
         if (_idt.length === 0 && !_spellFootBb) {
           p2.mp -= spell.mpCost; ml2.push(`${spell.name}を唱えた！[MP -${spell.mpCost}]`); ml2.push("未識別のアイテムがない。");
           endTurn(sr.current, p2, ml2); setMsgs((prev) => [...prev.slice(-80), ...ml2]); sr.current = { ...sr.current }; setGs({ ...sr.current });

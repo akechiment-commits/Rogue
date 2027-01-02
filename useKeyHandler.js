@@ -346,7 +346,7 @@ export function useKeyHandler({
             const _bbEffectMsgs = [];
             if (_bb) {
               const _bbT = BB_TYPES.find(t => t.kind === _bb.kind);
-              const _bbDN = (isBigboxKindIdentified(_bb, sr.current) || identifyMode.mode === "identify")
+              const _bbDN = (isBigboxKindIdentified(_bb, sr.current) || (identifyMode.mode === "identify" && !identifyMode.cursed))
                 ? _bb.name : (sr.current.bbFakeNames?.[_bb.kind] || "謎の大箱");
               /* 大箱が消える・壊れる効果では、保持中のモンスターは壊れた時と同じく放出する */
               const _releaseBbConfined = () => {
@@ -440,7 +440,14 @@ export function useKeyHandler({
             return;
           }
           /* 確定時に巻物を識別 & reveal メッセージ表示 */
-          if (identifyMode.identKey && sr.current) sr.current.ident.add(identifyMode.identKey);
+          if (identifyMode.identKey && sr.current) {
+            const _scrWasUnk = !sr.current.ident.has(identifyMode.identKey);
+            sr.current.ident.add(identifyMode.identKey);
+            if (_scrWasUnk && identifyMode.scrollIdx != null) {
+              const _sc = sr.current.player.inventory[identifyMode.scrollIdx];
+              if (_sc) trackItem(_sc);
+            }
+          }
           if (identifyMode.revMsg) setMsgs((prev) => [...prev.slice(-80), identifyMode.revMsg]);
           let _msgResult;
           /* 対象アイテムが変化・消滅する巻物では、変化の代わりにひとくいばこが出現する。
@@ -578,7 +585,7 @@ export function useKeyHandler({
             if (_peRes?.potRemovedAt != null && identifyMode.scrollIdx != null && _peRes.potRemovedAt < identifyMode.scrollIdx) {
               identifyMode.scrollIdx--;
             }
-            _msgResult = _selIt.type === "pot" ? _ml_pe : `${_selIt.name}には効果がなかった。巻物は消えた。`;
+            _msgResult = _selIt.type === "pot" ? _ml_pe : `${itemDisplayName(_selIt, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames)}には効果がなかった。巻物は消えた。`;
           } else {
             const _isBcOnly = isBcInstanceType(_selIt);
             const _selKey = _isBcOnly ? null : getIdentKey(_selIt);
@@ -902,11 +909,8 @@ export function useKeyHandler({
               ml2.push(`魔法が封印されている！MPは消費しない。`);
               endTurn(sr.current, p2, ml2); setMsgs((prev) => [...prev.slice(-80), ...ml2]); sr.current = { ...sr.current }; setGs({ ...sr.current });
             } else if (spell.effect === "identify_magic") {
-              const _idt = p2.inventory.filter(_ii => {
-                if (isBcInstanceType(_ii)) return !_ii.fullIdent && !_ii.bcKnown;
-                const _k = getIdentKey(_ii); return !!_k && (!sr.current.ident.has(_k) || (!_ii.fullIdent && !_ii.bcKnown));
-              });
-              const _spellFootBb = dg2?.bigboxes?.find(b => b.x === p2?.x && b.y === p2?.y);
+              const _idt = p2.inventory.filter((_ii, _idx) => isScrollTargetCandidate({ mode: "identify" }, _ii, _idx, sr.current.ident));
+              const _spellFootBb = dg2?.bigboxes?.find(b => b.x === p2?.x && b.y === p2?.y && !isBigboxKindIdentified(b, sr.current));
               if (_idt.length === 0 && !_spellFootBb) {
                 p2.mp -= spell.mpCost;
                 ml2.push(`${spell.name}を唱えた！[MP -${spell.mpCost}]`);

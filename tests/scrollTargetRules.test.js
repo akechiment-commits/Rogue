@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { hasScrollTargetCandidate, isScrollTargetCandidate } from "../scrollTargetRules.js";
 
@@ -42,5 +43,18 @@ describe("scroll target rules", () => {
     const mode = { mode: "pot_extract", scrollIdx: 0, wasUnknown: false };
     expect(isScrollTargetCandidate(mode, pot, 1)).toBe(true);
     expect(isScrollTargetCandidate(mode, potion, 2)).toBe(false);
+  });
+
+  it("呪われた識別・吸い出し未識別の名前漏洩防止、巻物trackItem、identify_magic候補統一", () => {
+    const khSrc = readFileSync(new URL("../useKeyHandler.js", import.meta.url), "utf8");
+    const gmSrc = readFileSync(new URL("../GameModals.jsx", import.meta.url), "utf8");
+    expect(khSrc).toContain('(isBigboxKindIdentified(_bb, sr.current) || (identifyMode.mode === "identify" && !identifyMode.cursed))');
+    expect(gmSrc).toContain("(isBigboxKindIdentified(_bb, sr.current) || (mode.mode === 'identify' && !mode.cursed))");
+    expect(khSrc).toContain("if (_scrWasUnk && identifyMode.scrollIdx != null)");
+    expect(khSrc).not.toContain("${_selIt.name}には効果がなかった。巻物は消えた。");
+    expect(khSrc).toContain('isScrollTargetCandidate({ mode: "identify" }, _ii, _idx, sr.current.ident)');
+    expect(gmSrc).toContain('isScrollTargetCandidate({ mode: "identify" }, _ii, _idx, sr.current.ident)');
+    expect(khSrc).toContain("b.x === p2?.x && b.y === p2?.y && !isBigboxKindIdentified(b, sr.current)");
+    expect(gmSrc).toContain("b.x === p2.x && b.y === p2.y && !isBigboxKindIdentified(b, sr.current)");
   });
 });
