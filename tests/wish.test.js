@@ -400,4 +400,19 @@ describe("wish core", () => {
     expect(dg.items.some((i) => i.name === "雷の杖")).toBe(true);
     expect(wishIdent.has(getIdentKey(tmpl))).toBe(true);
   });
+
+  it("wipe_enemies は敵へ報復中の店主を対象外にし、プレイヤーに敵対中の店主と通常敵は倒す", () => {
+    const p = makePlayer({ x: 5, y: 5 });
+    const foe = { id: "m1", name: "スライム", x: 6, y: 5, hp: 20, maxHp: 20, exp: 5 };
+    const retaliatingNpc = { id: "sk1", name: "店主A", type: "shopkeeper", state: "hostile", _npcRetaliationTargetId: "m1", x: 7, y: 5, hp: 100, maxHp: 100, exp: 10 };
+    const hostileNpc = { id: "sk2", name: "店主B", type: "shopkeeper", state: "hostile", x: 8, y: 5, hp: 100, maxHp: 100, exp: 10 };
+    const dg = makeEmptyDg({ monsters: [foe, retaliatingNpc, hostileNpc] });
+    const ml = [];
+    const res = grantWish({ kind: "preset", id: "wipe_enemies" }, { player: p, dungeon: dg, ml });
+    expect(res.ok).toBe(true);
+    expect(dg.monsters).toContain(retaliatingNpc);
+    expect(retaliatingNpc.hp).toBe(100);
+    expect(dg.monsters).not.toContain(foe);
+    expect(dg.monsters).not.toContain(hostileNpc);
+  });
 });

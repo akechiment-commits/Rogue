@@ -550,7 +550,7 @@ export function grantWish(wish, ctx) {
            敵対していない店主・分身・友好なモンスターは対象外。 */
         const mons = [...(dg.monsters || [])].filter((mon) =>
           !mon.isPlayerClone && mon.state !== "friendly" &&
-          !(mon.type === "shopkeeper" && mon.state !== "hostile"));
+          !(mon.type === "shopkeeper" && (mon.state !== "hostile" || Boolean(mon._npcRetaliationTargetId))));
         if (mons.length === 0) {
           ml.push("倒す敵がいなかった…");
           return { ok: true };

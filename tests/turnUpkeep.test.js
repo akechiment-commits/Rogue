@@ -544,5 +544,19 @@ describe("advanceEarlyStatusTimers", () => {
     expect(player.atk).toBe(4);
     expect(messages).toEqual(["毒に冒されている！1ダメージ！", "毒の効果が切れた。攻撃力の低下は残っている..."]);
   });
+
+  it("applyArmorAura は敵へ報復中の店主を傷つけず、プレイヤーに敵対中の店主にはダメージを与える", () => {
+    const player = makePlayer({ x: 5, y: 5, armor: { type: "armor", ability: "aura" } });
+    const retaliatingNpc = { id: "sk1", name: "店主A", type: "shopkeeper", state: "hostile", _npcRetaliationTargetId: "m1", x: 6, y: 5, hp: 100, maxHp: 100 };
+    const hostileNpc = { id: "sk2", name: "店主B", type: "shopkeeper", state: "hostile", x: 4, y: 5, hp: 100, maxHp: 100 };
+    const dungeon = { monsters: [retaliatingNpc, hostileNpc] };
+    const messages = [];
+    applyArmorAura(player, dungeon, messages, {
+      hasAbility: (arm, id) => arm?.ability === id,
+      killMonster: () => {},
+    });
+    expect(retaliatingNpc.hp).toBe(100);
+    expect(hostileNpc.hp).toBe(98);
+  });
 });
 

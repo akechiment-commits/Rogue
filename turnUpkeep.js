@@ -65,7 +65,7 @@ export function applyArmorAura(player, dungeon, messages, { hasAbility, killMons
   if (!hasAbility(player.armor, "aura") || dungeon.monsters.length === 0) return;
   for (const monster of [...dungeon.monsters]) {
     if (monster.hp <= 0 || monster.isPlayerClone || monster.disguisedAsItem || monster.state === "friendly" ||
-        (monster.type === "shopkeeper" && monster.state !== "hostile")) continue;
+        (monster.type === "shopkeeper" && (monster.state !== "hostile" || Boolean(monster._npcRetaliationTargetId)))) continue;
     const adjacentCells = monsterAreaHitCount(monster, player.x - 1, player.y - 1, 3);
     if (!adjacentCells) continue;
     if (consumeBarrier(monster, messages)) continue;
