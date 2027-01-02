@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { BB_TYPES, clearPitfallBag, setPitfallBag } from "../items.js";
-import { GOAL_ITEMS } from "../dungeon.js";
+import { GOAL_ITEMS, purgeDuplicateGoalItems } from "../dungeon.js";
 import { applyWandEffect } from "../wands.js";
 import { installPlayerHpMessageHook, T } from "../utils.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
@@ -139,4 +139,65 @@ it("箱に弾かれたキーアイテムが道具魔物化の罠を起動する"
   expect(dungeon.monsters).toMatchObject([{ x: 10, y: 5 }]);
   expect(dungeon.items).toEqual([goal]);
   expect(goal).toMatchObject({ x: 7, y: 5 });
+});
+
+it("キーアイテムを新たに拾った際、他階層・床・水中・泉・大箱・壺・敵が持つ別個体のキーアイテムを消去する", () => {
+  const kept = { ...GOAL_ITEMS.legend, id: "kept" };
+  const keepBread = { id: "bread", name: "パン", type: "food" };
+  const potInInv = { id: "pot-inv", type: "pot", contents: [{ ...GOAL_ITEMS.legend, id: "d-pot-inv" }, keepBread] };
+  const dupFloor = { ...GOAL_ITEMS.legend, id: "d-floor" };
+  const dupOtherFloor = { ...GOAL_ITEMS.legend, id: "d-other" };
+  const dupWater = { ...GOAL_ITEMS.legend, id: "d-water" };
+  const dupSpring = { ...GOAL_ITEMS.legend, id: "d-spring" };
+  const dupBox = { ...GOAL_ITEMS.legend, id: "d-box" };
+  const dupStolen = { ...GOAL_ITEMS.legend, id: "d-stolen" };
+  const dupCarried = { ...GOAL_ITEMS.legend, id: "d-carried" };
+  const dupHeld = { ...GOAL_ITEMS.legend, id: "d-held" };
+  const dupStealth = { ...GOAL_ITEMS.legend, id: "d-stealth" };
+  const dupSynth = { ...GOAL_ITEMS.legend, id: "d-synth" };
+  const dupSnap = { ...GOAL_ITEMS.legend, id: "d-snap" };
+  const dupFallen = { ...GOAL_ITEMS.legend, id: "d-fallen" };
+
+  const stalker = { id: "st", stolenGoalItem: dupStolen, _hasStolenBook: true };
+  const otherMon = {
+    id: "om",
+    carriedItem: dupCarried,
+    _stealthrowerHeldItem: dupStealth,
+    heldItems: [dupHeld, keepBread],
+    synthBox: { contents: [dupSynth, keepBread] },
+  };
+  const state = {
+    player: makePlayer({ inventory: [kept, potInInv] }),
+    dungeon: makeEmptyDg({
+      items: [dupFloor, keepBread],
+      waterItems: [{ x: 1, y: 1, item: dupWater }, { x: 2, y: 1, item: keepBread }],
+      springs: [{ contents: [dupSpring, keepBread] }],
+      bigboxes: [{ contents: [dupBox, keepBread] }],
+      monsters: [stalker, otherMon],
+      fallenEntities: [{ kind: "item", entity: dupFallen }, { kind: "item", entity: keepBread }],
+    }),
+    floors: {
+      49: makeEmptyDg({ items: [dupOtherFloor, keepBread] }),
+    },
+    _flockStalkerSnapshot: { hp: 50, stolenGoalItem: dupSnap, _hasStolenBook: true },
+  };
+
+  const removed = purgeDuplicateGoalItems(state, kept);
+  expect(removed).toBe(13);
+  expect(state.player.inventory).toContain(kept);
+  expect(potInInv.contents).toEqual([keepBread]);
+  expect(state.dungeon.items).toEqual([keepBread]);
+  expect(state.floors[49].items).toEqual([keepBread]);
+  expect(state.dungeon.waterItems).toEqual([{ x: 2, y: 1, item: keepBread }]);
+  expect(state.dungeon.springs[0].contents).toEqual([keepBread]);
+  expect(state.dungeon.bigboxes[0].contents).toEqual([keepBread]);
+  expect(stalker.stolenGoalItem).toBeUndefined();
+  expect(stalker._hasStolenBook).toBeUndefined();
+  expect(otherMon.carriedItem).toBeUndefined();
+  expect(otherMon._stealthrowerHeldItem).toBeUndefined();
+  expect(otherMon.heldItems).toEqual([keepBread]);
+  expect(otherMon.synthBox.contents).toEqual([keepBread]);
+  expect(state.dungeon.fallenEntities).toEqual([{ kind: "item", entity: keepBread }]);
+  expect(state._flockStalkerSnapshot.stolenGoalItem).toBeUndefined();
+  expect(state._flockStalkerSnapshot._hasStolenBook).toBeUndefined();
 });

@@ -6,7 +6,7 @@ import { hasForcedTurn, interruptPlayerSleep } from "./turnUpkeep.js";
 import { MW, MH, FARCAST_RANGE, T, TI, rng, pick, uid, refreshFOV, DRO, monsterAt, getShops, getVisitedFloors, hasAbility, hasGravityPentacle, consumeBarrier, clampDmgFixed, randomPlayerTeleportDest, playerFloorTeleportDest, getDodgePentacleMode, isEvasionDisabledByStatus, checkMonsterEvasion, applyReverseStatus, installPlayerHpMessageHook, stepProjectile, traceProjectilePath, removeFloorItem, clearDimensionalVaultItemCounter } from "./utils.js";
 import { statueAt, hitStatueWithAction, throwItemBreaksStatue, wandEffectStatueLootOnly } from "./fixtures.js";
 import { findRoom, spawnMonsters, _resolveBolt, scaleMonFireDmg, monFireDmgLabel, revealItemMimicAt, wakeIfDormant, triggerMushroomCounterSpore } from "./monsters.js";
-import { applyMonsterScroll, prepareLastFloor } from "./dungeon.js";
+import { applyMonsterScroll, prepareLastFloor, purgeFlockBosses, purgeDuplicateGoalItems } from "./dungeon.js";
 import {
   gatherFloorItems, EMPTY_BOTTLE, ITEMS, SPELLS, SPELLBOOKS, applyGedoBook, TRAPS, pickTrap, createTrapInstance, makeRandomPotion, addFoodHunger, applyFallImpactDamage, applyPoisonArrowDamageReduction,
   applyLightningToInventory, applyPotEffect, applyPotionEffect, applyPotionToItem, applyIceCreamEffect, applyFoodEffectsOnHit, applyInnateFoodEffectOnHit, foodEffectMultiplier, foodHungerAmount, hasFireResist, reduceFireDamage, fireResistDamageLabel,
@@ -1922,6 +1922,10 @@ export function useItemActions({
               uncoverWallEmbeddedItem(gi, dg, p);
               trackItem(gi);
               p.inventory.push(gi);
+              if (gi.type === "goal") {
+                purgeFlockBosses(sr.current);
+                purgeDuplicateGoalItems(sr.current, gi);
+              }
               _picked++;
             } else _overflow.push(gi);
           }
@@ -3068,6 +3072,10 @@ export function useItemActions({
       floorIt.name = `${floorIt.value}枚の金貨`;
     }
     p.inventory[idx] = floorIt;
+    if (floorIt.type === "goal") {
+      purgeFlockBosses(sr.current);
+      purgeDuplicateGoalItems(sr.current, floorIt);
+    }
 
     /* 手持ちアイテム it を床へ置く（返却精算、泉・罠・大箱・水没判定） */
     const _allShopsDrop = getShops(dg);

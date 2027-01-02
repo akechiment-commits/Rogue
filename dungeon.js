@@ -4789,3 +4789,88 @@ export function purgeFlockBosses(state) {
     }
   }
 }
+
+/** キーアイテムを新たに拾った時、他階層・床・水中・泉・大箱・壺・敵などが保持している別個体のキーアイテムを消す。 */
+export function purgeDuplicateGoalItems(state, keptGoal) {
+  if (!state || !keptGoal || keptGoal.type !== "goal") return 0;
+  let removed = 0;
+  const isDupGoal = (it) => !!it && it !== keptGoal && it.type === "goal";
+  const stripFromArray = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const it = arr[i];
+      if (isDupGoal(it)) {
+        arr.splice(i, 1);
+        removed++;
+      } else if (it?.contents) {
+        stripFromArray(it.contents);
+      }
+    }
+  };
+  const floors = new Set([state.dungeon, ...Object.values(state.floors || {})].filter(Boolean));
+  for (const f of floors) {
+    stripFromArray(f.items);
+    if (Array.isArray(f.waterItems)) {
+      for (let i = f.waterItems.length - 1; i >= 0; i--) {
+        const wi = f.waterItems[i];
+        if (isDupGoal(wi?.item)) {
+          f.waterItems.splice(i, 1);
+          removed++;
+        } else if (wi?.item?.contents) {
+          stripFromArray(wi.item.contents);
+        }
+      }
+    }
+    if (Array.isArray(f.springs)) {
+      for (const spr of f.springs) stripFromArray(spr?.contents);
+    }
+    if (Array.isArray(f.bigboxes)) {
+      for (const bb of f.bigboxes) stripFromArray(bb?.contents);
+    }
+    if (Array.isArray(f.monsters)) {
+      for (const m of f.monsters) {
+        if (isDupGoal(m?.stolenGoalItem)) {
+          delete m.stolenGoalItem;
+          delete m._hasStolenBook;
+          removed++;
+        }
+        if (isDupGoal(m?.carriedItem)) {
+          delete m.carriedItem;
+          removed++;
+        } else if (m?.carriedItem?.contents) {
+          stripFromArray(m.carriedItem.contents);
+        }
+        if (isDupGoal(m?._stealthrowerHeldItem)) {
+          delete m._stealthrowerHeldItem;
+          removed++;
+        } else if (m?._stealthrowerHeldItem?.contents) {
+          stripFromArray(m._stealthrowerHeldItem.contents);
+        }
+        stripFromArray(m?.heldItems);
+        stripFromArray(m?.synthBox?.contents);
+      }
+    }
+    if (Array.isArray(f.fallenEntities)) {
+      for (let i = f.fallenEntities.length - 1; i >= 0; i--) {
+        const fe = f.fallenEntities[i];
+        if (isDupGoal(fe?.entity)) {
+          f.fallenEntities.splice(i, 1);
+          removed++;
+        } else if (fe?.entity?.contents) {
+          stripFromArray(fe.entity.contents);
+        }
+      }
+    }
+  }
+  if (isDupGoal(state._flockStalkerSnapshot?.stolenGoalItem)) {
+    delete state._flockStalkerSnapshot.stolenGoalItem;
+    delete state._flockStalkerSnapshot._hasStolenBook;
+    removed++;
+  }
+  if (Array.isArray(state.player?.inventory)) {
+    for (const invItem of state.player.inventory) {
+      if (invItem?.contents) stripFromArray(invItem.contents);
+    }
+  }
+  return removed;
+}

@@ -54,7 +54,7 @@ import { fireTrapPlayer } from "./traps.js";
 import { finishTrapActivationTurn } from "./trapActivationTurn.js";
 import { statueAt, hitStatueWithAction, ensureAltarPriests } from "./fixtures.js";
 import { altarPriestServicePrice, altarPriestServiceTargets } from "./priestServiceRules.js";
-import { genDungeon, genDebugDungeon, genDebugDungeonFloor2, genDebugFloorByDepth, triggerMonsterHouse, prepareLastFloor, getLastFloorGoalPosition, genTreasureRoom, genTutorialFloor, GOAL_ITEMS, purgeFlockBosses } from "./dungeon.js";
+import { genDungeon, genDebugDungeon, genDebugDungeonFloor2, genDebugFloorByDepth, triggerMonsterHouse, prepareLastFloor, getLastFloorGoalPosition, genTreasureRoom, genTutorialFloor, GOAL_ITEMS, purgeFlockBosses, purgeDuplicateGoalItems } from "./dungeon.js";
 import { lootPoolForDungeon, trapPoolForDungeon } from "./dungeonContent.js";
 import { trackItem, trackTrap, trackBigbox, stageBigbox, commitPendingBigboxes, resetDiscoveries, restoreDiscoveries, getDiscoveries } from "./DiscoveryTracker.js";
 import { saveGameState, clearGameSave } from "./GameSave.js";
@@ -1487,6 +1487,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         p.inventory.push(it);
         showFirstEncounterTip("goal_item");
         purgeFlockBosses(sr.current);
+        purgeDuplicateGoalItems(sr.current, it);
         ml.push(`★${it.name}を手に入れた！地上に持ち帰ろう！★`);
         removeFloorItem(dg, it);
         go = true;
@@ -4021,6 +4022,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               if (_grIt.type === "goal") {
                 showFirstEncounterTip("goal_item");
                 purgeFlockBosses(sr.current);
+                purgeDuplicateGoalItems(sr.current, _grIt);
               }
               else if (!_grIt.shopPrice) maybeTipForItem(_grIt);
               if (_grIt.shopPrice) {
@@ -6793,7 +6795,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       item.name = `${item.value}枚の金貨`;
     }
     _p.inventory.push(item);
-    if (item.type === "goal") showFirstEncounterTip("goal_item");
+    if (item.type === "goal") {
+      showFirstEncounterTip("goal_item");
+      purgeFlockBosses(s);
+      purgeDuplicateGoalItems(s, item);
+    }
     else if (!item.shopPrice) maybeTipForItem(item);
     if (item.shopPrice) {
       const _allS = getShops(_dg);
