@@ -10232,6 +10232,8 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
           ml.push(`${m.name}に絡め取られた！倒さなければ逃げられない！`);
           interruptPlayerSleep(pl, ml);
           weakenOrClearParalysis(pl, ml);
+          if (_moveOnly) opts.consumeMoveAction?.();
+          else m.turnAttacks++;
         }
         if (!_justCaptured && !_plOnSanc) {
           if (!_moveOnly && m.turnAttacks < monEffectiveMaxAttacks(m)) {
@@ -10257,8 +10259,10 @@ function _monsterAIBody(m, dg, pl, ml, opts = {}) {
         ml.push(`${m.name}に締め付けられた！倒さなければ逃げられない！`);
         interruptPlayerSleep(pl, ml);
         weakenOrClearParalysis(pl, ml);
+        if (_moveOnly) opts.consumeMoveAction?.();
+        else m.turnAttacks++;
       }
-      if (!_justBound && pl.capturedBy === m.id && !_plOnSanc && !_moveOnly && m.turnAttacks < monEffectiveMaxAttacks(m)) {
+      if (!_justBound && (pl.capturedBy === m.id || m.sealed || (pl.statusImmune || 0) > 0 || (pl.capturedBy && pl.capturedBy !== m.id)) && !_plOnSanc && !_moveOnly && m.turnAttacks < monEffectiveMaxAttacks(m)) {
         m.turnAttacks++;
         monsterAttackPlayer(m, dg, pl, ml, d => `${m.name}の攻撃！${d}ダメージ！`, { onPlayerHit: _onHit, onPlayerMiss: _onMiss, luFn: _luFn });
       }

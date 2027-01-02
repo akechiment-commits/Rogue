@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
 import { MONS, makeMonsterFromBase, monsterAI } from "../monsters.js";
 import { advancePlayerTerrainEffects } from "../playerTerrainEffects.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
@@ -94,5 +95,53 @@ describe("巨大ウナギ", () => {
 
     expect(player.capturedBy).toBeNull();
     expect(messages.some((message) => message.includes("拘束が解けた"))).toBe(true);
+  });
+
+  it("巨大ウナギ・からめ鬼はmoveOnlyでの拘束成立時に行動権を消費し、同ターン追撃しない", () => {
+    for (const kind of ["giantEel", "grabber"]) {
+      const base = MONS.find((monster) => monster.baseKind === kind || monster.subtype === kind);
+      const mon = makeMonsterFromBase(base, 1, 5, 5, { aware: true, turnAttacks: 0 });
+      const player = makePlayer({ x: 6, y: 5 });
+      const dg = makeEmptyDg({
+        monsters: [mon],
+        rooms: [{ x: 1, y: 1, w: 20, h: 12 }],
+        visible: Array.from({ length: 30 }, () => Array(60).fill(true)),
+      });
+      if (kind === "giantEel") dg.map[5][5] = T.WATER;
+      const consumeMoveAction = vi.fn();
+      monsterAI(mon, dg, player, [], { moveOnly: true, consumeMoveAction });
+      expect(player.capturedBy).toBe(mon.id);
+      expect(consumeMoveAction).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("封印中・状態防止相手・別敵拘束中の巨大ウナギは待機せず通常攻撃する", () => {
+    for (const [monExtra, plExtra] of [
+      [{ sealed: true }, {}],
+      [{}, { statusImmune: 10 }],
+      [{}, { capturedBy: "other-mon" }],
+    ]) {
+      const base = MONS.find((monster) => monster.baseKind === "giantEel");
+      const eel = makeMonsterFromBase(base, 1, 5, 5, { aware: true, turnAttacks: 0, ...monExtra });
+      const player = makePlayer({ x: 6, y: 5, hp: 100, maxHp: 100, ...plExtra });
+      const dg = makeEmptyDg({
+        monsters: [eel, ...(plExtra.capturedBy ? [{ id: plExtra.capturedBy, name: "別敵", x: 7, y: 5, hp: 10 }] : [])],
+        rooms: [{ x: 1, y: 1, w: 20, h: 12 }],
+        visible: Array.from({ length: 30 }, () => Array(60).fill(true)),
+      });
+      dg.map[5][5] = T.WATER;
+      const messages = [];
+      monsterAI(eel, dg, player, messages, { attackOnly: true });
+      expect(eel.turnAttacks).toBe(1);
+      expect(messages.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("Game.jsx は混乱・飲酒の方向ランダム化後に捕獲移動チェックを行う", () => {
+    const src = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const randIdx = src.indexOf("isAlcoholDirectionRandomized(p)");
+    const capIdx = src.indexOf("if (p.capturedBy) {", randIdx);
+    expect(randIdx).toBeGreaterThan(0);
+    expect(capIdx).toBeGreaterThan(randIdx);
   });
 });

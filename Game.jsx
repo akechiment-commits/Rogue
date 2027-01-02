@@ -3318,6 +3318,15 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       if (type === "move" && (dx || dy)) {
         /* ===== 捕獲状態：からめ鬼を倒すまで移動不可（攻撃は可） ===== */
         releaseInvalidCapture(p, dg, ml);
+        /* ===== 混乱状態：移動方向をランダム化（捕獲判定は最終方向で行う） ===== */
+        if ((p.confusedTurns || 0) > 0 || isAlcoholDirectionRandomized(p)) {
+          const _cdirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
+          const _crd = pick(_cdirs);
+          dx = _crd[0]; dy = _crd[1];
+          ml.push((p.confusedTurns || 0) > 0
+            ? "混乱して違う方向に動いた！"
+            : (p.drunkenTurns || 0) > 0 ? "酩酊して違う方向に動いた！" : "酔って違う方向に動いた！");
+        }
         if (p.capturedBy) {
           const _capMon = dg.monsters.find((m) => m.id === p.capturedBy);
           const _capTarget = monsterAt(dg, p.x + dx, p.y + dy);
@@ -3330,15 +3339,6 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             setGs({ ...st });
             return;
           }
-        }
-        /* ===== 混乱状態：移動方向をランダム化 ===== */
-        if ((p.confusedTurns || 0) > 0 || isAlcoholDirectionRandomized(p)) {
-          const _cdirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]];
-          const _crd = pick(_cdirs);
-          dx = _crd[0]; dy = _crd[1];
-          ml.push((p.confusedTurns || 0) > 0
-            ? "混乱して違う方向に動いた！"
-            : (p.drunkenTurns || 0) > 0 ? "酩酊して違う方向に動いた！" : "酔って違う方向に動いた！");
         }
         const nx = p.x + dx,
           ny = p.y + dy;
