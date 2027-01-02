@@ -13,7 +13,7 @@ import {
   applyFoodAttackHalfToMonster, applyRottenFoodPoisonToMonster, foodEffectTier, applyYogurtFoodEffect,
   applyWaterSplash, applySoakedStatusToMonster, burnFoodItem, crumbleYabaiFood,
   castSpellBolt, doExplosion, doGunpowderExplosion, detonateBombArrow, chainExplosionHazards, triggerThrownItemLandingTrap, trapStepBreakChance,
-  getBlessMultiplier, blessAmountMul, rollElementScrollDamage, recoveryScrollAmount, getFarcastMode, getIdentKey, isBcInstanceType, hasCursedExplosionPentacle,
+  getBlessMultiplier, blessAmountMul, rollElementScrollDamage, recoveryScrollAmount, getFarcastMode, getIdentKey, isBcInstanceType, hasCursedExplosionPentacle, isFireExplosionNullified, announceFireExplosionNullified,
   inMagicSealRoom, killMonster, bossInstantDeathDamage, chargeShopItem, applySpellEffect, applyFireSpellBlast,
   makeArrow, makeMagicStone, makePiercingArrow, makePoisonArrow, makeStone, absorbProjectileIntoMonster,
   placeItemAt, markItemIdentifiedForDungeon, thrownItemAttack, breakBigboxContents, scatterPotContents, shootArrow, throwItemAlongLine, dropProjectileAtFeetByGravity, soakItemIntoSpring, splashPotion,
@@ -816,8 +816,9 @@ export function useItemActions({
           ml.push(`${_useItemName}を飲んだ。喉が潤った。`);
         }
       } else if (it.effect === "fire") {
-        if (!it.cursed && dg.pentacles?.some(pc => pc.kind === "explosion" && pc.cursed)) {
-          ml.push(`${_useItemName}を飲んだが、呪われた爆発の魔方陣が炎を打ち消した！`);
+        if (!it.cursed && isFireExplosionNullified(dg, p)) {
+          ml.push(`${_useItemName}を飲んだ。`);
+          announceFireExplosionNullified(dg, p, ml, "炎");
         } else if (it.cursed) {
           // 呪い：45〜55回復
           const h = Math.min(rng(45, 55), p.maxHp - p.hp);
@@ -2000,6 +2001,9 @@ export function useItemActions({
           }
         }
       } else if (it.effect === "flame") {
+        if (isFireExplosionNullified(dg, p)) {
+          announceFireExplosionNullified(dg, p, ml, "炎");
+        } else {
         const _flOilyCheck = (char) => (char.oilyTurns || 0) > 0 || dg.oilyTiles?.some(t => t.x === char.x && t.y === char.y);
         const _flTgts = monsterAreaTargets(dg.monsters, (x, y) => it.blessed || dg.visible?.[y]?.[x]);
         if (_flTgts.length === 0 && !it.cursed) { ml.push(it.blessed ? "炎が走るが、フロアに敵はいない。【祝】" : "炎が走るが、視界に敵はいない。"); }
@@ -2052,6 +2056,7 @@ export function useItemActions({
             resolveParalysisHit(p, ml);
             pushExplosionAnim(p.x, p.y);
           }
+        }
         }
       } else if (it.effect === "berserker_scroll") {
         if (it.cursed) {

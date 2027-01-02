@@ -144,4 +144,29 @@ describe("scroll NPC hostility and mushroom counter spore", () => {
     expect(mushroom.hp).toBeLessThan(50);
     expect(messages.some(m => m.includes("毒胞子を撒き散らした"))).toBe(false);
   });
+
+  it("炎・爆発無効バフおよび呪われた爆発の魔方陣は炎の薬飲用と炎の巻物を無効化する", () => {
+    for (const mode of ["buff", "pentacle"]) {
+      // 炎の薬（通常・祝福）
+      for (const blessed of [false, true]) {
+        const pot = { id: "fp", name: "炎の薬", type: "potion", effect: "fire", value: 45, blessed };
+        const ctx = setup([pot]);
+        if (mode === "buff") ctx.player.fireExplosionNullTurns = 5;
+        else ctx.dungeon.pentacles = [{ kind: "explosion", cursed: true, x: 1, y: 1 }];
+        ctx.actions.doUseItem(0);
+        expect(ctx.player.hp).toBe(50);
+      }
+      // 炎の巻物（通常・祝福・呪い）
+      for (const flags of [{}, { blessed: true }, { cursed: true }]) {
+        const sc = { id: "fs", name: "炎の巻物", type: "scroll", effect: "flame", ...flags };
+        const foe = { id: "f1", name: "スライム", x: 6, y: 5, hp: 50, maxHp: 50, def: 0 };
+        const ctx = setup([sc], [foe]);
+        if (mode === "buff") ctx.player.fireExplosionNullTurns = 5;
+        else ctx.dungeon.pentacles = [{ kind: "explosion", cursed: true, x: 1, y: 1 }];
+        ctx.actions.doUseItem(0);
+        expect(ctx.player.hp).toBe(50);
+        expect(foe.hp).toBe(50);
+      }
+    }
+  });
 });
