@@ -4919,7 +4919,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       } else {
         delete merged.chainmailMerge;
       }
-      /* 革の鎧マージカウント（3枚で腹持ちの胴） */
+      /* 革の鎧マージカウント（4枚で腹持ちの胴） */
       if (base.name === "革の鎧" && mat.name === "革の鎧") {
         merged.leatherMerge = (base.leatherMerge || 1) + (mat.leatherMerge || 1);
       } else {
