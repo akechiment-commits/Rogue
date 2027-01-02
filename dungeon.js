@@ -2301,21 +2301,24 @@ function addFloatingIslands(map, rooms, depth, items, bigboxes, traps, monsters,
     if (!canCirculateRoom(map, r, waterCells, su, sd)) continue;
 
     /* 外周の空いている床マス（退避用）を取得するヘルパー */
-    const getSafeFloorCell = () => {
+    const getSafeFloorCell = (mon = null) => {
       for (let attempt = 0; attempt < 50; attempt++) {
         const fx = rng(r.x, r.x + r.w - 1);
         const fy = rng(r.y, r.y + r.h - 1);
-        if (inIslandArea(fx, fy)) continue;
-        if (map[fy]?.[fx] !== T.FLOOR) continue;
-        if (fx === su.x && fy === su.y) continue;
-        if (fx === sd.x && fy === sd.y) continue;
-        if (!items.some(i => i.x === fx && i.y === fy) &&
-            !traps.some(t => t.x === fx && t.y === fy) &&
-            !bigboxes.some(b => b.x === fx && b.y === fy) &&
-            !springs.some(s => s.x === fx && s.y === fy) &&
-            !monsters.some(m => monsterOccupiesCell(m, fx, fy))) {
-          return { x: fx, y: fy };
-        }
+        const cells = mon ? monsterBodyCells({ ...mon, x: fx, y: fy }) : [{ x: fx, y: fy }];
+        const ok = cells.every(({ x: cx2, y: cy2 }) =>
+          cx2 >= r.x && cx2 < r.x + r.w && cy2 >= r.y && cy2 < r.y + r.h &&
+          !inIslandArea(cx2, cy2) &&
+          map[cy2]?.[cx2] === T.FLOOR &&
+          !(cx2 === su.x && cy2 === su.y) &&
+          !(cx2 === sd.x && cy2 === sd.y) &&
+          !items.some(i => i.x === cx2 && i.y === cy2) &&
+          !traps.some(t => t.x === cx2 && t.y === cy2) &&
+          !bigboxes.some(b => b.x === cx2 && b.y === cy2) &&
+          !springs.some(s => s.x === cx2 && s.y === cy2) &&
+          !monsters.some(m => m !== mon && monsterOccupiesCell(m, cx2, cy2))
+        );
+        if (ok) return { x: fx, y: fy };
       }
       return null;
     };
@@ -2338,7 +2341,7 @@ function addFloatingIslands(map, rooms, depth, items, bigboxes, traps, monsters,
 
       const mon = monsters.find(m => monsterOccupiesCell(m, wc.x, wc.y));
       if (mon) {
-        const safe = getSafeFloorCell();
+        const safe = getSafeFloorCell(mon);
         if (safe) {
           mon.x = safe.x;
           mon.y = safe.y;
@@ -2357,8 +2360,9 @@ function addFloatingIslands(map, rooms, depth, items, bigboxes, traps, monsters,
       }
     }
 
-    /* 水リングを生成 */
+    /* 水リングを生成（退避できなかった敵が残っているマスは水没させない） */
     for (const wc of waterCells) {
+      if (monsters.some(m => monsterOccupiesCell(m, wc.x, wc.y))) continue;
       if (map[wc.y]?.[wc.x] === T.FLOOR) map[wc.y][wc.x] = T.WATER;
     }
 
@@ -4744,7 +4748,7 @@ export function genTutorialFloor(floorNum, opts = {}) {
     map, rooms, monsters, items, traps, springs, bigboxes,
     stairUp: su, stairDown: isReturnFloor ? null : sd, visible: vis, explored: exp,
     shop: null, hiddenRooms: [], monsterHouseRoom: null, waterItems: [], pentacles: [],
-    floorType: "tutorialFloor", tutorialFloor: floorNum,
+    floorType: "tutorialFloor", tutorialFloor: floorNum, dungeonType: "tutorial",
     tutorialObjective: floorNum === 1
       ? "装備を拾い、敵を越えて下り階段へ進もう"
       : floorNum === 2

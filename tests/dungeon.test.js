@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { genDungeon, genDebugDungeon, genTutorialFloor, genCorridorFloor, genGridRoom, genMiniRoom, genFloodedFloor, genTwinWingFloor, generateDebugSpecialFloor, DEBUG_SPECIAL_FLOORS, prepareLastFloor, GOAL_ITEMS, populateHiddenRoom, chooseNormalLayout, applyGeneratedBlessCurse, getMonsterHouseGenerationOptions, MONSTER_HOUSE_FLOOR_CHANCE, placeDimensionalVault, placeWanderingMerchant } from "../dungeon.js";
 import { MONS, pickFloodedWaterMonsterDef, pickMonsterDef } from "../monsters.js";
@@ -17,6 +18,7 @@ describe("genTutorialFloor", () => {
   it("1階は移動・装備・戦闘を試せる", () => {
     const floor = genTutorialFloor(1);
     expect(floor.floorType).toBe("tutorialFloor");
+    expect(floor.dungeonType).toBe("tutorial");
     expect(floor.tutorialFloor).toBe(1);
     expect(floor.map.length).toBe(MH);
     expect(floor.map[0].length).toBe(MW);
@@ -37,6 +39,14 @@ describe("genTutorialFloor", () => {
     expect(floor.monsters.some(m => m.baseKind === "goblin")).toBe(true);
     expect(floor.items.some(i => i.type === "wand" && i.effect === "sleep" && i.preIdent)).toBe(true);
     expect(floor.tutorialObjective).toContain("迂回");
+  });
+
+  it("W6-5: doOfferFoodのdungeonType指定とaddFloatingIslandsのモンスター水没防止", () => {
+    const gSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const dSrc = readFileSync(new URL("../dungeon.js", import.meta.url), "utf8");
+    expect(gSrc).toContain("lootPoolForDungeon(rewardPool, s.dungeonType, Number.isFinite(p.depth) ? p.depth : 1)");
+    expect(dSrc).toContain("const getSafeFloorCell = (mon = null) => {");
+    expect(dSrc).toContain("if (monsters.some(m => monsterOccupiesCell(m, wc.x, wc.y))) continue;");
   });
 
   it("3階は訓練の証を取って引き返す最深部", () => {

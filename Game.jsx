@@ -6588,7 +6588,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       { ...ARROW_T },
       { ...MAGIC_MARKER },
     ];
-    const altarRewardPool = lootPoolForDungeon(rewardPool, null, Number.isFinite(p.depth) ? p.depth : 1);
+    const altarRewardPool = lootPoolForDungeon(rewardPool, s.dungeonType, Number.isFinite(p.depth) ? p.depth : 1);
     const template = pickAltarRewardTemplate(altarRewardPool, altar.offerCount);
     const reward = template ? { ...template, id: uid() } : null;
     if (reward?.type === "pot") {
