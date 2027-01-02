@@ -272,13 +272,11 @@ function genMonsterHouseContent(room, depth, map, mons, items, traps, springs, b
   const _half = Math.floor(freeTiles.length / 2);
   const itemSlots = freeTiles.slice(0, Math.min(rng(5, 9), _half));
   const trapSlots = freeTiles.slice(itemSlots.length, itemSlots.length + Math.min(rng(5, 9), freeTiles.length - itemSlots.length));
-  const lootPool = lootPoolForDungeon(ITEMS, dungeonType, depth + 1);
+  const _mhPick = buildUniPool(depth, dungeonType);
   for (const [ix, iy] of itemSlots) {
     if (allOcc(ix, iy)) continue;
-    const t = pickLootFromPool(lootPool);
-    const it = applyInitialItemCharges({ ...t, id: uid(), x: ix, y: iy });
+    const it = Object.assign(applyStdMods(_mhPick(), depth), { x: ix, y: iy });
     if (it.type === "gold") it.value = rng(100, 150 + depth * 40);
-    applyGeneratedBlessCurse(it, 0.12, 0.28);
     items.push(it);
   }
   for (const [tx, ty] of trapSlots) {
@@ -627,7 +625,7 @@ function buildUniPool(depth, dungeonType) {
       applyGeneratedRingPlus(ring);
       return ring;
     } },
-    { w:  2, fn: () => { if (!_pens.length) return { ...genFood(), id: uid() }; const t = pick(_pens); return { ...t, id: uid(), charges: penInitialCharges(t) }; } },
+    { w:  2, fn: () => { if (!_pens.length) return { ...genFood(), id: uid() }; const t = pickLootFromPool(_pens); if (!t) return { ...genFood(), id: uid() }; return { ...t, id: uid(), charges: penInitialCharges(t) }; } },
     { w:  1, fn: () => (lootAllowedInDungeon(MAGIC_MARKER, dungeonType, floor) ? { ...MAGIC_MARKER, id: uid(), charges: rng(1, 2) } : { ...genFood(), id: uid() }) },
   ];
   const _ut = gens.reduce((s, g) => s + g.w, 0);
@@ -1540,7 +1538,7 @@ export function genCorridorFloor(depth, dungeonType = null) {
   for (let y=0;y<MH;y++) for (let x=0;x<MW;x++) if (map[y][x]===T.FLOOR) corTiles.push([x,y]);
   const roomTileList = corTiles.filter(([x,y]) => roomTiles.has(`${x},${y}`));
   const mons=[],items=[],traps=[],springs=[],bigboxes=[];
-  const lootPool = lootPoolForDungeon(ITEMS, dungeonType, depth + 1);
+  const _corPick = buildUniPool(depth, dungeonType);
   const occ = mkOcc(items,mons,traps,springs,bigboxes);
   const notSt = (x,y) => !(x===su.x&&y===su.y)&&!(x===sd.x&&y===sd.y);
   /* モンスター・アイテムは廊下全体に配置 */
@@ -1548,7 +1546,7 @@ export function genCorridorFloor(depth, dungeonType = null) {
   /* 罠・泉・大箱・階段は小部屋内にのみ配置 */
   const rndRoom = ()=>{ for(let a=0;a<120;a++){const[x,y]=pick(roomTileList);if(!occ(x,y)&&notSt(x,y))return[x,y];}return null;};
   for(let i=0;i<rng(6,10)+depth;i++){const p=rndCor();if(p)mons.push(mkMon(depth,p[0],p[1],0.12,null,null,dungeonType,{ existingMonsters: mons }));}
-  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){const it=applyInitialItemCharges({...pickLootFromPool(lootPool),id:uid(),x:p[0],y:p[1]});if(it.type==='gold'){const range=ordinaryFloorGoldRange(depth+1);it.value=rng(range.min,range.max);}if(it.type==='arrow'){const c=rollArrowBundleCount(it.name,'floor');if(c!=null)it.count=c;}items.push(it);}}
+  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){items.push(Object.assign(applyStdMods(_corPick(), depth), { x:p[0], y:p[1] }));}}
   for(let i=0;i<rng(4,8)+depth;i++){const p=rndRoom();if(p)traps.push({...pickTrapFor(depth, dungeonType),id:uid(),x:p[0],y:p[1],revealed:false});}
   for(let i=0;i<rng(1,3);i++){const p=rndRoom();if(p)springs.push(createSpring(p[0],p[1]));}
   for(let i=0;i<rng(1,2);i++){const p=rndRoom();if(p){const bbt=pickBB([], dungeonType, depth);bigboxes.push({id:uid(),x:p[0],y:p[1],tile:TI.BIGBOX,kind:bbt.kind,name:bbt.name,capacity:bbt.cap(),contents:[]});}}
@@ -1686,7 +1684,7 @@ function genRingCorridorFloor(depth, dungeonType = null) {
     .filter(([x,y]) => map[y][x] === T.FLOOR);
 
   const mons = [], items = [], traps = [], springs = [], bigboxes = [];
-  const lootPool = lootPoolForDungeon(ITEMS, dungeonType, depth + 1);
+  const _ringPick = buildUniPool(depth, dungeonType);
   const occ = mkOcc(items, mons, traps, springs, bigboxes);
   const rndCor   = () => { for(let a=0;a<60;a++){const[x,y]=pick(corTiles);if(!occ(x,y)&&!(x===su.x&&y===su.y)&&!(x===sd.x&&y===sd.y))return[x,y];}return null; };
   /* 罠はポケット空間にのみ配置 */
@@ -1697,7 +1695,7 @@ function genRingCorridorFloor(depth, dungeonType = null) {
   };
 
   for(let i=0;i<rng(5,9)+depth;i++){const p=rndCor();if(p)mons.push(mkMon(depth,p[0],p[1],0.12,null,null,dungeonType,{ existingMonsters: mons }));}
-  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){const it=applyInitialItemCharges({...pickLootFromPool(lootPool),id:uid(),x:p[0],y:p[1]});if(it.type==='gold'){const range=ordinaryFloorGoldRange(depth+1);it.value=rng(range.min,range.max);}if(it.type==='arrow'){const c=rollArrowBundleCount(it.name,'floor');if(c!=null)it.count=c;}items.push(it);}}
+  for(let i=0;i<rng(8,14)+depth;i++){const p=rndCor();if(p){items.push(Object.assign(applyStdMods(_ringPick(), depth), { x:p[0], y:p[1] }));}}
   for(let i=0;i<rng(4,8)+depth;i++){const p=rndPocket();if(p)traps.push({...pickTrapFor(depth, dungeonType),id:uid(),x:p[0],y:p[1],revealed:false});}
   for(let i=0;i<rng(1,2);i++){const p=rndCor();if(p)springs.push(createSpring(p[0],p[1]));}
   const { visible, explored } = mkVis();
@@ -2877,14 +2875,13 @@ function genBossFloor(depth, dungeonType = null) {
 
   /* アイテム */
   const items = [];
-  const lootPool = lootPoolForDungeon(ITEMS, dungeonType, depth + 1);
+  const _bossPick = buildUniPool(depth, dungeonType);
   const itemOcc = (x, y) => isOccMon(x, y) || isStair(x, y) || bigboxes.some(b => b.x === x && b.y === y) || items.some(i => i.x === x && i.y === y);
   for (let _ii = 0; _ii < rng(8, 14); _ii++) {
     const p = rndBossFloor(itemOcc, true);
     if (!p) break;
-    const _it = applyInitialItemCharges({ ...pickLootFromPool(lootPool), id: uid(), x: p[0], y: p[1] });
+    const _it = Object.assign(applyStdMods(_bossPick(), depth), { x: p[0], y: p[1] });
     if (_it.type === "gold") _it.value = rng(100, 100 + depth * 30);
-    else applyGeneratedBlessCurse(_it, 0.10, 0.25);
     items.push(_it);
   }
 
@@ -4067,7 +4064,7 @@ export function genDungeon(depth, dungeonType = "beginner", _retries = 0) {
       applyGeneratedRingPlus(ring);
       return ring;
     } },
-    { w:  2, fn: () => { if (!_penPool.length) return { ...genFood(), id: uid() }; const t = pick(_penPool); return { ...t, id: uid(), charges: penInitialCharges(t) }; } },
+    { w:  2, fn: () => { if (!_penPool.length) return { ...genFood(), id: uid() }; const t = pickLootFromPool(_penPool); if (!t) return { ...genFood(), id: uid() }; return { ...t, id: uid(), charges: penInitialCharges(t) }; } },
     { w:  1, fn: () => (lootAllowedInDungeon(MAGIC_MARKER, dungeonType, lootFloor) ? { ...MAGIC_MARKER, id: uid(), charges: rng(1, 2) } : { ...genFood(), id: uid() }) },
   ];
   const _ugTotal = _ugGens.reduce((s, g) => s + g.w, 0);

@@ -656,6 +656,23 @@ describe("genCorridorFloor", () => {
     expect(junctions).toBeGreaterThan(40);
     expect(deadEnds).toBeGreaterThan(15);
     expect(seen.has(goalKey)).toBe(true);
+    expect(floor.items.length).toBeGreaterThan(0);
+    for (const item of floor.items) {
+      expect(item.id).toBeTruthy();
+      expect(item.type).toBeTruthy();
+    }
+  });
+
+  it("W6-7: ペン抽選は重み付きpickLootFromPoolを使用し、特殊フロアはbuildUniPool+applyStdModsを使う", () => {
+    const dSrc = readFileSync(new URL("../dungeon.js", import.meta.url), "utf8");
+    expect(dSrc).not.toContain("pick(_pens)");
+    expect(dSrc).not.toContain("pick(_penPool)");
+    expect(dSrc).toContain("pickLootFromPool(_pens)");
+    expect(dSrc).toContain("pickLootFromPool(_penPool)");
+    expect(dSrc).toContain("const _corPick = buildUniPool(depth, dungeonType);");
+    expect(dSrc).toContain("const _ringPick = buildUniPool(depth, dungeonType);");
+    expect(dSrc).toContain("const _mhPick = buildUniPool(depth, dungeonType);");
+    expect(dSrc).toContain("const _bossPick = buildUniPool(depth, dungeonType);");
   });
 });
 
