@@ -833,4 +833,16 @@ describe("removeTrap break loot", () => {
     const res = fireTrapPlayer(blow, p, dg, []);
     expect(res).toBe("pitfall");
   });
+
+  it("Game.jsx の doDash は checkTrap より前に p.facing を更新する", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const dashStart = src.indexOf("const doDash =");
+    const dashSlice = src.slice(dashStart, dashStart + 10000);
+    const facingIdx = dashSlice.indexOf("p.facing = { dx: stepDx, dy: stepDy };");
+    const trapIdx = dashSlice.indexOf("const tr = checkTrap(");
+    expect(dashStart).toBeGreaterThan(0);
+    expect(facingIdx).toBeGreaterThan(0);
+    expect(trapIdx).toBeGreaterThan(facingIdx);
+  });
 });

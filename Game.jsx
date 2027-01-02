@@ -4407,6 +4407,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         const _wasInAnyShopD = _inShopRoomD(p.x, p.y);
         p.x = nx;
         p.y = ny;
+        p.facing = { dx: stepDx, dy: stepDy };
         for (const _eshD of _wasInShopDOf) {
           if (!(p.x >= _eshD.room.x && p.x < _eshD.room.x + _eshD.room.w &&
               p.y >= _eshD.room.y && p.y < _eshD.room.y + _eshD.room.h)) {
@@ -4611,7 +4612,6 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         prevPerps = getP(p.x, p.y, stepDx);
       }
       if (steps > 0) {
-        p.facing = { dx: stepDx, dy: stepDy };
         p._portraitDash = true;
         setDashMode(false);
         if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
