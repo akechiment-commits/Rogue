@@ -308,6 +308,7 @@ export function displaceObjectsFromStatue(dg, x, y, ml = null, itemDeps) {
       const dest = _freeNeighborOffStatue(dg, x, y);
       if (dest) {
         o.x = dest.x; o.y = dest.y;
+        if (arr === dg.altars) placeAltarPriest(dg, o);
         if (ml) ml.push(`${label || (o.type ? itemName(o) : o.name) || "何か"}が石像を避けてずれた。`);
       } else if (arr === dg.items) {
         /* 消滅する品がひとくいばこなら、消滅の代わりに出現する */
@@ -331,6 +332,8 @@ export function displaceObjectsFromStatue(dg, x, y, ml = null, itemDeps) {
   moveList(dg.traps, "罠");
   moveList(dg.springs, "泉");
   moveList(dg.bigboxes, "大箱");
+  moveList(dg.gachaMachines, "ガチャマシーン");
+  moveList(dg.altars, "祭壇");
   moveList(dg.pentacles, "魔方陣");
   moveList(dg.vents, "風穴");
   moveList(dg.oilyTiles, "油");

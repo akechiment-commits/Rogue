@@ -611,4 +611,24 @@ describe("石像のレア落ち", () => {
     });
     expect(dg.items[0].charges).toBeGreaterThan(0);
   });
+
+  it("displaceObjectsFromStatueはガチャマシーンと祭壇もずらし、祭壇移動時は司祭も追従する", () => {
+    const altar = makeAltar(5, 5);
+    const priest = { id: "priest-1", altarId: altar.id, hp: 100, isAltarPriest: true, x: 6, y: 5, state: "friendly" };
+    altar.priestId = priest.id;
+    const gacha = { id: "g1", x: 5, y: 5, name: "ガチャマシーン" };
+    const dg = makeEmptyDg({
+      map: Array.from({ length: MH }, () => Array(MW).fill(T.FLOOR)),
+      statues: [makeStatue(5, 5)],
+      gachaMachines: [gacha],
+      altars: [altar],
+      monsters: [priest],
+    });
+    const ml = [];
+    displaceObjectsFromStatue(dg, 5, 5, ml, getFixtureItemDeps());
+    expect(gacha.x !== 5 || gacha.y !== 5).toBe(true);
+    expect(altar.x !== 5 || altar.y !== 5).toBe(true);
+    expect(gacha.x !== altar.x || gacha.y !== altar.y).toBe(true);
+    expect(Math.max(Math.abs(priest.homePos.x - altar.x), Math.abs(priest.homePos.y - altar.y))).toBe(1);
+  });
 });

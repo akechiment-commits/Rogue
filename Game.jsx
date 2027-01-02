@@ -2471,6 +2471,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         if (dg.map[y]?.[x] !== T.FLOOR) continue;
         if (x === p.x && y === p.y) continue;
         if (dg.monsters?.some(m => monsterOccupiesCell(m, x, y))) continue;
+        if (statueAt(dg, x, y)) continue;
+        if (dg.pentacles?.some(pc => pc.kind === "sanctuary" && pc.x === x && pc.y === y)) continue;
         if (Math.max(Math.abs(x - p.x), Math.abs(y - p.y)) >= 4) {
           candidates.push([x, y]);
         }
@@ -2482,6 +2484,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           if (dg.map[y]?.[x] !== T.FLOOR) continue;
           if (x === p.x && y === p.y) continue;
           if (dg.monsters?.some(m => monsterOccupiesCell(m, x, y))) continue;
+          if (statueAt(dg, x, y)) continue;
+          if (dg.pentacles?.some(pc => pc.kind === "sanctuary" && pc.x === x && pc.y === y)) continue;
           candidates.push([x, y]);
         }
       }
@@ -2525,6 +2529,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         if (dg.map[y]?.[x] !== T.FLOOR) continue;
         if (x === p.x && y === p.y) continue;
         if (dg.monsters?.some((monster) => monsterOccupiesCell(monster, x, y))) continue;
+        if (statueAt(dg, x, y)) continue;
+        if (dg.pentacles?.some((pc) => pc.kind === "sanctuary" && pc.x === x && pc.y === y)) continue;
         candidates.push([x, y]);
       }
     }

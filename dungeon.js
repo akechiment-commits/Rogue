@@ -3476,6 +3476,11 @@ export function placeWanderingMerchant(dg, depth, randomFn = Math.random) {
         if (dg.springs?.some((spring) => spring.x === x && spring.y === y)) continue;
         if (dg.bigboxes?.some((box) => box.x === x && box.y === y)) continue;
         if (dg.altars?.some((altar) => altar.x === x && altar.y === y)) continue;
+        if (dg.statues?.some((statue) => statue.x === x && statue.y === y)) continue;
+        if (dg.gachaMachines?.some((machine) => machine.x === x && machine.y === y)) continue;
+        if (dg.pentacles?.some((pentacle) => pentacle.x === x && pentacle.y === y)) continue;
+        if (dg.vents?.some((vent) => vent.x === x && vent.y === y)) continue;
+        if (dg.oilyTiles?.some((tile) => tile.x === x && tile.y === y)) continue;
         allCells.push({ x, y });
       }
     }
