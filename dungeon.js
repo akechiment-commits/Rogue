@@ -6,7 +6,7 @@ import {
   ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility, createTrapInstance,
   SPELLBOOKS, MAGIC_MARKER, ARROW_T, STONE_T, MAGIC_STONE_T, makeStone, makeMagicStone, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
   GEM_TYPES, RAW_FOODS, COOKED_FOODS, penInitialCharges, rollGeneratedWandCharges, markItemIdentifiedForDungeon, applyGeneratedRingPlus,
-  maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount, maybeDisguiseAsHitokuibako, uncoverWallEmbeddedItem,
+  maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount, maybeDisguiseAsHitokuibako, shatterGoalBarrier,
 } from './items.js';
 import { scatterFloorGimmicks, makeAltar, makeStatue, placeAltarPriest, ensureAltarPriests } from './fixtures.js';
 import { trapPoolForDungeon, bbPoolForDungeon, lootPoolForDungeon, lootAllowedInDungeon } from "./dungeonContent.js";
@@ -4509,35 +4509,7 @@ export function buildGoalBarrier(dg, goalPos, { avoidPos = null } = {}) {
   return placed;
 }
 
-/** キーアイテム取得時に、残っている結界の壊せる壁を全て崩す。 */
-export function shatterGoalBarrier(stateOrDungeon, messages = null, player = null) {
-  if (!stateOrDungeon) return 0;
-  const currentDg = stateOrDungeon.dungeon || stateOrDungeon;
-  const floors = new Set([currentDg, ...Object.values(stateOrDungeon.floors || {})].filter(Boolean));
-  const pl = player || stateOrDungeon.player || null;
-  let brokenTotal = 0;
-  let brokenCurrent = 0;
-  for (const f of floors) {
-    if (!Array.isArray(f.goalBarrierCells) || f.goalBarrierCells.length === 0) continue;
-    for (const { x, y } of f.goalBarrierCells) {
-      if (f.map?.[y]?.[x] === T.BWALL) {
-        f.map[y][x] = T.FLOOR;
-        brokenTotal++;
-        if (f === currentDg) brokenCurrent++;
-        for (const it of (f.items || [])) {
-          if (it && it.x === x && it.y === y && it.wallEmbedded) {
-            uncoverWallEmbeddedItem(it, f, pl);
-          }
-        }
-      }
-    }
-    f.goalBarrierCells = [];
-  }
-  if (brokenCurrent > 0 && Array.isArray(messages)) {
-    messages.push("キーアイテムの周りの壊せる壁が全て崩れ去った！");
-  }
-  return brokenTotal;
-}
+export { shatterGoalBarrier };
 
 export function prepareLastFloor(dg, dungeonType) {
   const _goalPos = getLastFloorGoalPosition(dg);

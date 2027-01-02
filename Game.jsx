@@ -2391,7 +2391,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         const _goalItem = { ..._gtmpl, id: uid(), x: _goalPos.x, y: _goalPos.y };
         markItemIdentifiedForDungeon(_goalItem, d);
         d.items.push(_goalItem);
-        buildGoalBarrier(d, _goalPos, { avoidPos: d.stairUp });
+        const _hasLiveBoss = (d.monsters || []).some(m => m.isBoss && !m.relicGuardian && (m.hp ?? 0) > 0);
+        if (!d.isBossFloor || _hasLiveBoss) {
+          buildGoalBarrier(d, _goalPos, { avoidPos: d.stairUp });
+        }
       }
     }
     if (!sr.current.allBcKnown) {

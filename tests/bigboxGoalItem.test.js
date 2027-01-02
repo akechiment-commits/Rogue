@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 vi.mock("react", () => ({ useCallback: fn => fn, useEffect: () => {}, useRef: initial => ({ current: initial }) }));
-import { BB_TYPES, clearPitfallBag, setPitfallBag } from "../items.js";
+import { BB_TYPES, clearPitfallBag, setPitfallBag, killMonster } from "../items.js";
 import { GOAL_ITEMS, purgeDuplicateGoalItems, prepareLastFloor, buildGoalBarrier, shatterGoalBarrier, genDungeon } from "../dungeon.js";
 import { applyWandEffect } from "../wands.js";
 import { useItemActions } from "../useItemActions.js";
@@ -340,5 +340,63 @@ it("doSwapItemとGame.jsxの各拾得経路で結界が崩れる（再配置時�
 
   expect(source).toContain("shatterGoalBarrier(sr.current, ml);");
   expect(source).toContain("shatterGoalBarrier(s, ml);");
+  expect(source).toContain("if (!d.isBossFloor || _hasLiveBoss) {");
   expect(source).toContain("buildGoalBarrier(d, _goalPos, { avoidPos: d.stairUp });");
+});
+
+it("フロアボスを倒すと結界の壊せる壁が全て崩れ、雑魚や遺物の番人・復活・複数ボスの1体目では崩れない", () => {
+  const gx = 10, gy = 10;
+  const setup = () => {
+    const dg = makeEmptyDg({ stairUp: { x: 2, y: 2 }, stairDown: { x: gx, y: gy } });
+    prepareLastFloor(dg, "beginner");
+    return dg;
+  };
+
+  // 通常敵を倒しても崩れない
+  const dgNormal = setup();
+  const slime = { id: "s1", name: "スライム", hp: 0, maxHp: 10, exp: 5, x: 5, y: 5, isBoss: false };
+  dgNormal.monsters.push(slime);
+  const mlNormal = [];
+  killMonster(slime, dgNormal, makePlayer(), mlNormal, () => {});
+  expect(dgNormal.goalBarrierCells.length).toBe(24);
+  expect(mlNormal).not.toContain("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+
+  // 遺物の番人を倒しても崩れない
+  const dgGuardian = setup();
+  const guardian = { id: "g1", name: "遺物の番人", hp: 0, maxHp: 100, exp: 100, x: 5, y: 5, isBoss: true, relicGuardian: true };
+  dgGuardian.monsters.push(guardian);
+  const mlGuardian = [];
+  killMonster(guardian, dgGuardian, makePlayer(), mlGuardian, () => {});
+  expect(dgGuardian.goalBarrierCells.length).toBe(24);
+  expect(mlGuardian).not.toContain("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+
+  // 復活の魔方陣で蘇生した場合は崩れない
+  const dgRevive = setup();
+  const revBoss = { id: "rb1", name: "復活ボス", hp: 0, maxHp: 100, exp: 100, x: 5, y: 5, isBoss: true };
+  dgRevive.monsters.push(revBoss);
+  dgRevive.pentacles = [{ x: 5, y: 5, kind: "revival", cursed: false }];
+  const mlRevive = [];
+  killMonster(revBoss, dgRevive, makePlayer(), mlRevive, () => {});
+  expect(revBoss.hp).toBe(100);
+  expect(dgRevive.goalBarrierCells.length).toBe(24);
+  expect(mlRevive).not.toContain("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+
+  // 複数ボスがいる場合は1体目では崩れず、最後の1体を倒した時に崩れる
+  const dgDual = setup();
+  const boss1 = { id: "b1", name: "オメガ", hp: 0, maxHp: 100, exp: 100, x: 5, y: 5, isBoss: true };
+  const boss2 = { id: "b2", name: "神竜", hp: 100, maxHp: 100, exp: 100, x: 6, y: 5, isBoss: true };
+  dgDual.monsters.push(boss1, boss2);
+  const mlDual = [];
+  killMonster(boss1, dgDual, makePlayer(), mlDual, () => {});
+  expect(dgDual.goalBarrierCells.length).toBe(24);
+  expect(mlDual).not.toContain("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+
+  killMonster(boss2, dgDual, makePlayer(), mlDual, () => {});
+  expect(dgDual.goalBarrierCells).toEqual([]);
+  expect(mlDual).toContain("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      expect(dgDual.map[gy + dy][gx + dx]).toBe(T.FLOOR);
+    }
+  }
 });

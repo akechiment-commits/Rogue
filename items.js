@@ -8842,6 +8842,12 @@ function resolveMonsterDefeat(mon, dg, p, ml, luFn, noExp, killerMon, noRevive, 
     if (p) p.flockStalkerKilled = true;
     dg.flockStalkerKilled = true;
   }
+  if (mon.isBoss && !mon.relicGuardian && Array.isArray(dg?.goalBarrierCells) && dg.goalBarrierCells.length > 0) {
+    const hasLiveFloorBoss = (dg.monsters || []).some((other) => other && other !== mon && other.isBoss && !other.relicGuardian && (other.hp ?? 0) > 0);
+    if (!hasLiveFloorBoss) {
+      shatterGoalBarrier(dg, ml, p);
+    }
+  }
   placeMonsterLoot(dg, p, (landingPlayer, lootPlayer) =>
     dropDefeatedMonsterItems(mon, dg, ml, landingPlayer, lootPlayer, _goldPc));
   /* ピュロボロスは撃破方法やnoBone指定に関係なく、群れIDと個体番号を持つ骨を必ず残す。 */
@@ -9910,6 +9916,36 @@ export function uncoverWallEmbeddedItem(item, dg, p = null) {
     maybeDisguiseGeneratedItem(item, dg, p);
   }
   return item;
+}
+
+/** キーアイテム取得時またはフロアのボス撃破時に、残っている結界の壊せる壁を全て崩す。 */
+export function shatterGoalBarrier(stateOrDungeon, messages = null, player = null) {
+  if (!stateOrDungeon) return 0;
+  const currentDg = stateOrDungeon.dungeon || stateOrDungeon;
+  const floors = new Set([currentDg, ...Object.values(stateOrDungeon.floors || {})].filter(Boolean));
+  const pl = player || stateOrDungeon.player || null;
+  let brokenTotal = 0;
+  let brokenCurrent = 0;
+  for (const f of floors) {
+    if (!Array.isArray(f.goalBarrierCells) || f.goalBarrierCells.length === 0) continue;
+    for (const { x, y } of f.goalBarrierCells) {
+      if (f.map?.[y]?.[x] === T.BWALL) {
+        f.map[y][x] = T.FLOOR;
+        brokenTotal++;
+        if (f === currentDg) brokenCurrent++;
+        for (const it of (f.items || [])) {
+          if (it && it.x === x && it.y === y && it.wallEmbedded) {
+            uncoverWallEmbeddedItem(it, f, pl);
+          }
+        }
+      }
+    }
+    f.goalBarrierCells = [];
+  }
+  if (brokenCurrent > 0 && Array.isArray(messages)) {
+    messages.push("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+  }
+  return brokenTotal;
 }
 
 export function identifyHitokuibakoItem(item, beforeName = null) {
