@@ -496,7 +496,7 @@ export const ITEMS = [
   { name:"防具強化の巻物",   type:"scroll", effect:"armor_up",           rarity:"B", weight:2,  sellPrice:800,  desc:"選んだ防具・または＋値のつく指輪の＋値を1上げる。",  tile:18 },
   { name:"雷の巻物",         type:"scroll", effect:"thunder",            rarity:"C", weight:4,  sellPrice:500,  desc:"視界内の敵全てに雷ダメージ(30-40)。\n祝福：フロア全体・ダメージ2倍。\n呪い：自分にも同ダメージ。", tile:18 },
   { name:"回復の巻物",       type:"scroll", effect:"recovery",           rarity:"D", weight:8,  sellPrice:100,  desc:"自分と視界内全員がHP+50回復。祝福：100回復。\n呪い：自分含め視界内全員に50ダメージ。", tile:18 },
-  { name:"道具寄せの巻物",   type:"scroll", effect:"item_gather",        rarity:"C", weight:4,  sellPrice:400,  desc:"フロアのアイテムを自分の周りに引き寄せる。\n呪い：アイテムをフロアにランダム散布。",     tile:18 },
+  { name:"道具寄せの巻物",   type:"scroll", effect:"item_gather",        rarity:"C", weight:4,  sellPrice:400,  desc:"店商品とキーアイテム以外を自分の周りに引き寄せる。\n呪い：アイテムをフロアにランダム散布。",     tile:18 },
   { name:"眠りの巻物",       type:"scroll", effect:"sleep_scroll",       rarity:"C", weight:4,  sellPrice:600,  desc:"視界内の敵を6ターン眠らせる。", tile:18 },
   { name:"混乱の巻物",       type:"scroll", effect:"confusion",           rarity:"C", weight:4,  sellPrice:500,  desc:"視界内の敵を20ターン混乱させる。", tile:18 },
   { name:"炎の巻物",         type:"scroll", effect:"flame",               rarity:"C", weight:4,  sellPrice:550,  desc:"視界内の敵に炎ダメージ(30-40)。油まみれの対象は2倍。\n祝福：フロア全体・ダメージ2倍。\n呪い：自分にも同ダメージ。", tile:18 },
@@ -11363,7 +11363,7 @@ export const SPELLS=[
   {id:"regen_magic",     name:"再生の魔法",       mpCost:12, effect:"regen_magic",                needsDir:false, desc:"30ターン、通常の自然回復に3を上乗せする。Lvごとに持続+5ターン。MP:12"},
   {id:"time_stop_magic", name:"時間停止の魔法",   mpCost:25, effect:"time_stop_magic",            needsDir:false, desc:"世界全体を2回のプレイヤー行動分停止させる。Lvごとに+1行動。MP:25"},
   {id:"earthquake_magic", name:"地震の魔法",       mpCost:18, effect:"earthquake_magic",            needsDir:false, desc:"フロア内の敵全体に地震の魔法ダメージを与える。MP:18"},
-  {id:"item_gather_magic", name:"道具寄せの魔法",     mpCost:12, effect:"item_gather_magic",         needsDir:false, desc:"店の商品以外のフロアのアイテムを自分の周りに引き寄せる。MP:12"},
+  {id:"item_gather_magic", name:"道具寄せの魔法",     mpCost:12, effect:"item_gather_magic",         needsDir:false, desc:"店の商品とキーアイテム以外のフロアのアイテムを自分の周りに引き寄せる。MP:12"},
   {id:"leap_magic",       name:"飛びつきの魔法",   mpCost:10, effect:"leap_magic",                 range:10, needsDir:true, desc:"方向を選び、敵や壁の手前へ瞬間移動する。MP:10"},
   {id:"purify_magic",    name:"浄化の魔法",        mpCost:12, effect:"purify_magic",                needsDir:false, desc:"捕獲・MP回復禁止以外の状態異常とドーピングの副作用を解除する。MP:12"},
   {id:"power_magic",    name:"剛力の魔法",        mpCost:10, effect:"power_magic",                needsDir:false, desc:"50ターン攻撃力が10上がる。Lvごとに持続+5ターン。MP:10"},
@@ -11407,7 +11407,7 @@ export const SPELLBOOKS=[
   {name:"再生の魔法書",     type:"spellbook",spell:"regen_magic",     rarity:"B", weight:2,  sellPrice:4500,  desc:"読むと30ターン、通常の自然回復に3を上乗せする魔法を習得する。Lvごとに持続+5ターン。MP:12",tile:43},
   {name:"時間停止の魔法書", type:"spellbook",spell:"time_stop_magic", rarity:"A", weight:1,  sellPrice:10000, desc:"読むと世界全体を2回のプレイヤー行動分停止させる魔法を習得する。Lvごとに+1行動。MP:25",tile:43},
   {name:"地震の魔法書",     type:"spellbook",spell:"earthquake_magic", rarity:"A", weight:1,  sellPrice:7000,  desc:"読むとフロア内の敵全体に地震の魔法ダメージを与える魔法を習得する。MP:18",tile:43},
-  {name:"道具寄せの魔法書", type:"spellbook",spell:"item_gather_magic", rarity:"B", weight:2,  sellPrice:5000,  desc:"読むと店の商品以外のフロアのアイテムを自分の周りに引き寄せる魔法を習得する。MP:12",tile:43},
+  {name:"道具寄せの魔法書", type:"spellbook",spell:"item_gather_magic", rarity:"B", weight:2,  sellPrice:5000,  desc:"読むと店の商品とキーアイテム以外のフロアのアイテムを自分の周りに引き寄せる魔法を習得する。MP:12",tile:43},
   {name:"飛びつきの魔法書", type:"spellbook",spell:"leap_magic",       rarity:"C", weight:4,  sellPrice:3000,  desc:"読むと方向を選び、敵や壁の手前へ瞬間移動する魔法を習得する。MP:10",tile:43},
   {name:"浄化の魔法書",     type:"spellbook",spell:"purify_magic",     rarity:"B", weight:2,  sellPrice:4500,  desc:"読むと捕獲・MP回復禁止以外の状態異常とドーピングの副作用を解除する魔法を習得する。MP:12",tile:43},
   {name:"剛力の魔法書",     type:"spellbook",spell:"power_magic",     rarity:"B", weight:2,  sellPrice:3500,  desc:"読むと50ターン攻撃力が10上がる魔法を習得する。Lvごとに持続+5ターン。MP:10",tile:43},
@@ -12074,7 +12074,7 @@ export function gatherFloorItems(dungeon, player, items, messages, { scatter = f
     !isFloorOccupancyBlocked(dungeon, x, y, { p: player, ...options }) &&
     !dungeon.dimensionalVaults?.some(vault => vault.x === x && vault.y === y);
   for (const item of items) {
-    if (item.shopPrice || !dungeon.items.includes(item)) continue;
+    if (item.shopPrice || item.type === "goal" || !dungeon.items.includes(item)) continue;
     let spot = scatter ? null : DRO.map(([dx, dy]) => ({ x: player.x + dx, y: player.y + dy }))
       .find(({ x, y }) => freeAt(x, y, { ignore: item, allowPlayer: true }));
     const nearby = !!spot;
@@ -12305,7 +12305,7 @@ export function applySpellEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, lv 
     }
     case "item_gather_magic": {
       if (kind === "self") {
-        const _gatherItems = (dg.items || []).filter((_item) => !_item.shopPrice && _item.type !== "sign");
+        const _gatherItems = (dg.items || []).filter((_item) => !_item.shopPrice && _item.type !== "sign" && _item.type !== "goal");
         if (_gatherItems.length === 0) {
           ml.push("道具寄せの魔法を唱えたが、引き寄せるアイテムがない。");
           break;

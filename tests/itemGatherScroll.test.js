@@ -149,17 +149,19 @@ describe("道具寄せとアイテムモドキ", () => {
   expect(gmSrc).toContain("!i.wallEmbedded &&");
  });
 
- it("祝福の道具寄せでキーアイテムを拾った際も他階層の重複キーアイテムを消去する", () => {
-  const newGoal = { id: "goal-new", name: "深淵の禁書", type: "goal", x: 20, y: 20 };
-  const oldGoal = { id: "goal-old", name: "深淵の禁書", type: "goal", x: 10, y: 10 };
-  const scroll = { ...ITEMS.find(item => item.effect === "item_gather"), id: "scroll", blessed: true };
-  const player = makePlayer({ inventory: [scroll], maxInventory: 5 });
-  const dungeon = makeEmptyDg({ items: [newGoal] });
-  const otherFloor = makeEmptyDg({ items: [oldGoal] });
-  const sr = { current: { player, dungeon, floors: { 49: otherFloor }, ident: new Set() } };
-  useItemActions({ sr, endTurn: vi.fn(), dnameRef: item => item.name, lu: () => {}, setGs: vi.fn(), setMsgs: vi.fn(),
-   setShowInv: vi.fn(), setSelIdx: vi.fn(), setShowDesc: vi.fn() }).doUseItem(0);
-  expect(player.inventory).toContain(newGoal);
-  expect(otherFloor.items).toEqual([]);
+ it.each(["normal", "blessed", "cursed", "magic"])("%s: 道具寄せはキーアイテム(goal)を対象外にする", mode => {
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const goal = { id: "goal-new", name: "深淵の禁書", type: "goal", x: 20, y: 20 };
+  const dungeon = makeEmptyDg({ items: [goal] });
+  let player;
+  if (mode === "magic") {
+   player = makePlayer({ maxInventory: 5 });
+   applySpellEffect("item_gather_magic", "self", null, 0, 0, dungeon, player, [], () => {});
+  } else {
+   player = use(dungeon, { blessed: mode === "blessed", cursed: mode === "cursed" }, { maxInventory: 5 }).player;
+  }
+  expect(player.inventory.some(item => item.type === "goal")).toBe(false);
+  expect(dungeon.items).toEqual([goal]);
+  expect(goal).toMatchObject({ x: 20, y: 20 });
  });
 });

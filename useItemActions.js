@@ -1901,7 +1901,7 @@ export function useItemActions({
           }
         }
       } else if (it.effect === "item_gather") {
-        const _toG = dg.items.filter((gi) => !gi.shopPrice && gi.type !== "sign");
+        const _toG = dg.items.filter((gi) => !gi.shopPrice && gi.type !== "sign" && gi.type !== "goal");
         const _cnt = _toG.length;
         if (_cnt === 0) {
           ml.push("引き寄せるアイテムがなかった。");
@@ -1922,10 +1922,6 @@ export function useItemActions({
               uncoverWallEmbeddedItem(gi, dg, p);
               trackItem(gi);
               p.inventory.push(gi);
-              if (gi.type === "goal") {
-                purgeFlockBosses(sr.current);
-                purgeDuplicateGoalItems(sr.current, gi);
-              }
               _picked++;
             } else _overflow.push(gi);
           }
