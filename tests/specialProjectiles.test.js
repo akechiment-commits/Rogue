@@ -7,6 +7,7 @@ import {
   shootArrow,
   advanceSpecialProjectiles,
   calcProjectileDmg,
+  launchMonsterHomingProjectile,
 } from "../items.js";
 import "../monsters.js";
 import "../wands.js";
@@ -437,5 +438,60 @@ describe("特殊飛び道具", () => {
     expect(target.hp).toBeLessThan(80);
     expect(dg.specialProjectiles).toHaveLength(0);
     vi.restoreAllMocks();
+  });
+
+  it.each([
+    { label: "南東", px: 16, py: 14, expectedOrigin: { x: 11, y: 11 } },
+    { label: "東", px: 16, py: 10, expectedOrigin: { x: 11, y: 10 } },
+    { label: "南", px: 10, py: 16, expectedOrigin: { x: 10, y: 11 } },
+    { label: "北西", px: 5, py: 5, expectedOrigin: { x: 10, y: 10 } },
+  ])("クラーケンバイオ（2×2）が$labelのプレイヤーへ竜巻を放っても発射直後に自爆しない", ({ px, py, expectedOrigin }) => {
+    const dg = makeDungeon();
+    const kraken = { id: "kraken-bio", name: "クラーケンバイオ", baseKind: "boss_krakenbio", x: 10, y: 10, bodySize: 2, hp: 1800, maxHp: 1800, atk: 110, def: 28 };
+    dg.monsters.push(kraken);
+    const p = { ...makePlayer([]), x: px, y: py };
+    const ml = [];
+
+    expect(launchMonsterHomingProjectile(kraken, dg, p, ml, { name: "竜巻" })).toBe(true);
+    expect(dg.specialProjectiles[0]).toMatchObject({ name: "竜巻", x: expectedOrigin.x, y: expectedOrigin.y, hasMoved: false });
+
+    advanceSpecialProjectiles(dg, p, ml, () => {});
+    expect(kraken.hp).toBe(1800);
+    expect(dg.specialProjectiles).toHaveLength(1);
+    const sp = dg.specialProjectiles[0];
+    expect(sp.hasMoved).toBe(true);
+    const inBody = sp.x >= kraken.x && sp.x <= kraken.x + 1 && sp.y >= kraken.y && sp.y <= kraken.y + 1;
+    expect(inBody).toBe(false);
+  });
+
+  it("クラーケンバイオが移動と同じターンに竜巻を放ってもスナップショット残像で自爆しない", () => {
+    const dg = makeDungeon();
+    const kraken = { id: "kraken-bio", name: "クラーケンバイオ", baseKind: "boss_krakenbio", x: 11, y: 10, bodySize: 2, hp: 1800, maxHp: 1800, atk: 110, def: 28 };
+    dg.monsters.push(kraken);
+    const p = { ...makePlayer([]), x: 16, y: 11 };
+    const ml = [];
+    const monsterSnapshots = new Map([["kraken-bio", { x: 10, y: 10 }]]);
+
+    expect(launchMonsterHomingProjectile(kraken, dg, p, ml, { name: "竜巻" })).toBe(true);
+    advanceSpecialProjectiles(dg, p, ml, () => {}, monsterSnapshots);
+    expect(kraken.hp).toBe(1800);
+    expect(dg.specialProjectiles).toHaveLength(1);
+  });
+
+  it("発射済み（hasMoved: true）の竜巻は誘導すればクラーケンバイオにも命中する", () => {
+    const dg = makeDungeon();
+    const kraken = { id: "kraken-bio", name: "クラーケンバイオ", baseKind: "boss_krakenbio", x: 10, y: 10, bodySize: 2, hp: 1800, maxHp: 1800, atk: 110, def: 28 };
+    dg.monsters.push(kraken);
+    const p = { ...makePlayer([]), x: 10, y: 10 };
+    const ml = [];
+    dg.specialProjectiles = [{
+      id: "torn-1", kind: "homing", owner: "monster", name: "竜巻",
+      sourceId: "kraken-bio", sourceName: "クラーケンバイオ",
+      atk: 110, x: 12, y: 10, dx: -1, dy: 0, turnsLeft: 10, hasMoved: true,
+    }];
+
+    advanceSpecialProjectiles(dg, p, ml, () => {});
+    expect(kraken.hp).toBeLessThan(1800);
+    expect(dg.specialProjectiles).toHaveLength(0);
   });
 });

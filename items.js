@@ -5124,10 +5124,21 @@ export function makeHomingShot(c = 1) {
 export function launchMonsterHomingProjectile(monster, dg, player, ml, options = {}) {
   if (!monster || !dg || !player) return false;
   const projectileName = options.name || "誘導弾";
-  const dx = Math.sign(player.x - monster.x);
-  const dy = Math.sign(player.y - monster.y);
+  const bodyCells = monsterBodyCells(monster);
+  const originCell = bodyCells.length > 0
+    ? bodyCells.reduce((best, cell) => {
+      const cCheb = Math.max(Math.abs(player.x - cell.x), Math.abs(player.y - cell.y));
+      const bCheb = Math.max(Math.abs(player.x - best.x), Math.abs(player.y - best.y));
+      if (cCheb !== bCheb) return cCheb < bCheb ? cell : best;
+      const cMan = Math.abs(player.x - cell.x) + Math.abs(player.y - cell.y);
+      const bMan = Math.abs(player.x - best.x) + Math.abs(player.y - best.y);
+      return cMan < bMan ? cell : best;
+    })
+    : { x: monster.x, y: monster.y };
+  const dx = Math.sign(player.x - originCell.x);
+  const dy = Math.sign(player.y - originCell.y);
   dg.specialProjectiles ||= [];
-  if (dg.specialProjectiles.some((sp) => sp?.kind === "homing" && sp.x === monster.x && sp.y === monster.y)) {
+  if (dg.specialProjectiles.some((sp) => sp?.kind === "homing" && sp.x === originCell.x && sp.y === originCell.y)) {
     return false;
   }
   dg.specialProjectiles.push({
@@ -5138,8 +5149,8 @@ export function launchMonsterHomingProjectile(monster, dg, player, ml, options =
     sourceId: monster.id ?? null,
     sourceName: monster.name || "敵",
     atk: Math.max(1, monster.atk || 1),
-    x: monster.x,
-    y: monster.y,
+    x: originCell.x,
+    y: originCell.y,
     dx: dx || 1,
     dy,
     turnsLeft: 20,
@@ -10225,8 +10236,11 @@ function specialProjectileColor(kind, owner = null) {
   return SPECIAL_PROJECTILE_COLORS[kind] || "#d0a050";
 }
 
-function specialProjectileMonsterAt(dg, x, y) {
-  return (dg.monsters || []).find(m => monsterOccupiesCell(m, x, y) && (m.hp ?? 1) > 0) || null;
+function specialProjectileMonsterAt(dg, x, y, { ignoreMonsterId = null } = {}) {
+  return (dg.monsters || []).find(m =>
+    (ignoreMonsterId == null || m.id !== ignoreMonsterId) &&
+    monsterOccupiesCell(m, x, y) && (m.hp ?? 1) > 0,
+  ) || null;
 }
 
 function isEnemyHomingProjectile(sp) {
@@ -10284,11 +10298,12 @@ function specialProjectileGridPath(fromX, fromY, toX, toY) {
 }
 
 /* 特殊弾と敵が同じターンに移動しても、経路が交差した時点で命中させる。 */
-function specialProjectilePathHitMonster(sp, next, dg, monsterSnapshots = null, { skipStart = false } = {}) {
+function specialProjectilePathHitMonster(sp, next, dg, monsterSnapshots = null, { skipStart = false, ignoreMonsterId = null } = {}) {
   const _projectilePath = specialProjectileGridPath(sp.x, sp.y, next.x, next.y);
   const _projectileCells = new Set(_projectilePath.map(({ x, y }) => `${x},${y}`));
   for (const monster of dg.monsters || []) {
     if ((monster.hp ?? 1) <= 0 || monster.disguisedAsItem) continue;
+    if (ignoreMonsterId != null && monster.id === ignoreMonsterId) continue;
     const _before = monsterSnapshots?.get(monster.id);
     const _monsterPath = _before
       ? specialProjectileGridPath(_before.x, _before.y, monster.x, monster.y)
@@ -10732,8 +10747,19 @@ export function advanceSpecialProjectiles(dg, p, ml, luFn, monsterSnapshots = nu
         .filter(([, occupants]) => occupants.some((candidate) => homingProjectileSide(candidate) === _homingSide))
         .map(([key]) => key),
     ) : null;
+    const _ignoreSourceId = (_isEnemyHoming && !sp.hasMoved && sp.sourceId != null) ? sp.sourceId : null;
+    let _launchBlocked = _blockedHoming;
+    if (_ignoreSourceId != null) {
+      const _shooter = (dg.monsters || []).find(m => m.id === _ignoreSourceId && (m.hp ?? 1) > 0);
+      if (_shooter && monsterBodySize(_shooter) > 1) {
+        _launchBlocked = new Set(_blockedHoming || []);
+        for (const cell of monsterBodyCells(_shooter)) {
+          _launchBlocked.add(homingProjectileCellKey(cell.x, cell.y));
+        }
+      }
+    }
     const _next = _isHoming
-      ? chooseHomingStep(sp, _target, dg, _blockedHoming)
+      ? (chooseHomingStep(sp, _target, dg, _launchBlocked) || chooseHomingStep(sp, _target, dg, _blockedHoming))
       : stepProjectile(dg, sp.x, sp.y, sp.dx, sp.dy);
     if (!_next || !specialProjectileCellOpen(dg, _next.x, _next.y)) {
       if (_isHomingProjectile) {
@@ -10771,10 +10797,10 @@ export function advanceSpecialProjectiles(dg, p, ml, luFn, monsterSnapshots = nu
     }
     sp.dx = _next.dx ?? sp.dx;
     sp.dy = _next.dy ?? sp.dy;
-    const _pathHit = specialProjectilePathHitMonster(sp, _next, dg, monsterSnapshots, { skipStart: _isEnemyHoming });
+    const _pathHit = specialProjectilePathHitMonster(sp, _next, dg, monsterSnapshots, { skipStart: _isEnemyHoming, ignoreMonsterId: _ignoreSourceId });
     const _impactX = _pathHit?.x ?? _next.x;
     const _impactY = _pathHit?.y ?? _next.y;
-    const _monster = _pathHit?.monster || specialProjectileMonsterAt(dg, _impactX, _impactY);
+    const _monster = _pathHit?.monster || specialProjectileMonsterAt(dg, _impactX, _impactY, { ignoreMonsterId: _ignoreSourceId });
     const _bigbox = dg.bigboxes?.some(b => b.x === _impactX && b.y === _impactY);
     const _statue = statueAt(dg, _impactX, _impactY);
     const _player = p && p.x === _impactX && p.y === _impactY;
