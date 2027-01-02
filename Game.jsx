@@ -2,7 +2,7 @@ import { isStatusImmune, statusResultMessage } from "./statusDuration.js";
 import { cycleFaceAdjacentSomething, listAdjacentSomethingDirs } from "./faceAdjacent.js";
 /* Static tile assets live under the deployment base: import.meta.env.BASE_URL is "/" normally and "/Rogue/" for the GitHub Pages build. Hardcoding "/tiles/..." breaks every image when the site is served from a subpath. */
 const TILES_URL = `${import.meta.env.BASE_URL}tiles/`;
-import { monHasFlameMantle, monHasElementWeakness } from "./monTraits.js";
+import { monHasFlameMantle, monHasElementWeakness, monEffectiveWallWalker, monEffectiveWaterWalker, monEffectiveFloat } from "./monTraits.js";
 import { monsterOccupiesCell, monsterBodyCells, canPlaceMonsterBody } from "./monsterGeometry.js";
 import { releaseInvalidCapture } from "./captureRules.js";
 import { adjustPlayerBaseMaxHp, setPlayerItemProperties, unequipPlayerItem } from "./equipmentEffects.js";
@@ -3019,7 +3019,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const ml = installPlayerHpMessageHook([], p);
       const _forcedTurn = advanceForcedTurn(p, ml);
       endTurn(st, p, ml, { idleBeat: true });
-      if (_forcedTurn.exitPotAfterTurn) {
+      if (_forcedTurn.exitPotAfterTurn && p.hp > 0) {
         p.potConfinedTurns = 0;
         ml.push("壺から出た！動けるようになった。");
         resolveImprisonPotExit(p, dg, ml, lu);
@@ -3421,15 +3421,26 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               if (!dg.monsters.includes(attackMon) || !monsterOccupiesCell(attackMon, _hitX, _hitY) ||
                   !_inMeleeRange(attackMon)) continue;
               let _meleePerformed = false;
+            const _canSwapEntityTo = (entity, tx, ty) => {
+              const _tile = dg.map?.[ty]?.[tx];
+              if (!_tile) return false;
+              if (_tile === T.WALL || _tile === T.BWALL) return monEffectiveWallWalker(entity);
+              if (_tile === T.WATER) return !!(entity.waterOnly || monEffectiveWaterWalker(entity) || monEffectiveFloat(entity));
+              return true;
+            };
             if (attackMon.isPlayerClone) {
               /* 分身へ歩き込むと、行商人と同じく互いの位置を入れ替える。 */
               if (mon === attackMon && Math.max(Math.abs(attackMon.x - p.x), Math.abs(attackMon.y - p.y)) === 1) {
-                attackMon.x = _oldPx;
-                attackMon.y = _oldPy;
-                p.x = nx;
-                p.y = ny;
-                _ad.playerMove = { fromX: _oldPx, fromY: _oldPy, toX: nx, toY: ny };
-                ml.push("分身と場所を入れ替えた。");
+                if (!_canSwapEntityTo(attackMon, _oldPx, _oldPy)) {
+                  ml.push("その地形では分身と場所を入れ替えられない。");
+                } else {
+                  attackMon.x = _oldPx;
+                  attackMon.y = _oldPy;
+                  p.x = nx;
+                  p.y = ny;
+                  _ad.playerMove = { fromX: _oldPx, fromY: _oldPy, toX: nx, toY: ny };
+                  ml.push("分身と場所を入れ替えた。");
+                }
               } else {
                 ml.push("分身には攻撃できない。");
               }
@@ -3441,12 +3452,16 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               if (isWanderingNpc(attackMon)) {
                 /* 敵を追っている間もプレイヤーに敵対していなければ、体当たりで場所を入れ替える。 */
                 if (_hitX === nx && _hitY === ny && Math.max(Math.abs(attackMon.x - p.x), Math.abs(attackMon.y - p.y)) === 1) {
-                  attackMon.x = p.x;
-                  attackMon.y = p.y;
-                  p.x = nx;
-                  p.y = ny;
-                  _ad.playerMove = { fromX: _oldPx, fromY: _oldPy, toX: nx, toY: ny };
-                  ml.push(`${attackMon.name}と場所を入れ替えた。`);
+                  if (!_canSwapEntityTo(attackMon, _oldPx, _oldPy)) {
+                    ml.push(`その地形では${attackMon.name}と場所を入れ替えられない。`);
+                  } else {
+                    attackMon.x = p.x;
+                    attackMon.y = p.y;
+                    p.x = nx;
+                    p.y = ny;
+                    _ad.playerMove = { fromX: _oldPx, fromY: _oldPy, toX: nx, toY: ny };
+                    ml.push(`${attackMon.name}と場所を入れ替えた。`);
+                  }
                 } else {
                   ml.push(`${attackMon.name}には体当たりできない。前を調べて話しかけよう。`);
                 }
@@ -3457,6 +3472,9 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                   : getShops(dg).find((shop) => shop.shopkeeperId === attackMon.id);
                 if (_bumpShop && _bumpShop.unpaidTotal > 0) {
                   openShopTrade(_bumpShop, p, dg);
+                } else if (!_canSwapEntityTo(attackMon, _oldPx, _oldPy)) {
+                  ml.push(`その地形では${attackMon.name || (attackMon.isAltarPriest ? "司祭" : "店主")}と場所を入れ替えられない。`);
+                  if (_bumpShop) openShopTrade(_bumpShop, p, dg);
                 } else {
                   attackMon.x = _oldPx;
                   attackMon.y = _oldPy;
@@ -3748,34 +3766,36 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             }
             }
             /* ポータルの魔方陣：移動でその上に乗ると即発動 */
-            if (!(dg.timeStopTurns > 0) && playerPortalWarp(p, st, ml)) st._portalWarpedThisTurn = true;
-            applySoakedFromWaterWalk(p, dg, ml);
-            autoPickup(p, st.dungeon, ml);
+            if (!(st.dungeon.timeStopTurns > 0) && playerPortalWarp(p, st, ml)) st._portalWarpedThisTurn = true;
+            const _curDg = st.dungeon;
+            const _floorChangedMove = _curDg !== dg;
+            applySoakedFromWaterWalk(p, _curDg, ml);
+            autoPickup(p, _curDg, ml);
             /* 看板：踏んだらポップアップ表示（ダッシュ中断・メッセージログには出さない） */
-            const _signStep = st.dungeon.items.find(it => it.type === "sign" && it.x === p.x && it.y === p.y);
+            const _signStep = _curDg.items.find(it => it.type === "sign" && it.x === p.x && it.y === p.y);
             if (_signStep) { setShowSign(_signStep); }
-            if (dg.map[p.y][p.x] === T.SD) ml.push("下り階段がある。");
-            if (dg.map[p.y][p.x] === T.SU) ml.push("上り階段がある。");
+            if (_curDg.map[p.y][p.x] === T.SD) ml.push("下り階段がある。");
+            if (_curDg.map[p.y][p.x] === T.SU) ml.push("上り階段がある。");
             {
-              const _fsStep = st.dungeon.traps?.find(t => t.x === p.x && t.y === p.y && t.disguise && !t.revealed);
+              const _fsStep = _curDg.traps?.find(t => t.x === p.x && t.y === p.y && t.disguise && !t.revealed);
               if (_fsStep) ml.push(_fsStep.disguise === "stair_up" ? "上り階段がある。" : "下り階段がある。");
             }
-            const _ventStep = st.dungeon.vents?.find(v => v.x === p.x && v.y === p.y);
+            const _ventStep = _curDg.vents?.find(v => v.x === p.x && v.y === p.y);
             if (_ventStep) ml.push("風穴がある。風が流れている…");
-            const _statueStep = st.dungeon.statues?.find(s => s.x === p.x && s.y === p.y);
+            const _statueStep = _curDg.statues?.find(s => s.x === p.x && s.y === p.y);
             if (_statueStep) ml.push("石像がある。");
-            const _bbStep = st.dungeon.bigboxes?.find(b => b.x === p.x && b.y === p.y);
+            const _bbStep = _curDg.bigboxes?.find(b => b.x === p.x && b.y === p.y);
             if (_bbStep) { trackBigbox(_bbStep); showFirstEncounterTip("bigbox"); ml.push(`${bbDisplayName(_bbStep, sr.current, isBigboxKindIdentified(_bbStep, sr.current))}がある。`); }
-            const _gachaStep = st.dungeon.gachaMachines?.find(g => g.x === p.x && g.y === p.y);
+            const _gachaStep = _curDg.gachaMachines?.find(g => g.x === p.x && g.y === p.y);
             if (_gachaStep) ml.push("ガチャマシーンがある。");
-            const _sprStep = st.dungeon.springs?.find((s) => s.x === p.x && s.y === p.y);
+            const _sprStep = _curDg.springs?.find((s) => s.x === p.x && s.y === p.y);
             if (_sprStep) { showFirstEncounterTip("spring"); ml.push("泉がある。"); }
-            const _pentStep = st.dungeon.pentacles?.find((pc) => pc.x === p.x && pc.y === p.y);
+            const _pentStep = _curDg.pentacles?.find((pc) => pc.x === p.x && pc.y === p.y);
             if (_pentStep) ml.push(`${_pentStep.name}の上にいる。`);
-            const _altarStep = st.dungeon.altars?.find((a) => a.x === p.x && a.y === p.y);
+            const _altarStep = _curDg.altars?.find((a) => a.x === p.x && a.y === p.y);
             if (_altarStep) ml.push("祭壇がある。");
             /* 隠し部屋／宝物庫の発見メッセージ */
-            const _hrFound = st.dungeon.hiddenRooms?.find(hr =>
+            const _hrFound = _curDg.hiddenRooms?.find(hr =>
               !hr.discovered &&
               p.x >= hr.x && p.x < hr.x + hr.w &&
               p.y >= hr.y && p.y < hr.y + hr.h
@@ -3786,12 +3806,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             }
             /* 騒音防具：新しい部屋に入った時、同部屋の敵が全員目を覚ます */
             if (hasAbility(p.armor, "noisy")) {
-              const _noisyOldRoom = findRoom(dg.rooms, _oldPx, _oldPy);
-              const _noisyNewRoom = findRoom(dg.rooms, p.x, p.y);
+              const _noisyOldRoom = _floorChangedMove ? null : findRoom(_curDg.rooms, _oldPx, _oldPy);
+              const _noisyNewRoom = findRoom(_curDg.rooms, p.x, p.y);
               if (_noisyNewRoom && _noisyNewRoom !== _noisyOldRoom) {
                 let _noisyWoke = 0;
-                for (const _nm of dg.monsters) {
-                  const _nmRoom = findRoom(dg.rooms, _nm.x, _nm.y);
+                for (const _nm of _curDg.monsters) {
+                  const _nmRoom = findRoom(_curDg.rooms, _nm.x, _nm.y);
                   if (_nmRoom === _noisyNewRoom && !_nm.aware) {
                     _nm.aware = true;
                     _noisyWoke++;
@@ -3801,12 +3821,12 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               }
             }
             /* 足音の指輪：移動するたび、同部屋 or チェビシェフ距離4以内の敵を起こす */
-            if (hasRingEffect(p, "footstep_ring") && (p.x !== _oldPx || p.y !== _oldPy)) {
-              const _fsRoom = findRoom(dg.rooms, p.x, p.y);
+            if (hasRingEffect(p, "footstep_ring") && (_floorChangedMove || p.x !== _oldPx || p.y !== _oldPy)) {
+              const _fsRoom = findRoom(_curDg.rooms, p.x, p.y);
               let _fsWoke = 0;
-              for (const _fm of dg.monsters) {
+              for (const _fm of _curDg.monsters) {
                 if (_fm.aware && !_fm.dormant && !_fm.dormantHouse) continue;
-                const _fmRoom = findRoom(dg.rooms, _fm.x, _fm.y);
+                const _fmRoom = findRoom(_curDg.rooms, _fm.x, _fm.y);
                 const _near = Math.max(Math.abs(_fm.x - p.x), Math.abs(_fm.y - p.y)) <= 4;
                 if ((_fsRoom && _fmRoom === _fsRoom) || _near) {
                   wakeIfDormant(_fm, ml);
@@ -3818,7 +3838,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             }
             /* ニーベルングの指輪：フロア中の全モンスターが目覚め、常にプレイヤーを発見状態になる */
             if (hasRingEffect(p, "niebelung_ring")) {
-              for (const _nm of dg.monsters) {
+              for (const _nm of _curDg.monsters) {
                 if (_nm.dormant || _nm.dormantHouse) wakeIfDormant(_nm, ml);
                 _nm.aware = true;
                 _nm.lastPx = p.x;

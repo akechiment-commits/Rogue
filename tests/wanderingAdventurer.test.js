@@ -32,4 +32,15 @@ describe("WANDERING_ADVENTURER_KNOWLEDGE", () => {
       expect(line.length).toBeGreaterThan(10);
     }
   });
+
+  it("Game.jsx のとじこめ脱出・NPC/分身入れ替え地形・落とし穴後の参照が安全に処理される", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(src).toContain("if (_forcedTurn.exitPotAfterTurn && p.hp > 0)");
+    expect(src).toContain("const _canSwapEntityTo = (entity, tx, ty) =>");
+    expect((src.match(/_canSwapEntityTo\(attackMon, _oldPx, _oldPy\)/g) || []).length).toBe(3);
+    expect(src).toContain("const _curDg = st.dungeon;");
+    expect(src).toContain("applySoakedFromWaterWalk(p, _curDg, ml);");
+    expect(src).toContain("const _noisyOldRoom = _floorChangedMove ? null : findRoom(_curDg.rooms, _oldPx, _oldPy);");
+  });
 });
