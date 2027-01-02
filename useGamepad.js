@@ -1030,7 +1030,7 @@ export function useGamepad({
     sr,
   ]);
 
-  return { quickOpen, quickSel, setQuickOpen, runQuickAction, quickItems: QUICK_MENU_ITEMS, ltHeld, rbHeld, controllerGuideOpen, setControllerGuideOpen };
+  return { quickOpen, quickSel, setQuickOpen, setQuickSel, runQuickAction, quickItems: QUICK_MENU_ITEMS, ltHeld, rbHeld, controllerGuideOpen, setControllerGuideOpen };
 }
 
 export { dirToArrow, modalDirToArrow, getGamepadArrow };

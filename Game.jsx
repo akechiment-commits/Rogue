@@ -6445,34 +6445,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     showInv, selIdx, invPage, invMenuSel, showDesc, throwMode, dropMode, registerMode,
     setShowInv, setSelIdx, setInvPage, setInvMenuSel, setShowDesc, setThrowMode, setDropMode, setRegisterMode,
   };
-  useKeyHandler({
-    // refs
-    sr, shiftRef, aRef, keyboardShiftRef, keyboardDashRef, arrowHeldRef, execRef, invActRef, doMarkerWriteRef, bigboxRef, gachaRef, gachaDrawRef, altarRef, priestActionsRef, merchantRef, dropModeRef, revealModeRef, shopModeRef, shopActionsRef, identifyConfirmRef, identifyCancelRef, gameOverInventoryRef,
-    // state values
-    gs, dead, showEnding, showScores, showSound, gameOverSel, gameOverView, endingSel, endingView,
-    facingMode,
-    modalState,
-    invState,
-    msgLogMode, msgLogScrollTop, msgsRef,
-    showSign, miniTip,
-    exitHubConfirm, exitHubSel,
-    gameOverCanReturn: !!(onReturnToHub && gameOverResult),
-    performGameOverReturnToHub,
-    onDismissEnding: performEndingDismiss,
-    // state setters
-    setGs, setMsgs, setGameOverSel, setGameOverView, setEndingSel, setEndingView, setShowScores, setShowSound,
-    setFacingMode,
-    setMsgLogMode, setMsgLogScrollTop,
-    setShowSign, closeMiniTip,
-    setExitHubConfirm, setExitHubSel, performExitToHub,
-    // callbacks
-    init, act, doDash, doExamineFront, endTurn, springDrink, springDoSoak,
-    bigboxPutItem, sortInventory, getLookDesc, lu,
-    doOfferFood: doOfferFoodProxy, doMerchantBuy: doMerchantBuyProxy, doMerchantSell: doMerchantSellProxy,
-    pastIdent, discoveredItems,
-  });
   const { quickOpen: gamepadQuickOpen, quickSel: gamepadQuickSel, setQuickOpen: setGamepadQuickOpen,
-    runQuickAction, ltHeld: gamepadLtHeld, controllerGuideOpen: gamepadControlsOpen,
+    setQuickSel: setGamepadQuickSel, runQuickAction, ltHeld: gamepadLtHeld, controllerGuideOpen: gamepadControlsOpen,
     setControllerGuideOpen: setGamepadControlsOpen } = useGamepad({
     enabled: true,
     aRef,
@@ -6535,6 +6509,35 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     setMsgs,
     onOpenRegisterMode: openRegisterMode,
     registerModeRef,
+  });
+  useKeyHandler({
+    // refs
+    sr, shiftRef, aRef, keyboardShiftRef, keyboardDashRef, arrowHeldRef, execRef, invActRef, doMarkerWriteRef, bigboxRef, gachaRef, gachaDrawRef, altarRef, priestActionsRef, merchantRef, dropModeRef, revealModeRef, shopModeRef, shopActionsRef, identifyConfirmRef, identifyCancelRef, gameOverInventoryRef,
+    // state values
+    gs, dead, showEnding, showScores, showSound, showSettings, showTileEditor,
+    gamepadQuickOpen, gamepadQuickSel, gamepadControlsOpen,
+    gameOverSel, gameOverView, endingSel, endingView,
+    facingMode,
+    modalState,
+    invState,
+    msgLogMode, msgLogScrollTop, msgsRef,
+    showSign, miniTip,
+    exitHubConfirm, exitHubSel,
+    gameOverCanReturn: !!(onReturnToHub && gameOverResult),
+    performGameOverReturnToHub,
+    onDismissEnding: performEndingDismiss,
+    // state setters
+    setGs, setMsgs, setGameOverSel, setGameOverView, setEndingSel, setEndingView, setShowScores, setShowSound,
+    setShowSettings, setGamepadQuickOpen, setGamepadQuickSel, runQuickAction, setGamepadControlsOpen,
+    setFacingMode,
+    setMsgLogMode, setMsgLogScrollTop,
+    setShowSign, closeMiniTip,
+    setExitHubConfirm, setExitHubSel, performExitToHub,
+    // callbacks
+    init, act, doDash, doExamineFront, endTurn, springDrink, springDoSoak,
+    bigboxPutItem, sortInventory, getLookDesc, lu,
+    doOfferFood: doOfferFoodProxy, doMerchantBuy: doMerchantBuyProxy, doMerchantSell: doMerchantSellProxy,
+    pastIdent, discoveredItems,
   });
   const useLabel = (item) => getInventoryUseLabel(item, gs?.player);
   const canUse = canUseInventoryItem;

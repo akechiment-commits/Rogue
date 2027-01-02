@@ -109,7 +109,7 @@ export function GamepadQuickMenu({ open, sel = 0, items = QUICK_MENU_ITEMS, onSe
             <div style={{ height: "100%", width: `${expPct}%`, background: "#4fa8ff" }} />
           </div>
         </div>
-        <div style={{ color: "#777", fontSize: 11, textAlign: "right" }}>十字 / 左スティック:選択　B:決定　A/Y:閉じる</div>
+        <div style={{ color: "#777", fontSize: 11, textAlign: "right" }}>方向キー:選択　Z/Enter/B:決定　X/V/Esc/A/Y:閉じる</div>
         <div
           style={{
             display: "grid",

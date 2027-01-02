@@ -27,7 +27,7 @@ import { isBigboxKindIdentified, markBigboxKindIdentified, clearBigboxKindIdenti
 import { isDebugItemGetEffect } from "./debugSpellRules.js";
 import { cycleFaceAdjacentEnemy } from "./faceAdjacent.js";
 import { unlockAudio, triggerSE } from "./soundEvents.js";
-import { hasNearbyMonster, createWaitHoldState, stepContinuousWaitHold } from "./gamepadInput.js";
+import { QUICK_MENU_ITEMS, hasNearbyMonster, createWaitHoldState, stepContinuousWaitHold } from "./gamepadInput.js";
 import { getPotItemActions } from "./potActionRules.js";
 /** KeyboardEvent.DOM_KEY_LOCATION_NUMPAD */
 const LOC_NUMPAD = 3;
@@ -103,6 +103,8 @@ function isDuplicateDirectionEvent(e) {
  * - c: 魔法一覧トグル開閉
  * - i: インベントリ開閉
  * - m: メッセージログ画面開閉
+ * - v: クイックメニュー開閉
+ * - 0 / Numpad0: 設定画面開閉
  * - escape: キャンセル・閉じる
  *
  * ※ s（足踏み・罠探索）や z（攻撃・調べる）、移動キー（Arrow / Numpad）は
@@ -115,7 +117,7 @@ function isRepeatBlockedKey(e) {
     return false;
   }
   const k = (e.key || "").toLowerCase();
-  return k === "x" || k === "c" || k === "i" || k === "m" || k === "escape";
+  return k === "x" || k === "c" || k === "i" || k === "m" || k === "v" || k === "0" || e.code === "Numpad0" || k === "escape";
 }
 
 /* テスト用に export */
@@ -125,7 +127,9 @@ export function useKeyHandler({
   // refs
   sr, shiftRef, aRef, keyboardShiftRef = null, keyboardDashRef = null, arrowHeldRef, execRef, invActRef, doMarkerWriteRef, bigboxRef, gachaRef, gachaDrawRef, altarRef, priestActionsRef, merchantRef, dropModeRef, revealModeRef, shopModeRef, shopActionsRef, identifyConfirmRef, identifyCancelRef, gameOverInventoryRef,
   // state values
-  gs, dead, showEnding, showScores, showSound = false, gameOverSel, gameOverView, endingSel = 0, endingView,
+  gs, dead, showEnding, showScores, showSound = false, showSettings = false, showTileEditor = false,
+  gamepadQuickOpen = false, gamepadQuickSel = 0, gamepadControlsOpen = false,
+  gameOverSel, gameOverView, endingSel = 0, endingView,
   facingMode,
   modalState = {},
   invState = {},
@@ -135,6 +139,7 @@ export function useKeyHandler({
   gameOverCanReturn, performGameOverReturnToHub, onDismissEnding,
   // state setters
   setGs, setMsgs, setGameOverSel, setGameOverView, setEndingSel, setEndingView, setShowScores, setShowSound,
+  setShowSettings, setGamepadQuickOpen, setGamepadQuickSel, runQuickAction, setGamepadControlsOpen,
   setFacingMode,
   setMsgLogMode, setMsgLogScrollTop,
   setShowSign, closeMiniTip,
@@ -1318,6 +1323,7 @@ export function useKeyHandler({
         if (!e.repeat && (k === "escape" || k === "x")) setShowSound?.(false);
         return;
       }
+      if (showSettings || showTileEditor) return;
       if (k === "shift") {
         if (keyboardShiftRef) keyboardShiftRef.current = true;
         shiftRef.current = true;
@@ -1336,6 +1342,50 @@ export function useKeyHandler({
          ※ s（足踏み・罠探索）や z（攻撃・調べる）、移動キーなどの長押し連続実行は維持する。 */
       if (isRepeatBlockedKey(e)) {
         e.preventDefault();
+        return;
+      }
+      if (gamepadControlsOpen) {
+        e.preventDefault();
+        if (k === "escape" || k === "x") {
+          setGamepadControlsOpen?.(false);
+          return;
+        }
+        if (isKeyUp(e) || isKeyDown(e) || isKeyLeft(e) || isKeyRight(e)) {
+          const guide = typeof document !== "undefined" ? document.querySelector("[data-gamepad-controls-guide]") : null;
+          guide?.scrollBy({
+            top: isKeyDown(e) ? 120 : isKeyUp(e) ? -120 : 0,
+            left: isKeyRight(e) ? 120 : isKeyLeft(e) ? -120 : 0,
+          });
+        }
+        return;
+      }
+      if (gamepadQuickOpen) {
+        e.preventDefault();
+        if (!e.repeat && (k === "escape" || k === "x" || k === "v")) {
+          setGamepadQuickOpen?.(false);
+          return;
+        }
+        if (!e.repeat && (k === "enter" || k === "z" || k === " ")) {
+          const item = QUICK_MENU_ITEMS[gamepadQuickSel];
+          if (item) runQuickAction?.(item.id);
+          return;
+        }
+        const n = QUICK_MENU_ITEMS.length;
+        const cols = 2;
+        const dx = isKeyRight(e) ? 1 : isKeyLeft(e) ? -1 : 0;
+        const dy = isKeyDown(e) ? 1 : isKeyUp(e) ? -1 : 0;
+        if (dx !== 0 || dy !== 0) {
+          setGamepadQuickSel?.((s) => {
+            let col = s % cols;
+            let row = Math.floor(s / cols);
+            const rows = Math.ceil(n / cols);
+            col = (col + dx + cols) % cols;
+            row = (row + dy + rows) % rows;
+            let next = row * cols + col;
+            if (next >= n) next = n - 1;
+            return next;
+          });
+        }
         return;
       }
       if (showScores && !showEnding) {
@@ -2144,6 +2194,17 @@ export function useKeyHandler({
         setMsgLogMode(true);
         return;
       }
+      if (k === "v" && !showInv && !bigboxMode && !gachaMode && !springMode && !throwMode && !putMode && !spellListMode && !debugSpellMode && !markerMode && !lookMode && !mapMode && !msgLogMode && !facingMode) {
+        e.preventDefault();
+        setGamepadQuickSel?.(0);
+        setGamepadQuickOpen?.(true);
+        return;
+      }
+      if ((k === "0" || e.code === "Numpad0") && !showInv && !bigboxMode && !gachaMode && !springMode && !throwMode && !putMode && !spellListMode && !debugSpellMode && !markerMode && !lookMode && !mapMode && !msgLogMode && !facingMode) {
+        e.preventDefault();
+        setShowSettings?.(true);
+        return;
+      }
       if (k === ".") {
         e.preventDefault();
         runWaitHoldAction(".", "wait", e);
@@ -2265,6 +2326,16 @@ export function useKeyHandler({
       showScores,
       showSound,
       setShowSound,
+      showSettings,
+      setShowSettings,
+      showTileEditor,
+      gamepadQuickOpen,
+      gamepadQuickSel,
+      setGamepadQuickOpen,
+      setGamepadQuickSel,
+      runQuickAction,
+      gamepadControlsOpen,
+      setGamepadControlsOpen,
       nicknameMode,
       identifyMode,
       revealMode,

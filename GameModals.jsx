@@ -4896,7 +4896,7 @@ export function SettingsModal({ show, setShow, loadPortrait, clearPortrait, port
         setSel((s) => (s + 1) % n);
         return;
       }
-      if (k === "escape" || k === "x") {
+      if (k === "escape" || k === "x" || (!e.repeat && (k === "0" || e.code === "Numpad0"))) {
         e.preventDefault();
         setShow(false);
         return;
@@ -4927,7 +4927,7 @@ export function SettingsModal({ show, setShow, loadPortrait, clearPortrait, port
           <button onClick={() => setShow(false)}
             style={{ background: "none", border: "1px solid #444", color: "#888", cursor: "pointer", borderRadius: 4, padding: "2px 8px" }}>✕</button>
         </div>
-        <div style={{ color: "#666", fontSize: 11 }}>↑↓で選択 / B・Zで決定 / Aで閉じる</div>
+        <div style={{ color: "#666", fontSize: 11 }}>↑↓(8/2)で選択 / B・Z・Enterで決定 / A・X・0・Escで閉じる</div>
 
         <div>
           <div style={{ color: "#aaa", fontSize: 12, marginBottom: 6 }}>グラフィックスタイル</div>

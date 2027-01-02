@@ -31,8 +31,22 @@ describe("isRepeatBlockedKey", () => {
     // m: メッセージログ開閉
     expect(isRepeatBlockedKey(makeKeyEvent("m", true))).toBe(true);
 
+    // v: クイックメニュー開閉
+    expect(isRepeatBlockedKey(makeKeyEvent("v", true))).toBe(true);
+    expect(isRepeatBlockedKey(makeKeyEvent("V", true))).toBe(true);
+
+    // 0 / Numpad0: 設定画面開閉
+    expect(isRepeatBlockedKey(makeKeyEvent("0", true))).toBe(true);
+    expect(isRepeatBlockedKey({ key: "Insert", code: "Numpad0", repeat: true, target: null, preventDefault: () => {} })).toBe(true);
+
     // Escape: キャンセル
     expect(isRepeatBlockedKey(makeKeyEvent("Escape", true))).toBe(true);
+  });
+
+  it("初回押下ではv/0/Numpad0もブロックしない", () => {
+    expect(isRepeatBlockedKey(makeKeyEvent("v", false))).toBe(false);
+    expect(isRepeatBlockedKey(makeKeyEvent("0", false))).toBe(false);
+    expect(isRepeatBlockedKey({ key: "Insert", code: "Numpad0", repeat: false, target: null, preventDefault: () => {} })).toBe(false);
   });
 
   it("押しっぱなし（repeat: true）時でも、連続実行したいアクションキー（s, z, 移動キー）はブロックしない", () => {
@@ -62,6 +76,8 @@ describe("isRepeatBlockedKey", () => {
 
     expect(isRepeatBlockedKey(makeKeyEvent("x", true, inputEl))).toBe(false);
     expect(isRepeatBlockedKey(makeKeyEvent("c", true, inputEl))).toBe(false);
+    expect(isRepeatBlockedKey(makeKeyEvent("v", true, inputEl))).toBe(false);
+    expect(isRepeatBlockedKey(makeKeyEvent("0", true, inputEl))).toBe(false);
     expect(isRepeatBlockedKey(makeKeyEvent("x", true, textareaEl))).toBe(false);
   });
 });
