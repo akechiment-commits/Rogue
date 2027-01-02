@@ -4187,8 +4187,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
               );
               if (gift) {
                 maybeDisguiseGeneratedItem(gift, dg, p);
+                if (sr.current?.allBcKnown && !gift._hitokuibako) { gift.fullIdent = true; gift.bcKnown = true; }
                 const giftName = itemDisplayName(gift, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
                 if (p.inventory.length < (p.maxInventory || 30)) {
+                  trackItem(gift);
                   p.inventory.push(gift);
                   talkMessages.push(`${mon.name}が${giftName}を1個くれた！`);
                 } else {
@@ -4197,6 +4199,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                   talkMessages.push(`${mon.name}は${giftName}をくれたが、持ち物がいっぱいなので目の前に置いた。`);
                   talkMessages.push(...giftMessages);
                 }
+                sr.current = { ...sr.current };
+                setGs({ ...sr.current });
               }
             }
           }
@@ -6268,6 +6272,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const arrowHeldRef = useRef({});
   const floorPenDropRef = useRef(null);
   const floorWandRef = useRef(null);
+  const floorCancelMetaRef = useRef(new WeakMap());
   const floorPotRef = useRef(null);
   const floorArrowRef = useRef(null);
   /* 宣言位置が後ろにある祭壇・行商人操作を、キー処理へ安全に橋渡しする。 */
@@ -6317,13 +6322,24 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       const it = ref.current;
       if (!it) continue;
       ref.current = null;
+      const meta = floorCancelMetaRef.current.get(it);
+      floorCancelMetaRef.current.delete(it);
       const s = sr.current; if (!s) continue;
       const idx = s.player.inventory.indexOf(it);
       if (idx === -1) continue;
       s.player.inventory.splice(idx, 1);
-      const _ml = []; const _ft = new Set();
-      placeItemAt(s.dungeon, s.player.x, s.player.y, it, _ml, _ft, 0, s.player);
-      if (_ml.length) setMsgs((prev) => [...prev.slice(-80), ..._ml]);
+      if (meta) {
+        if (meta.wasWallEmbedded) it.wallEmbedded = true;
+        if (meta.vaultTurnsLeft != null) it.vaultTurnsLeft = meta.vaultTurnsLeft;
+        if (meta.dimensionalVaultId != null) it.dimensionalVaultId = meta.dimensionalVaultId;
+        s.dungeon.items.push(it);
+        meta.cancelShopCharge?.();
+        sr.current = { ...s }; setGs({ ...s });
+      } else {
+        const _ml = []; const _ft = new Set();
+        placeItemAt(s.dungeon, s.player.x, s.player.y, it, _ml, _ft, 0, s.player);
+        if (_ml.length) setMsgs((prev) => [...prev.slice(-80), ..._ml]);
+      }
     }
   }, [throwMode]);
   /* 足元ペンのマーカーモードキャンセル時にペンを足元に戻す
@@ -6333,13 +6349,24 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     const it = floorPenDropRef.current;
     if (!it) return;
     floorPenDropRef.current = null;
+    const meta = floorCancelMetaRef.current.get(it);
+    floorCancelMetaRef.current.delete(it);
     const s = sr.current; if (!s) return;
     const idx = s.player.inventory.indexOf(it);
     if (idx === -1) return;
     s.player.inventory.splice(idx, 1);
-    const _ml = []; const _ft = new Set();
-    placeItemAt(s.dungeon, s.player.x, s.player.y, it, _ml, _ft, 0, s.player);
-    if (_ml.length) setMsgs((prev) => [...prev.slice(-80), ..._ml]);
+    if (meta) {
+      if (meta.wasWallEmbedded) it.wallEmbedded = true;
+      if (meta.vaultTurnsLeft != null) it.vaultTurnsLeft = meta.vaultTurnsLeft;
+      if (meta.dimensionalVaultId != null) it.dimensionalVaultId = meta.dimensionalVaultId;
+      s.dungeon.items.push(it);
+      meta.cancelShopCharge?.();
+      sr.current = { ...s }; setGs({ ...s });
+    } else {
+      const _ml = []; const _ft = new Set();
+      placeItemAt(s.dungeon, s.player.x, s.player.y, it, _ml, _ft, 0, s.player);
+      if (_ml.length) setMsgs((prev) => [...prev.slice(-80), ..._ml]);
+    }
   }, [markerMode]);
   const modalState = {
     modal,
@@ -6974,7 +7001,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       doWaveWand(null, item);
       return;
     }
-    _chargeShopFloorItem(item, _p, _dg, s);
+    const cancelShopCharge = _chargeShopFloorItem(item, _p, _dg, s);
+    floorCancelMetaRef.current.set(item, {
+      wasWallEmbedded: !!item.wallEmbedded,
+      vaultTurnsLeft: item.vaultTurnsLeft,
+      dimensionalVaultId: item.dimensionalVaultId,
+      cancelShopCharge,
+    });
     _dg.items = _dg.items.filter(i => i !== item);
     clearDimensionalVaultItemCounter(item);
     const _idx = _p.inventory.length;
@@ -6991,7 +7024,13 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
     if (item.charges <= 0) { setMsgs(prev => [...prev.slice(-80), "マーカーのインクが切れている..."]); return; }
     const blanks = _p.inventory.filter(b => (b.type === "scroll" && b.effect === "blank") || (b.type === "spellbook" && !b.spell));
     if (blanks.length === 0) { setMsgs(prev => [...prev.slice(-80), "白紙の巻物も白紙の魔法書もない。"]); return; }
-    _chargeShopFloorItem(item, _p, _dg, s);
+    const cancelShopCharge = _chargeShopFloorItem(item, _p, _dg, s);
+    floorCancelMetaRef.current.set(item, {
+      wasWallEmbedded: !!item.wallEmbedded,
+      vaultTurnsLeft: item.vaultTurnsLeft,
+      dimensionalVaultId: item.dimensionalVaultId,
+      cancelShopCharge,
+    });
     _dg.items = _dg.items.filter(i => i !== item);
     clearDimensionalVaultItemCounter(item);
     const _idx = _p.inventory.length;

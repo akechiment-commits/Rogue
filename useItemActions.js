@@ -1895,6 +1895,7 @@ export function useItemActions({
               _goldTotal += gi.value;
             } else if (!gi.itemMimicId && p.inventory.length < (p.maxInventory || 30)) {
               dg.items = dg.items.filter(item => item !== gi);
+              clearDimensionalVaultItemCounter(gi);
               uncoverWallEmbeddedItem(gi, dg, p);
               trackItem(gi);
               p.inventory.push(gi);

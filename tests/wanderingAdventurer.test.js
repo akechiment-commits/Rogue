@@ -43,4 +43,14 @@ describe("WANDERING_ADVENTURER_KNOWLEDGE", () => {
     expect(src).toContain("applySoakedFromWaterWalk(p, _curDg, ml);");
     expect(src).toContain("const _noisyOldRoom = _floorChangedMove ? null : findRoom(_curDg.rooms, _oldPx, _oldPy);");
   });
+
+  it("Game.jsx の冒険者ギフト同期と床杖/ペンキャンセル復元が配線されている", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(src).toContain("if (sr.current?.allBcKnown && !gift._hitokuibako) { gift.fullIdent = true; gift.bcKnown = true; }");
+    expect(src).toContain("trackItem(gift);");
+    expect(src).toContain("const floorCancelMetaRef = useRef(new WeakMap());");
+    expect((src.match(/floorCancelMetaRef\.current\.set\(item,/g) || []).length).toBe(2);
+    expect((src.match(/meta\.cancelShopCharge\?\.\(\);/g) || []).length).toBe(2);
+  });
 });

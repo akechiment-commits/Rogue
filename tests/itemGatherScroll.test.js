@@ -115,4 +115,16 @@ describe("道具寄せとアイテムモドキ", () => {
   ensureItemMimicFloorItems(dungeon);
   expect(dungeon.items).toEqual([disguise]);
  });
+
+ it("祝福の道具寄せで拾った宝物庫アイテムはカウント情報をクリアする", () => {
+  const vaultItem = {
+   ...ITEMS.find(item => item.name === "ロングソード"),
+   id: "vault-sword", x: 20, y: 20, vaultTurnsLeft: 5, dimensionalVaultId: "v1",
+  };
+  const dungeon = makeEmptyDg({ items: [vaultItem] });
+  const { player } = use(dungeon, { blessed: true }, { maxInventory: 5 });
+  expect(player.inventory).toContain(vaultItem);
+  expect(vaultItem.vaultTurnsLeft).toBeUndefined();
+  expect(vaultItem.dimensionalVaultId).toBeUndefined();
+ });
 });
