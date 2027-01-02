@@ -177,4 +177,30 @@ describe("拡散の大箱の回復の壺・ヤバイ食料の修正", () => {
       expect(p.slowTurns || 0).toBe(0);
     }
   });
+
+  it("分裂の大箱は食料の potionEffects・potFlavors を独立コピーする", () => {
+    const box = { kind: "split", name: "分裂の大箱", x: 9, y: 5, capacity: 4, contents: [] };
+    const food = { name: "特製パン", type: "food", value: 30, potionEffects: ["heal"], potFlavors: ["spicy"] };
+    const p = makePlayer({ x: 8, y: 5 });
+    const dg = makeEmptyDg({ monsters: [], bigboxes: [box], rooms: [{ x: 8, y: 4, w: 4, h: 4 }] });
+    createGameBigboxHandlers({ player: p, dungeon: dg, ident: new Set() }).bigboxAddItem(box, food, dg, []);
+    expect(box.contents).toHaveLength(2);
+    box.contents[1].potionEffects.push("poison");
+    box.contents[1].potFlavors.push("miso");
+    expect(box.contents[0].potionEffects).toEqual(["heal"]);
+    expect(box.contents[0].potFlavors).toEqual(["spicy"]);
+  });
+
+  it("呪いの大箱で満杯の壺の容量が不足すると壺を割って中身を床へ出す", () => {
+    const box = { kind: "curse", name: "呪いの大箱", x: 9, y: 5, capacity: 4, contents: [] };
+    const inner = { id: "in1", name: "リンゴ", type: "food", value: 20 };
+    const pot = { id: "p1", name: "保存の壺", type: "pot", potEffect: "none", capacity: 1, contents: [inner] };
+    const p = makePlayer({ x: 8, y: 5 });
+    const dg = makeEmptyDg({ monsters: [], bigboxes: [box], rooms: [{ x: 8, y: 4, w: 4, h: 4 }] });
+    const ml = [];
+    createGameBigboxHandlers({ player: p, dungeon: dg, ident: new Set() }).bigboxAddItem(box, pot, dg, ml);
+    expect(box.contents).not.toContain(pot);
+    expect(dg.items).toContain(inner);
+    expect(ml.some(m => m.includes("容量不足で割れた"))).toBe(true);
+  });
 });

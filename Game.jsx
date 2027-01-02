@@ -5315,6 +5315,8 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           }
           _clone._hitokuRolled = true;
           if (_clone.abilities) _clone.abilities = [..._clone.abilities];
+          if (_clone.potionEffects) _clone.potionEffects = [..._clone.potionEffects];
+          if (_clone.potFlavors) _clone.potFlavors = [..._clone.potFlavors];
           if (_clone.contents) _clone.contents = [..._clone.contents];
           /* 中身や閉じ込めた敵入りの壺：クローンは空にする */
           if (item.type === "pot") {
@@ -5351,8 +5353,23 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           ml.push(`${_idn}には効果がなかった。`);
         } else if (item.type === "pot") {
           const _newCap = Math.max(0, (item.capacity ?? 1) - 1);
-          item.capacity = _newCap;
-          ml.push(`${_idn}の容量が1減った！(${_newCap})`);
+          if (potOccupancyCount(item) > _newCap) {
+            const _cIdx = bb.contents.indexOf(item);
+            if (_cIdx >= 0) bb.contents.splice(_cIdx, 1);
+            ml.push(`${_idn}が容量不足で割れた！`);
+            if (item.confinedMonsters?.length) {
+              releaseConfinedMonstersFromPot(item, dg, bb.x, bb.y, sr.current.player, ml);
+            }
+            if (item.potEffect !== "imprison") {
+              const _contents = [...(item.contents || [])];
+              item.contents = [];
+              const _ft = new Set();
+              for (const _c of _contents) placeItemAt(dg, bb.x, bb.y, _c, ml, _ft, 0, sr.current.player);
+            }
+          } else {
+            item.capacity = _newCap;
+            ml.push(`${_idn}の容量が1減った！(${_newCap})`);
+          }
         } else {
           item.cursed = true;
           item.blessed = false;
