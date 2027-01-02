@@ -1057,6 +1057,8 @@ export function useItemActions({
         if (!isStatusImmune(p, ml)) {
           if ((p.yogurtImmuneTurns || 0) > 0) {
             ml.push("乳酸菌が混乱を防いだ！");
+          } else if (hasAbility(p.armor, "confuse_proof")) {
+            ml.push("防具が混乱を防いだ！");
           } else {
             const _yConfuseT = statusTurns("confuse", { kind: "player" });
             if (applyPlayerConfusion(p, _yConfuseT, ml)) ml.push(`混乱した！(${_yConfuseT}ターン)`);
@@ -1068,9 +1070,13 @@ export function useItemActions({
             p.bewitchedTurns = (p.bewitchedTurns || 0) + _yBewitchT;
             ml.push(`幻惑された！(${_yBewitchT}ターン)`);
           }
-          const _ySlowT = statusTurns("slow", { kind: "player" });
-          p.slowTurns = (p.slowTurns || 0) + _ySlowT;
-          ml.push(`体が重くなった…(鈍足${_ySlowT}ターン)`);
+          if (hasAbility(p.armor, "slow_proof")) {
+            ml.push("防具が鈍足を防いだ！");
+          } else {
+            const _ySlowT = statusTurns("slow", { kind: "player" });
+            p.slowTurns = (p.slowTurns || 0) + _ySlowT;
+            ml.push(`体が重くなった…(鈍足${_ySlowT}ターン)`);
+          }
         }
       /* 腐った食料：通常の満腹度1/2、毒＋ダメージ。接頭語効果は1割だけ残る。 */
       } else if (it.rotten) {
@@ -1184,6 +1190,7 @@ export function useItemActions({
           } else if (pe === "sleep") {
             const st = rng(3, 6);
             if ((p.statusImmune || 0) > 0) ml.push("睡眠効果！状態防止中のため効かなかった！");
+            else if (hasAbility(p.armor, "sleep_proof")) ml.push("睡眠効果！しかし防具が防いだ！(耐眠)");
             else { const st2 = statusTurns("sleep", { kind: "player" }); p.sleepTurns = (p.sleepTurns || 0) + st2; ml.push(`睡眠効果で${st2}ターン眠ってしまった...`); }
           } else if (pe === "power") {
             p.atk += 2;
@@ -1240,8 +1247,9 @@ export function useItemActions({
               ml.push("解毒成分が！毒が消えた！攻撃力も回復！");
             } else ml.push("解毒成分が入っていたが毒ではなかった。");
           } else if (pe === "c_sleep") {
-            grantPlayerHaste(p, statusTurns("haste", { kind: "player" }));
-            ml.push(`覚醒成分が！体が覚醒した！(${hasteDurationLabel(p, statusTurns("haste", { kind: "player" }))})`);
+            const _csTurns = statusTurns("monsterSense", { kind: "player" });
+            p.monsterSenseTurns = (p.monsterSenseTurns || 0) + _csTurns;
+            ml.push(`覚醒成分が！フロアの敵が見えるようになった！(${_csTurns}ターン)`);
           } else if (pe === "c_power") {
             p.atk = Math.max(1, p.atk - 2);
             ml.push("弱化成分が！攻撃力-2...");

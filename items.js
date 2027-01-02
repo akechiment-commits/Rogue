@@ -6104,7 +6104,8 @@ export function applyPotionEffect(eff, val, kind, target, dg, p, ml, luFn, bless
         }
         if (kind === "player") {
           const t = scaledPotionTurns(statusTurns("sleep", { kind: "player", blessed }));
-          if (!isStatusImmune(p, ml)) { p.sleepTurns = (p.sleepTurns || 0) + t; ml.push(`眠りに落ちた...(${t}ターン)${blessed ? "(強眠)" : ""}`); }
+          if (hasAbility(p.armor, "sleep_proof")) { ml.push("しかし防具が眠りを防いだ！(耐眠)"); }
+          else if (!isStatusImmune(p, ml)) { p.sleepTurns = (p.sleepTurns || 0) + t; ml.push(`眠りに落ちた...(${t}ターン)${blessed ? "(強眠)" : ""}`); }
         }
       }
       break;

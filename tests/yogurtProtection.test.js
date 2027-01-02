@@ -169,4 +169,28 @@ describe("ヨーグルトによる毒・混乱免疫", () => {
     expect(player.misoDefTurns).toBe(10);
     expect(player.mp).toBe(11);
   });
+
+  it("耐眠防具は薬液の睡眠飛沫と食料の睡眠成分を防ぐ", () => {
+    const p1 = makePlayer({ armor: { type: "armor", abilities: ["sleep_proof"] } });
+    applyPotionEffect("sleep", 0, "player", p1, dungeon(), p1, [], () => {});
+    expect(p1.sleepTurns || 0).toBe(0);
+
+    const p2 = makePlayer({ armor: { type: "armor", abilities: ["sleep_proof"] } });
+    consume({ type: "food", name: "眠りパン", value: 20, potionEffects: ["sleep"] }, p2);
+    expect(p2.sleepTurns || 0).toBe(0);
+  });
+
+  it("ヤバイ食料でも耐混乱・耐鈍足防具が適用される", () => {
+    const player = makePlayer({ hp: 100, maxHp: 100, armor: { type: "armor", abilities: ["confuse_proof", "slow_proof"] } });
+    consume({ type: "food", name: "ヤバイパン", value: 20, yabai: true }, player);
+    expect(player.confusedTurns || 0).toBe(0);
+    expect(player.slowTurns || 0).toBe(0);
+  });
+
+  it("c_sleep成分入り食料は倍速ではなくモンスター感知を付与する", () => {
+    const player = makePlayer({});
+    consume({ type: "food", name: "覚醒パン", value: 20, potionEffects: ["c_sleep"] }, player);
+    expect(player.monsterSenseTurns || 0).toBeGreaterThan(0);
+    expect(player.hasteTurns || 0).toBe(0);
+  });
 });
