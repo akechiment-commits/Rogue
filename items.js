@@ -12710,11 +12710,9 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
           }
           case "teleport_other": {
             if (consumeBarrier(p, ml)) break;
-            const _rtf = [];
-            for (let _rty = 0; _rty < MH; _rty++) for (let _rtx = 0; _rtx < MW; _rtx++)
-              if (dg.map[_rty][_rtx] === T.FLOOR && !(p.x === _rtx && p.y === _rty) && !dg.monsters.some(m => monsterOccupiesCell(m, _rtx, _rty))) _rtf.push({ x: _rtx, y: _rty });
-            if (_rtf.length > 0) {
-              const _rtd = pick(_rtf);
+            if (hasCursedTeleportPentacle(dg)) { ml.push("テレポートの魔法が跳ね返ってきたが、呪われたテレポートの魔方陣に阻まれた！"); break; }
+            const _rtd = randomPlayerTeleportDest(dg, p.x, p.y);
+            if (_rtd) {
               const _tpFromX = p.x, _tpFromY = p.y;
               p.x = _rtd.x; p.y = _rtd.y;
               pushPlayerTeleportAnim(_tpFromX, _tpFromY, p.x, p.y);

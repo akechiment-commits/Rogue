@@ -352,4 +352,34 @@ describe("バリアと敵の特技", () => {
     // thunder + flame + sleep(2) + confusion(2) + pacifist + debuff + paralyze = 9 blocks
     expect(reflectBlocks.length).toBeGreaterThanOrEqual(9);
   });
+
+  it("反射されたteleport_otherは呪われたテレポートの魔方陣で阻まれ、石像を避けて飛ぶ", () => {
+    const reflector = makeEnemy("barriermage", 1, 8, 5);
+    reflector.magicReflect = true;
+    const p = makePlayer({ x: 5, y: 5, barrier: 0, hp: 100, maxHp: 100 });
+    const dg = makeEmptyDg({
+      rooms: [{ x: 1, y: 1, w: 12, h: 8 }],
+      monsters: [reflector],
+      pentacles: [{ kind: "teleport_trap", x: 3, y: 3, cursed: true }],
+    });
+    const ml = [];
+    castSpellBolt(p, dg, { name: "テレポートアザー", effect: "teleport_other", range: 8 }, 1, 0, ml, vi.fn(), 1);
+    expect(p.x).toBe(5);
+    expect(p.y).toBe(5);
+    expect(ml.some(m => m.includes("呪われたテレポートの魔方陣"))).toBe(true);
+
+    // 魔方陣なし・唯一の空き候補が石像なら飛ばない
+    const map = Array.from({ length: MH }, () => Array(MW).fill(T.WALL));
+    map[5][5] = T.FLOOR; map[5][6] = T.FLOOR; map[5][7] = T.FLOOR; map[5][8] = T.FLOOR;
+    const dg2 = makeEmptyDg({
+      map,
+      monsters: [makeEnemy("barriermage", 1, 8, 5)],
+      statues: [{ id: "st1", x: 6, y: 5, name: "石像" }, { id: "st2", x: 7, y: 5, name: "石像" }],
+    });
+    dg2.monsters[0].magicReflect = true;
+    const ml2 = [];
+    castSpellBolt(p, dg2, { name: "テレポートアザー", effect: "teleport_other", range: 8 }, 1, 0, ml2, vi.fn(), 1);
+    expect(p.x).toBe(5);
+    expect(p.y).toBe(5);
+  });
 });
