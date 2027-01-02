@@ -762,10 +762,10 @@ export const POISON_ARROW_T  = { name:"毒矢",     type:"arrow", atk:2, poison:
 export const PIERCING_ARROW_T= { name:"貫きの矢", type:"arrow", atk:5, pierce:true,     rarity:"C", weight:4,  sellPrice:60,  desc:"全てを貫通して飛ぶ矢。99本まで束にできる。", count:1, tile:23 };
 export const STRONG_ARROW_T  = { name:"強矢",     type:"arrow", atk:8, strong:true,       rarity:"D", weight:8,  sellPrice:80,  desc:"攻撃力の高い強力な矢。99本まで束にできる。", count:1, tile:23 };
 export const RIGHT_STONE_CHANCE = 0.05;
-export const STONE_T        = { name:"石",       type:"arrow", atk:3, stone:true,      rarity:"E", weight:12, sellPrice:5,   desc:"必ず3マス先に着弾し、途中の敵や物体を飛び越える。束投げは全個数を消費し、攻撃力が束数分上がる。99個まで束にできる。",  count:1, tile:TI.STONE_PROJECTILE };
+export const STONE_T        = { name:"石",       type:"arrow", atk:3, stone:true,      rarity:"E", weight:12, sellPrice:5,   desc:"3マス先を優先して途中の物体を飛び越え着弾。奥から順に（3→2→1マス）敵がいれば当たる。束投げは全個数を消費し、攻撃力が束数分上がる。99個まで束にできる。",  count:1, tile:TI.STONE_PROJECTILE };
 export const RIGHT_STONE_T    = { ...STONE_T, name:"右", rightStone:true, desc:"必ず3マス右に着弾し、途中の敵や物体を飛び越える。", };
 export const MAGIC_STONE_T  = { name:"魔法の石", type:"arrow", atk:5, magicStone:true, rarity:"C", weight:4,  sellPrice:30,  desc:"10マス以内の最も近い敵にホーミングする。敵がいなければ石と同じ距離を飛ぶ。束投げは全個数を消費し、攻撃力が束数分上がる。99個まで束にできる。",                                    count:1, tile:TI.STONE_PROJECTILE };
-export const ICE_CHUNK_T    = { name:"氷塊",     type:"arrow", atk:3, iceChunk:true, rarity:"E", weight:0, sellPrice:5,   desc:"石と同じように飛び、途中の敵や物体を飛び越える。束投げは全個数を消費し、攻撃力が束数分上がる。炎で優先的に溶ける。", count:1, tile:TI.ICE_CHUNK };
+export const ICE_CHUNK_T    = { name:"氷塊",     type:"arrow", atk:3, iceChunk:true, rarity:"E", weight:0, sellPrice:5,   desc:"石と同じように飛び、3→2→1マスの優先順で敵に当たる。束投げは全個数を消費し、攻撃力が束数分上がる。炎で優先的に溶ける。", count:1, tile:TI.ICE_CHUNK };
 export const BOMB_ARROW_T   = { name:"爆弾矢",   type:"arrow", atk:6, bombArrow:true,  rarity:"B", weight:2,  sellPrice:120, desc:"着弾点で爆発する矢。周囲8マスに地雷と同じ爆発効果。爆発範囲内の地雷・時限爆弾も誘爆する。\n99本まで束にできる。",                            count:1, tile:23 };
 export const TORPEDO_T      = { name:"魚雷",     type:"arrow", atk:70, specialProjectile:"torpedo",      rarity:"C", weight:4, sellPrice:150, desc:"水上を1マスずつ進み、水中では近くの敵を追尾する。敵に当たると、通常命中と同等の無属性ダメージを着弾点と周囲1マスに1回だけ与え、爆発範囲内の地雷・時限爆弾も誘爆する。地上の爆発は自分にも自分の防御力で計算したダメージを与え、水中の爆発はプレイヤーに当たらない。敵に当たらず水の外に出ると、その場にアイテムとして残る。99個まで束にできる。", count:1, tile:23 };
 export const CRAWLING_BOMB_T= { name:"這いずり爆弾", type:"arrow", atk:6, specialProjectile:"crawling_bomb", rarity:"B", weight:2, sellPrice:250, desc:"床を1マスずつ這い、敵・壁・罠に触れると強力な爆発を起こす爆弾。爆発範囲内の地雷・時限爆弾も誘爆する。地雷を起動すると地雷の爆発後に自身も誘爆する。水に入るとその場に沈んで残り、泉では泉に入る。投げる（束）では束数に応じて爆発範囲が広がり、2個以上なら自分のHPが1になる。99個まで束にできる。", count:1, tile:23 };
@@ -12786,7 +12786,7 @@ export const RINGS = [
   { name: "吸血の指輪",     type:"ring", effect:"vampire_ring",           rarity:"B", weight:2, sellPrice:3000, tile:60, desc:"近接攻撃で指輪1個につき与ダメージの8分の1だけHPを吸収する。アンデッドには同量の反動を受ける。" },
   { name: "背水の指輪",     type:"ring", effect:"desperation_ring",       rarity:"B", weight:2, sellPrice:3500, tile:60, desc:"HPが低いほど会心率が上がる。2個で上昇量が2倍。必ず会心になるのは1個でHP20%以下、2個で47.5%以下。" },
   { name: "争いの指輪",     type:"ring", effect:"strife_ring",            rarity:"S", weight:0.05, sellPrice:20000, tile:60, desc:"装備中、プレイヤーから3マス以内の生物が、隣接する相手を無差別に攻撃する。プレイヤーと隣接していれば優先して狙う。" },
-  { name: "射撃の指輪",     type:"ring", effect:"shoot_ring",             rarity:"B", weight:2, sellPrice:4000, tile:60, desc:"近接攻撃に合わせて装備中の飛び道具を追加で放つ。普通の石は攻撃したマスを狙う。\n2個装備で2発。" },
+  { name: "射撃の指輪",     type:"ring", effect:"shoot_ring",             rarity:"B", weight:2, sellPrice:4000, tile:60, desc:"近接攻撃に合わせて装備中の飛び道具を追加で放つ。石・氷塊は攻撃したマスを狙う。\n2個装備で2発。" },
   { name: "水中呼吸の指輪", type:"ring", effect:"water_breath_ring",      rarity:"B", weight:2, sellPrice:3500, tile:60, desc:"水の中に入れる。" },
   { name: "鈍亀の指輪",     type:"ring", effect:"slow_ring",              rarity:"E", weight:12, sellPrice:1000, tile:60, desc:"1個で速度が半減し、防御力が2倍になる。2個で速度が1/4、防御力が4倍になる。" },
   { name: "空腹の指輪",     type:"ring", effect:"hunger_ring",            rarity:"E", weight:12, sellPrice:1000, tile:60, desc:"空腹の進行が1個で2倍、2個で4倍になる。" },

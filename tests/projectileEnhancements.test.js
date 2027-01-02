@@ -5,9 +5,9 @@ vi.mock('react', () => ({
   useEffect: () => {},
   useRef: (value) => ({ current: value })
 }));
-import { useItemActions, shootEquippedProjectile } from '../useItemActions.js';
+import { useItemActions, shootEquippedProjectile, resolveStoneLandingCell } from '../useItemActions.js';
 import { makeEmptyDg, makePlayer } from './helpers.js';
-import { MW, MH } from '../utils.js';
+import { MW, MH, T } from '../utils.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -372,5 +372,63 @@ describe('飛び道具・投擲のバリア・状態解除・反射防具検証'
     const src = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
     expect(src).toContain("detonateBombArrow(_baLx, _baLy, _arItem, dg, p, ml, lu, _arItem.atk || 6, nameFn, _baReflector);");
     expect(src).toContain("detonateBombArrow(_baLx2, _baLy2, it, dg, p, ml, lu, _baAtk2, _baNF2, _baReflector2);");
+  });
+
+  it("石・氷塊は3→2→1マスの優先順で敵対モンスターに着弾し、友好NPC・分身・物体は飛び越え、右石とshoot_ringは従来通り", () => {
+    const makeEnemyAt = (id, x, y, extra = {}) => ({ id, name: id, x, y, hp: 30, maxHp: 30, def: 0, ...extra });
+
+    // 1, 2, 3すべてに敵 -> 3マス先
+    {
+      const dg = makeEmptyDg({ monsters: [makeEnemyAt("e1", 6, 5), makeEnemyAt("e2", 7, 5), makeEnemyAt("e3", 8, 5)] });
+      expect(resolveStoneLandingCell(dg, 5, 5, 1, 0, 3)).toEqual({ x: 8, y: 5 });
+    }
+    // 1, 2に敵（3は空き） -> 2マス先
+    {
+      const dg = makeEmptyDg({ monsters: [makeEnemyAt("e1", 6, 5), makeEnemyAt("e2", 7, 5)] });
+      expect(resolveStoneLandingCell(dg, 5, 5, 1, 0, 3)).toEqual({ x: 7, y: 5 });
+    }
+    // 1のみ敵 -> 1マス先
+    {
+      const dg = makeEmptyDg({ monsters: [makeEnemyAt("e1", 6, 5)] });
+      expect(resolveStoneLandingCell(dg, 5, 5, 1, 0, 3)).toEqual({ x: 6, y: 5 });
+    }
+    // 2に友好NPC/分身、3は空き -> 飛び越えて3マス先
+    {
+      const dg = makeEmptyDg({
+        monsters: [
+          makeEnemyAt("clone", 7, 5, { isPlayerClone: true }),
+          makeEnemyAt("shop", 6, 5, { type: "shopkeeper", state: "friendly" }),
+        ],
+      });
+      expect(resolveStoneLandingCell(dg, 5, 5, 1, 0, 3)).toEqual({ x: 8, y: 5 });
+    }
+    // 敵なし＋途中に壁（x=8が壁） -> 壁手前の2マス先
+    {
+      const dg = makeEmptyDg();
+      dg.map[5][8] = T.WALL;
+      expect(resolveStoneLandingCell(dg, 5, 5, 1, 0, 3)).toEqual({ x: 7, y: 5 });
+    }
+    // smartTarget: false（右石など）は1〜2マス先の敵を飛び越えて3マス先
+    {
+      const dg = makeEmptyDg({ monsters: [makeEnemyAt("e1", 6, 5), makeEnemyAt("e2", 7, 5)] });
+      expect(resolveStoneLandingCell(dg, 5, 5, 1, 0, 3, { smartTarget: false })).toEqual({ x: 8, y: 5 });
+    }
+    // 射撃の指輪のstoneAimは氷塊でも攻撃したマス（1マス先）を狙う
+    {
+      vi.spyOn(Math, "random").mockReturnValue(0.5);
+      const ice = { id: "ice1", name: "氷塊", type: "arrow", iceChunk: true, atk: 3, count: 2 };
+      const p = makePlayer({ x: 5, y: 5, arrow: ice, inventory: [ice] });
+      const e1 = makeEnemyAt("e1", 6, 5);
+      const e3 = makeEnemyAt("e3", 8, 5);
+      const dg = makeEmptyDg({ monsters: [e1, e3] });
+      const ml = [];
+      shootEquippedProjectile(p, dg, 1, 0, ml, {
+        lu: vi.fn(), bigboxAddItem: vi.fn(), withPitfallBag: (fn) => fn(),
+        stoneAim: { dx: 1, dy: 0, range: 1 },
+      });
+      expect(e1.hp).toBeLessThan(30);
+      expect(e3.hp).toBe(30);
+      expect(ice.count).toBe(1);
+    }
   });
 });

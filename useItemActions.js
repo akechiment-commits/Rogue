@@ -171,6 +171,30 @@ function hasWakkaTargetInRange(dg, p) {
     (mon.hp ?? 1) > 0 && Math.max(Math.abs(mon.x - p.x), Math.abs(mon.y - p.y)) <= 10);
 }
 
+/* 石・氷塊の着弾マスを解決する。smartTarget時は3マス先を優先し、敵がいなければ2→1マス先の敵対敵へ当てる。 */
+export function resolveStoneLandingCell(dg, startX, startY, dx, dy, maxRange, { smartTarget = true } = {}) {
+  const cells = [];
+  for (let d = 1; d <= maxRange; d++) {
+    const tx = startX + dx * d, ty = startY + dy * d;
+    if (tx < 0 || tx >= MW || ty < 0 || ty >= MH) break;
+    if (dg.map[ty][tx] === T.WALL || dg.map[ty][tx] === T.BWALL) break;
+    cells.push({ x: tx, y: ty });
+  }
+  if (cells.length === 0) return { x: startX, y: startY };
+  const far = cells[cells.length - 1];
+  if (!smartTarget || cells.length === 1) return far;
+  if (monsterAt(dg, far.x, far.y)) return far;
+  for (let i = cells.length - 2; i >= 0; i--) {
+    const c = cells[i];
+    const m = monsterAt(dg, c.x, c.y);
+    if (m && !m.isPlayerClone && m.state !== "friendly" &&
+        !(m.type === "shopkeeper" && (m.state !== "hostile" || m._npcRetaliationTargetId))) {
+      return c;
+    }
+  }
+  return far;
+}
+
 /* 通常射撃と射撃の指輪で装備弾の処理を共有する。ターン進行は呼び出し元が行う。 */
 export function shootEquippedProjectile(p, dg, dx, dy, ml, {
   lu, bigboxAddItem, withPitfallBag, nameFn = null, stoneAim = null, onMonsterDamage = null,
@@ -180,7 +204,7 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
   /* 装備して射てた時点でひとくいばこでないことが確定する（白文字化） */
   verifyHitokuibakoSafe(_arItem);
   if (_arItem.rightStone) { dx = 1; dy = 0; }
-  const stoneTarget = _arItem.stone && !_arItem.rightStone ? stoneAim : null;
+  const stoneTarget = (_arItem.stone || _arItem.iceChunk) && !_arItem.rightStone ? stoneAim : null;
   const floorFarcast = getFarcastMode(p.x, p.y, dg);
   const farcastMode = hasRingEffect(p, "farcast_ring") && floorFarcast !== "cursed" ? "farcast" : floorFarcast;
   const _isFarcast = farcastMode === "farcast";
@@ -318,15 +342,12 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
       /* 普通の石の追加射撃は近接で狙ったマスまで飛ばす。 */
       const _stRange = _arItem.rightStone ? 3 : _isCursedFc ? 1 : (stoneTarget?.range ?? 3);
       const throwDx = stoneTarget?.dx ?? dx, throwDy = stoneTarget?.dy ?? dy;
-      let _stLx = p.x, _stLy = p.y;
+      const _stLand = resolveStoneLandingCell(dg, p.x, p.y, throwDx, throwDy, _stRange, {
+        smartTarget: !_arItem.rightStone && !stoneTarget,
+      });
+      let _stLx = _stLand.x, _stLy = _stLand.y;
       let _stHitStatue = false;
       let _stHitEnemyProjectile = false;
-      for (let d = 1; d <= _stRange; d++) {
-        const tx = p.x + throwDx * d, ty = p.y + throwDy * d;
-        if (tx < 0 || tx >= MW || ty < 0 || ty >= MH) break;
-        if (dg.map[ty][tx] === T.WALL || dg.map[ty][tx] === T.BWALL) break;
-        _stLx = tx; _stLy = ty;
-      }
       if (_stLx !== p.x || _stLy !== p.y) {
         _stHitEnemyProjectile = destroyEnemyHomingProjectileAt(dg, _stLx, _stLy, ml, _stName);
         if (!_stHitEnemyProjectile && statueAt(dg, _stLx, _stLy)) _stHitStatue = true;
@@ -4913,15 +4934,12 @@ export function useItemActions({
             }
           } else {
             const _stRange2 = it.rightStone ? 3 : _isCursedFc ? 1 : 3;
-            let _stLx2 = p.x, _stLy2 = p.y;
+            const _stLand2 = resolveStoneLandingCell(dg, p.x, p.y, dx, dy, _stRange2, {
+              smartTarget: !it.rightStone && !_isGoldNugget,
+            });
+            let _stLx2 = _stLand2.x, _stLy2 = _stLand2.y;
             let _stHitStatue2 = false;
             let _stHitEnemyProjectile2 = false;
-            for (let d = 1; d <= _stRange2; d++) {
-              const tx = p.x + dx * d, ty = p.y + dy * d;
-              if (tx < 0 || tx >= MW || ty < 0 || ty >= MH) break;
-              if (dg.map[ty][tx] === T.WALL || dg.map[ty][tx] === T.BWALL) break;
-              _stLx2 = tx; _stLy2 = ty;
-            }
             if (_stLx2 !== p.x || _stLy2 !== p.y) {
               _stHitEnemyProjectile2 = destroyEnemyHomingProjectileAt(dg, _stLx2, _stLy2, ml, _invStName);
               if (!_stHitEnemyProjectile2 && statueAt(dg, _stLx2, _stLy2)) _stHitStatue2 = true;
