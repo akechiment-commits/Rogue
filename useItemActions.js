@@ -1878,7 +1878,7 @@ export function useItemActions({
           }
         }
       } else if (it.effect === "item_gather") {
-        const _toG = dg.items.filter((gi) => !gi.shopPrice);
+        const _toG = dg.items.filter((gi) => !gi.shopPrice && gi.type !== "sign");
         const _cnt = _toG.length;
         if (_cnt === 0) {
           ml.push("引き寄せるアイテムがなかった。");

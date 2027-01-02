@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("react", () => ({ useCallback: fn => fn, useEffect: () => {}, useRef: initial => ({ current: initial }) }));
 import { useItemActions } from "../useItemActions.js";
@@ -126,5 +127,25 @@ describe("道具寄せとアイテムモドキ", () => {
   expect(player.inventory).toContain(vaultItem);
   expect(vaultItem.vaultTurnsLeft).toBeUndefined();
   expect(vaultItem.dimensionalVaultId).toBeUndefined();
+ });
+
+ it("W7-5: 道具寄せは看板(sign)を除外し、吸い出しはluを渡し、店床売却はsignとwallEmbeddedを除外する", () => {
+  const sign = { id: "sign-1", name: "看板", type: "sign", x: 20, y: 20, text: ["テスト"] };
+  const dg1 = makeEmptyDg({ items: [sign] });
+  use(dg1, { blessed: true }, { maxInventory: 5 });
+  expect(dg1.items).toEqual([sign]);
+
+  const dg2 = makeEmptyDg({ items: [sign] });
+  applySpellEffect("item_gather_magic", "self", null, 0, 0, dg2, makePlayer(), [], () => {});
+  expect(dg2.items).toEqual([sign]);
+
+  const gSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+  const gmSrc = readFileSync(new URL("../GameModals.jsx", import.meta.url), "utf8");
+  const khSrc = readFileSync(new URL("../useKeyHandler.js", import.meta.url), "utf8");
+  expect(gSrc).toContain("identifyCancelRef={identifyCancelRef} lu={lu} />");
+  expect(gmSrc).toContain("extractPotContents(_selIt, _dg_ext, _p_ext.x, _p_ext.y, _p_ext, _ml_ext, lu, mode.blessed, mode.cursed)");
+  expect(khSrc).toContain("extractPotContents(_selIt, _dg_pe, _p_pe.x, _p_pe.y, _p_pe, _ml_pe, lu, identifyMode.blessed, identifyMode.cursed)");
+  expect(gmSrc).toContain('i.type !== "sign" &&');
+  expect(gmSrc).toContain("!i.wallEmbedded &&");
  });
 });

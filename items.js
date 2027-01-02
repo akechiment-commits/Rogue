@@ -12305,7 +12305,7 @@ export function applySpellEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, lv 
     }
     case "item_gather_magic": {
       if (kind === "self") {
-        const _gatherItems = (dg.items || []).filter((_item) => !_item.shopPrice);
+        const _gatherItems = (dg.items || []).filter((_item) => !_item.shopPrice && _item.type !== "sign");
         if (_gatherItems.length === 0) {
           ml.push("道具寄せの魔法を唱えたが、引き寄せるアイテムがない。");
           break;

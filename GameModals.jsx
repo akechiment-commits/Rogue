@@ -1420,7 +1420,7 @@ function AutoIdentifyTarget({ enabled, count, selectionKey, onConfirm }) {
 }
 
 /* ===== Identify/Bless/Curse/Duplicate Modal ===== */
-export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, iLabel, mobile, identifyConfirmRef, identifyCancelRef }) {
+export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, iLabel, mobile, identifyConfirmRef, identifyCancelRef, lu = null }) {
   const _confirmBridgeRef = useRef(null);
   useLayoutEffect(() => {
     if (identifyConfirmRef) identifyConfirmRef.current = _confirmBridgeRef.current;
@@ -1705,7 +1705,7 @@ export function IdentifyModal({ mode, setMode, gs, sr, setGs, setMsgs, endTurn, 
       const _dg_ext = sr.current.dungeon;
       const _ml_ext = [];
       const _extRes = _selIt.type === "pot"
-        ? extractPotContents(_selIt, _dg_ext, _p_ext.x, _p_ext.y, _p_ext, _ml_ext, null, mode.blessed, mode.cursed)
+        ? extractPotContents(_selIt, _dg_ext, _p_ext.x, _p_ext.y, _p_ext, _ml_ext, lu, mode.blessed, mode.cursed)
         : null;
       /* 壺がインベントリから削除されていたら scrollIdx を補正 */
       if (_extRes?.potRemovedAt != null && mode.scrollIdx != null && _extRes.potRemovedAt < mode.scrollIdx) {
@@ -2327,6 +2327,8 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
               !i.shopPrice &&
               i.type !== "gold" &&
               i.type !== "goal" &&
+              i.type !== "sign" &&
+              !i.wallEmbedded &&
               !i.itemMimicId &&
               !i.noPickup &&
               i.x >= _sellModalShop.room.x &&
@@ -2360,6 +2362,8 @@ export function ShopModal({ mode, setMode, gs, sr, setGs, setMsgs, menuSel, setM
                       !i2.shopPrice &&
                       i2.type !== "gold" &&
                       i2.type !== "goal" &&
+                      i2.type !== "sign" &&
+                      !i2.wallEmbedded &&
                       !i2.itemMimicId &&
                       !i2.noPickup &&
                       i2.x >= _curSellSh.room.x &&

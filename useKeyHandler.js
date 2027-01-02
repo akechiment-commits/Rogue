@@ -579,7 +579,7 @@ export function useKeyHandler({
             const _dg_pe = sr.current.dungeon;
             const _ml_pe = [];
             const _peRes = _selIt.type === "pot"
-              ? extractPotContents(_selIt, _dg_pe, _p_pe.x, _p_pe.y, _p_pe, _ml_pe, null, identifyMode.blessed, identifyMode.cursed)
+              ? extractPotContents(_selIt, _dg_pe, _p_pe.x, _p_pe.y, _p_pe, _ml_pe, lu, identifyMode.blessed, identifyMode.cursed)
               : null;
             /* 壺がインベントリから削除されていたら scrollIdx を補正 */
             if (_peRes?.potRemovedAt != null && identifyMode.scrollIdx != null && _peRes.potRemovedAt < identifyMode.scrollIdx) {
