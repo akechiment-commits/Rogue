@@ -444,6 +444,7 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
     } else {
       let _baLx = p.x, _baLy = p.y;
       let _baSwallowed = false;
+      let _baReflector = null;
       const _baMaxR = _isCursedFc ? 1 : 10;
       for (let d = 1; d <= _baMaxR; d++) {
         const tx = p.x + dx * d, ty = p.y + dy * d;
@@ -458,6 +459,7 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
           }
           /* reflector：爆弾矢を跳ね返す（爆発はそのまま発生） */
           if (monReflectsProjectiles(_baM)) {
+            _baReflector = _baM;
             ml.push(`${_baName}が${_baM.name}に弾き返された！`);
             const _baRdx = Math.sign(p.x - tx), _baRdy = Math.sign(p.y - ty);
             let _baRx = tx, _baRy = ty;
@@ -509,7 +511,7 @@ export function shootEquippedProjectile(p, dg, dx, dy, ml, {
         _baLx = tx; _baLy = ty;
       }
       if (!_baSwallowed) {
-        detonateBombArrow(_baLx, _baLy, _arItem, dg, p, ml, lu, _arItem.atk || 6, nameFn);
+        detonateBombArrow(_baLx, _baLy, _arItem, dg, p, ml, lu, _arItem.atk || 6, nameFn, _baReflector);
       }
     }
     if (usedLastAmmo) {
@@ -5045,6 +5047,7 @@ export function useItemActions({
             let _baLx2 = p.x, _baLy2 = p.y;
             let _baHitEnemyProjectile2 = false;
             let _baSwallowed2 = false;
+            let _baReflector2 = null;
             const _baMaxR2 = _isCursedFc ? 1 : 10;
             for (let d = 1; d <= _baMaxR2; d++) {
               const tx = p.x + dx * d, ty = p.y + dy * d;
@@ -5063,6 +5066,7 @@ export function useItemActions({
                   continue;
                 }
                 if (monReflectsProjectiles(_baM2)) {
+                  _baReflector2 = _baM2;
                   ml.push(`${_baName2}が${_baM2.name}に弾き返された！`);
                   const _baRdx2 = Math.sign(p.x - tx), _baRdy2 = Math.sign(p.y - ty);
                   let _baRx2 = tx, _baRy2 = ty;
@@ -5111,7 +5115,7 @@ export function useItemActions({
               _baLx2 = tx; _baLy2 = ty;
             }
             if (!_baHitEnemyProjectile2 && !_baSwallowed2) {
-              detonateBombArrow(_baLx2, _baLy2, it, dg, p, ml, lu, _baAtk2, _baNF2);
+              detonateBombArrow(_baLx2, _baLy2, it, dg, p, ml, lu, _baAtk2, _baNF2, _baReflector2);
             }
           }
           restoreFloorArrowRemaining();

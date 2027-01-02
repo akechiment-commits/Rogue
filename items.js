@@ -2786,7 +2786,7 @@ export function chainExplosionHazards(cx, cy, radius, dg, p, ml, luFn, nameFn = 
   }
 }
 
-export function detonateBombArrow(x, y, item, dg, p, ml, luFn, projectileAtk = item.atk || 6, nameFn = null) {
+export function detonateBombArrow(x, y, item, dg, p, ml, luFn, projectileAtk = item.atk || 6, nameFn = null, killerMon = null) {
   const trap = dg.traps?.find(t => t.x === x && t.y === y && t.effect === "watergun_trap");
   if (trap && !(dg.timeStopTurns > 0) && canActivateTrap(dg, trap)) {
     trap.revealed = true;
@@ -2797,7 +2797,7 @@ export function detonateBombArrow(x, y, item, dg, p, ml, luFn, projectileAtk = i
     }
   }
   if (!isFireExplosionNullified(dg, p)) ml.push("爆発！");
-  doExplosion(x, y, dg, p, ml, nameFn, "爆弾矢の爆発", null, luFn, false, false, false, false, { projectileAtk });
+  doExplosion(x, y, dg, p, ml, nameFn, "爆弾矢の爆発", null, luFn, false, false, false, false, { projectileAtk, killerMon });
 }
 
 export function doExplosion(cx, cy, dg, p, ml, nameFn = null, srcLabel = "爆発", excludeItem = null, luFn = null, proportional = false, ringExplosion = false, mineExplosion = false, noExpKills = false, options = {}) {

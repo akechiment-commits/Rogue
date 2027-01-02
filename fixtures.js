@@ -286,6 +286,7 @@ function _freeNeighborOffStatue(dg, x, y) {
     if (dg.bigboxes?.some(b => b.x === nx && b.y === ny)) continue;
     if (dg.gachaMachines?.some(g => g.x === nx && g.y === ny)) continue;
     if (dg.altars?.some(a => a.x === nx && a.y === ny)) continue;
+    if (dg.dimensionalVaults?.some(v => v.x === nx && v.y === ny)) continue;
     if (dg.pentacles?.some(pc => pc.x === nx && pc.y === ny)) continue;
     if (dg.vents?.some(v => v.x === nx && v.y === ny)) continue;
     if (dg.oilyTiles?.some(t => t.x === nx && t.y === ny)) continue;
@@ -334,6 +335,7 @@ export function displaceObjectsFromStatue(dg, x, y, ml = null, itemDeps) {
   moveList(dg.bigboxes, "大箱");
   moveList(dg.gachaMachines, "ガチャマシーン");
   moveList(dg.altars, "祭壇");
+  moveList(dg.dimensionalVaults, "次元宝物庫");
   moveList(dg.pentacles, "魔方陣");
   moveList(dg.vents, "風穴");
   moveList(dg.oilyTiles, "油");

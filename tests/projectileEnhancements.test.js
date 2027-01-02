@@ -367,4 +367,10 @@ describe('飛び道具・投擲のバリア・状態解除・反射防具検証'
     expect(src).toContain("const _isSingleUnitThrow = throwMode.bundle === false && (it.stone || it.magicStone || it.iceChunk || it.bombArrow);");
     expect(src).toContain("_wakkaItem = makeArrowUnitFromStack(it);");
   });
+
+  it("W7-6: 反射された爆弾矢のdetonateBombArrowにkillerMon(反射敵)が渡る", () => {
+    const src = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    expect(src).toContain("detonateBombArrow(_baLx, _baLy, _arItem, dg, p, ml, lu, _arItem.atk || 6, nameFn, _baReflector);");
+    expect(src).toContain("detonateBombArrow(_baLx2, _baLy2, it, dg, p, ml, lu, _baAtk2, _baNF2, _baReflector2);");
+  });
 });
