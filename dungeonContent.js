@@ -58,7 +58,7 @@ const BEGINNER_LOOT_ALLOW = new Set([
   "pot:choco", "pot:honey", "pot:none", "pot:enhance", "pot:weaken",
   "ring:power_ring", "ring:defense_ring", "ring:life_ring", "ring:core_ring",
   "ring:antidote_ring",
-  "arrow:矢", "arrow:毒矢", "arrow:強矢", "arrow:貫きの矢", "arrow:石",
+  "arrow:矢", "arrow:毒矢", "arrow:強矢", "arrow:貫きの矢", "arrow:石", "arrow:右",
   "bottle",
 ]);
 
