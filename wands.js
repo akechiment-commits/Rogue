@@ -834,7 +834,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         if (hasGravityPentacle(dg, p.x, p.y)) { ml.push("重力の魔方陣の力で吹き飛ばしが無効になった！"); break; }
         if (hasRingEffect(p, "core_ring")) { ml.push("体幹の指輪のおかげで踏ん張った！吹き飛ばされなかった！"); break; }
         ml.push("自分が吹き飛ばされた！");
-        p.hp -= _magicDamage(_kbDmgBase, p);
+        p.deathCause = killerMon ? `${killerMon.name}の吹き飛ばしの杖で` : "吹き飛ばしの杖の衝撃で";
+        withParalysisHit(p, ml, () => { p.hp -= _magicDamage(_kbDmgBase, p); });
+        interruptPlayerSleep(p, ml);
         pushEntity(dg, p.x, p.y, dx, dy, d, ml, "player", p, p, luFn, _kbDmgBase, killerMon);
         const _kbLandTrap = dg.traps.find(t => t.x === p.x && t.y === p.y);
         if (_kbLandTrap) _activatePlayerTrap(_kbLandTrap);
@@ -937,8 +939,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       if (kind === "player") {
         dmg = reduceLightningDamage(_magicDamage(dmg, p), p);
         p.deathCause = _wandDeath("雷の杖");
-        p.hp -= dmg;
+        withParalysisHit(p, ml, () => { p.hp -= dmg; });
         ml.push(`${_hitYou("雷撃")}${dmg}ダメージ！${lightningResistDamageLabel(p)}`);
+        interruptPlayerSleep(p, ml);
         pushLightningAnim(p.x, p.y);
         applyLightningToInventory(p, dg, ml, luFn, nameFn, false, { killerMon, sourceIsPlayer, fireTrapFn });
         break;
@@ -1312,8 +1315,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       if (kind === "player") {
         dmg = _magicDamage(dmg, p);
         p.deathCause = "穴掘りの魔法弾により";
-        p.hp -= dmg;
+        withParalysisHit(p, ml, () => { p.hp -= dmg; });
         ml.push(`穴掘りの魔法弾が自分に命中！${dmg}ダメージ！`);
+        interruptPlayerSleep(p, ml);
       }
       if (kind === "item") {
         if (isItemProtected(target)) {
@@ -2040,8 +2044,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         let _fwDmg = Math.max(1, Math.round(rng(20,30) * _fwBlessMult * (_fwOily ? 2 : 1)));
         _fwDmg = _outgoingDamage(reduceFireDamage(multiplyCursedMagicDamage(_fwDmg, p, dg), p, { includeRingFire: true }));
         p.deathCause = _wandDeath("炎の杖");
-        p.hp -= _fwDmg;
+        withParalysisHit(p, ml, () => { p.hp -= _fwDmg; });
         ml.push(`${_hitYou("炎の弾")}${_fwDmg}ダメージ！${fireResistDamageLabel(p, { includeRingFire: true })}`);
+        interruptPlayerSleep(p, ml);
         applyLightningToInventory(p, dg, ml, luFn, nameFn, true, { killerMon, sourceIsPlayer, fireTrapFn });
         break;
       }
@@ -2162,7 +2167,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
         const _iwTurns = statusTurns("immobile", { kind: "player", blessed: _iwBlessed });
         let _iwDmg = _outgoingDamage(reduceIceDamage(multiplyCursedMagicDamage(Math.max(1, Math.round(rng(15,25) * _iwBlessMult)), p, dg), p));
         p.deathCause = _wandDeath("氷の杖");
-        p.hp -= _iwDmg;
+        withParalysisHit(p, ml, () => { p.hp -= _iwDmg; });
         if (rollIceStatusProtection(p)) {
           ml.push(`${_hitYou("氷の弾")}${_iwDmg}ダメージ！${iceResistDamageLabel(p)}・移動封じ無効`);
         } else if (isStatusImmune(p, ml)) {
@@ -2174,6 +2179,7 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
           p.immobileTurns = (p.immobileTurns||0) + _iwTurns;
           ml.push(`${_hitYou("氷の弾")}${_iwDmg}ダメージ！移動封じ${_iwTurns}ターン！`);
         }
+        interruptPlayerSleep(p, ml);
         break;
       }
       break;
@@ -2209,8 +2215,9 @@ export function applyWandEffect(eff, kind, target, dx, dy, dg, p, ml, luFn, bbFn
       if (kind === "player") {
         const _gsSelfDmg = reduceLightningDamage(_gsDmg, p);
         p.deathCause = "ゴッドスパークの杖により";
-        p.hp -= _gsSelfDmg;
+        withParalysisHit(p, ml, () => { p.hp -= _gsSelfDmg; });
         ml.push(`ゴッドスパーク炸裂！自分に${_gsSelfDmg}ダメージ！${lightningResistDamageLabel(p)}${_gsBlessed ? "【祝】" : ""}`);
+        interruptPlayerSleep(p, ml);
         applyLightningToInventory(p, dg, ml, luFn, nameFn, false, { killerMon, sourceIsPlayer, fireTrapFn });
         break;
       }
@@ -3047,10 +3054,9 @@ function _damageWandBreakCenter(dg, p, cx, cy, baseDmg, deathCause, ml, luFn, la
     if (consumeBarrier(p, ml)) return;
     dmg = multiplyCursedMagicDamage(dmg, p, dg);
     p.deathCause = deathCause;
-    p.hp -= dmg;
+    withParalysisHit(p, ml, () => { p.hp -= dmg; });
     ml.push(`${label}爆発で${dmg}ダメージ！`);
     interruptPlayerSleep(p, ml);
-    resolveParalysisHit(p, ml);
     return;
   }
   const mon = monsterAt(dg, cx, cy);

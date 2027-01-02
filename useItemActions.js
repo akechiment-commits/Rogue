@@ -1924,6 +1924,7 @@ export function useItemActions({
             if (skipDodgemoleScroll(_m, ml, "眠りの効果")) continue;
             if (monEffectiveMagicImmune(_m)) { ml.push(`魔法は${_m.name}に効かない！`); continue; }
             if (monReflectsMagic(_m)) {
+              if (consumeBarrier(p, ml)) continue;
               if ((p.statusImmune || 0) > 0) { ml.push(`${_m.name}が眠りを跳ね返したが、状態防止中のため効かなかった！`); continue; }
               if (hasAbility(p.armor, "sleep_proof")) { ml.push(`${_m.name}が眠りを跳ね返したが、防具が防いだ！(耐眠)`); continue; }
               p.sleepTurns = (p.sleepTurns || 0) + _pst;
@@ -1950,6 +1951,7 @@ export function useItemActions({
               if (skipDodgemoleScroll(_m, ml, "眠りの効果")) continue;
               if (monEffectiveMagicImmune(_m)) { ml.push(`魔法は${_m.name}に効かない！`); continue; }
               if (monReflectsMagic(_m)) {
+                if (consumeBarrier(p, ml)) continue;
                 if ((p.statusImmune || 0) > 0) { ml.push(`${_m.name}が眠りを跳ね返したが、状態防止中のため効かなかった！`); continue; }
                 if (hasAbility(p.armor, "sleep_proof")) { ml.push(`${_m.name}が眠りを跳ね返したが、防具が防いだ！(耐眠)`); continue; }
                 p.sleepTurns = (p.sleepTurns || 0) + _stPl;
@@ -1977,6 +1979,7 @@ export function useItemActions({
             if (skipDodgemoleScroll(_m, ml, "混乱ガス")) continue;
             if (monEffectiveMagicImmune(_m)) { ml.push(`魔法は${_m.name}に効かない！`); continue; }
             if (monReflectsMagic(_m)) {
+              if (consumeBarrier(p, ml)) continue;
               if ((p.statusImmune || 0) > 0) { ml.push(`${_m.name}が混乱を跳ね返したが、状態防止中のため効かなかった！`); continue; }
               if (hasAbility(p.armor, "confuse_proof")) { ml.push(`${_m.name}が混乱を跳ね返したが、防具が防いだ！(耐混乱)`); continue; }
               if (applyPlayerConfusion(p, _pct, ml)) ml.push(`${_m.name}が混乱を跳ね返した！さらに${_pct}ターン混乱する…`); continue;
@@ -2000,6 +2003,7 @@ export function useItemActions({
               if (skipDodgemoleScroll(_m, ml, "混乱ガス")) continue;
               if (monEffectiveMagicImmune(_m)) { ml.push(`魔法は${_m.name}に効かない！`); continue; }
               if (monReflectsMagic(_m)) {
+                if (consumeBarrier(p, ml)) continue;
                 if ((p.statusImmune || 0) > 0) { ml.push(`${_m.name}が混乱を跳ね返したが、状態防止中のため効かなかった！`); continue; }
                 if (hasAbility(p.armor, "confuse_proof")) { ml.push(`${_m.name}が混乱を跳ね返したが、防具が防いだ！(耐混乱)`); continue; }
                 if (applyPlayerConfusion(p, _ctPl, ml)) ml.push(`${_m.name}が混乱を跳ね返した！${_ctPl}ターン混乱する…`); continue;
@@ -2086,6 +2090,7 @@ export function useItemActions({
               if (skipDodgemoleScroll(_m, ml, "平和の効果")) continue;
               if (monEffectiveMagicImmune(_m)) { ml.push(`魔法は${_m.name}に効かない！`); continue; }
               if (monReflectsMagic(_m)) {
+                if (consumeBarrier(p, ml)) continue;
                 if ((p.statusImmune || 0) > 0) { ml.push(`${_m.name}が平和を跳ね返したが、状態防止中のため効かなかった！`); continue; }
                 p.pacifistTurns = (p.pacifistTurns || 0) + 20;
                 ml.push(`${_m.name}が平和を跳ね返した！自分も20ターン平和主義状態になった…【呪】`); continue;
@@ -2151,6 +2156,7 @@ export function useItemActions({
               if (skipDodgemoleScroll(_m, ml, "解除の効果")) continue;
               if (monEffectiveMagicImmune(_m)) { ml.push(`魔法は${_m.name}に効かない！`); continue; }
             if (monReflectsMagic(_m)) {
+                if (consumeBarrier(p, ml)) continue;
                 // 反射：自分に攻撃力半減・防御力半減デバフ
                 if (!isStatusImmune(p, ml)) {
                   p.atkDebuffTurns = Math.max(p.atkDebuffTurns || 0, 50);
@@ -2327,6 +2333,7 @@ export function useItemActions({
               if (skipDodgemoleScroll(_m, ml, "金縛りの効果")) continue;
               if (monEffectiveMagicImmune(_m)) { ml.push(`魔法は${_m.name}に効かない！`); continue; }
             if (monReflectsMagic(_m)) {
+                if (consumeBarrier(p, ml)) continue;
                 if ((p.statusImmune || 0) > 0) { ml.push(`${_m.name}が金縛りを跳ね返したが、状態防止中のため効かなかった！`); continue; }
                 if (hasAbility(p.armor, "paralyze_proof")) { ml.push(`${_m.name}が金縛りを跳ね返したが、防具が防いだ！`); continue; }
                 const _rt = statusTurns("paralyze", { kind: "player" }); applyPlayerParalyze(p, _rt, { mode: "add" });

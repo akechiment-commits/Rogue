@@ -1,13 +1,15 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { castAbsoluteVirtuePull, getAbsoluteVirtueLine } from "../absoluteVirtue.js";
 import { chiranikuttsunnokuEarthbreaker } from "../chiranikuttsunnoku.js";
-import { breakAltar, killMonster } from "../items.js";
+import { applyPotionEffect, breakAltar, castSpellBolt, killMonster, withParalysisHit } from "../items.js";
 import { ABSOLUTE_VIRTUE_BOSS, BATTERING_RAM, BOSSES, CHIRANIKUTSUNNOKU, MONS, OHPLENTY, SHINRYU_BOSS, makeMonsterFromBase, monsterAI, monsterAttackPlayer } from "../monsters.js";
 import { advanceCaswacks, castCaswack, ohplentyPullPlayer } from "../ohplenty.js";
 import { advanceOmegaShinryuAttacks, queueOmegaShinryuAttack } from "../omegaShinryu.js";
 import { advancePetroBreaths, castPetroBreath } from "../petroBreath.js";
 import { fireTrapPlayer } from "../traps.js";
-import { MH, MW, T } from "../utils.js";
+import { MH, MW, T, installPlayerHpReverseHook } from "../utils.js";
+import { applyWandEffect } from "../wands.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 
 function makeEnemy(kind, level = 1, x = 5, y = 5) {
@@ -280,5 +282,74 @@ describe("バリアと敵の特技", () => {
     expect(p.hp).toBe(100 - meleeDamage);
     expect(p.x).toBe(obstacle === "衝突なし" ? 11 : 7);
     expect(p.barrier).toBe(obstacle === "衝突なし" ? 2 : 1);
+  });
+
+  it.each(["sleep_bolt", "poison_bolt", "paralyze_magic", "teleport_other", "transform_magic"])(
+    "反射された魔法(%s)をプレイヤーのバリアで防ぐ",
+    (effect) => {
+      const reflector = makeEnemy("barriermage", 1, 8, 5);
+      reflector.magicReflect = true;
+      const p = makePlayer({ x: 5, y: 5, barrier: 1, hp: 100, maxHp: 100 });
+      const dg = makeEmptyDg({ monsters: [reflector] });
+      const ml = [];
+      castSpellBolt(p, dg, { name: "テスト魔法", effect, range: 8 }, 1, 0, ml, vi.fn(), 1);
+      expect(p.barrier).toBe(0);
+      expect(p.hp).toBe(100);
+      expect(p.x).toBe(5);
+      expect(p.sleepTurns || 0).toBe(0);
+      expect(p.poisonTurns || 0).toBe(0);
+      expect(p.paralyzeTurns || 0).toBe(0);
+    },
+  );
+
+  it("吹き飛ばしの杖(player被弾)はdeathCause設定・睡眠解除・強金縛り1回減少を行う", () => {
+    const p = makePlayer({
+      x: 5, y: 5, hp: 100, maxHp: 100, sleepTurns: 4,
+      paralyzed: true, paralyzeTurns: 5, paralyzeHits: 2,
+    });
+    installPlayerHpReverseHook(p);
+    const dg = makeEmptyDg();
+    const ml = [];
+    const caster = { name: "魔導士" };
+    applyWandEffect("knockback", "player", p, 1, 0, dg, p, ml, vi.fn(), null, 1, null, 0, caster, null, false);
+    expect(p.deathCause).toContain("魔導士");
+    expect(p.sleepTurns).toBe(0);
+    expect(p.paralyzeHits).toBe(1);
+    expect(p.paralyzed).toBe(true);
+  });
+
+  it("withParalysisHitは入れ子でも強金縛りの回数を二重に減らさない", () => {
+    const p = makePlayer({ hp: 100, maxHp: 100, paralyzed: true, paralyzeTurns: 5, paralyzeHits: 2 });
+    installPlayerHpReverseHook(p);
+    const ml = [];
+    withParalysisHit(p, ml, () => {
+      withParalysisHit(p, ml, () => {
+        p.hp -= 10;
+      });
+    });
+    expect(p.hp).toBe(90);
+    expect(p.paralyzeHits).toBe(1);
+    expect(p.paralyzed).toBe(true);
+  });
+
+  it("炎の薬などの飛散ダメージは睡眠プレイヤーを起こし、強金縛りを1回だけ減らす", () => {
+    const p = makePlayer({
+      x: 5, y: 5, hp: 100, maxHp: 100, sleepTurns: 3,
+      paralyzed: true, paralyzeTurns: 5, paralyzeHits: 2,
+    });
+    installPlayerHpReverseHook(p);
+    const dg = makeEmptyDg();
+    const ml = [];
+    applyPotionEffect("fire", 0, "player", p, dg, p, ml, vi.fn());
+    expect(p.hp).toBeLessThan(100);
+    expect(p.sleepTurns).toBe(0);
+    expect(p.paralyzeHits).toBe(1);
+  });
+
+  it("useItemActionsの反射された状態異常/デバフ巻物はconsumeBarrier(p, ml)で防ぐ", () => {
+    const src = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    const reflectBlocks = src.match(/if \(monReflectsMagic\(_m\)\) \{\s*\n\s*if \(consumeBarrier\(p, ml\)\) continue;/g) || [];
+    // thunder + flame + sleep(2) + confusion(2) + pacifist + debuff + paralyze = 9 blocks
+    expect(reflectBlocks.length).toBeGreaterThanOrEqual(9);
   });
 });

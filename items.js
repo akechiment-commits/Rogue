@@ -225,6 +225,7 @@ export function weakenOrClearParalysis(mon, ml) {
 /** 命中前の弱体化と、その命中によるHP変化を1回の被弾として確定する。 */
 export function withParalysisHit(mon, ml, hit) {
   if (!mon) return hit();
+  if (mon._inParalysisHit) return hit();
   const wasParalyzed = !!mon.paralyzed;
   weakenOrClearParalysis(mon, ml);
   mon._inParalysisHit = (mon._inParalysisHit || 0) + 1;
@@ -5870,8 +5871,9 @@ export function applyPotionEffect(eff, val, kind, target, dg, p, ml, luFn, bless
           p.deathCause = killerMon?.name
             ? `${killerMon.name}の呪われた水の飛散により`
             : "呪われた水の飛散により";
-          p.hp -= amt;
+          withParalysisHit(p, ml, () => { p.hp -= amt; });
           ml.push(`変な薬を浴びた！${amt}ダメージ！【呪】`);
+          interruptPlayerSleep(p, ml);
         } else {
           const h = Math.min(amt, p.maxHp - p.hp);
           if (h > 0) { p.hp += h; ml.push(`HPが${h}回復した！${blessed ? "(祝福)" : ""}`); pushHealAnim(p.x, p.y); }
@@ -5900,8 +5902,9 @@ export function applyPotionEffect(eff, val, kind, target, dg, p, ml, luFn, bless
           p.deathCause = killerMon?.name
             ? `${killerMon.name}の呪われた回復薬の飛散により`
             : "呪われた回復薬の飛散により";
-          p.hp -= d;
+          withParalysisHit(p, ml, () => { p.hp -= d; });
           ml.push(`変な薬を浴びた！${d}ダメージ！【呪】`);
+          interruptPlayerSleep(p, ml);
         }
       } else {
         const _mult = blessed ? 2 : 1;
@@ -5955,8 +5958,9 @@ export function applyPotionEffect(eff, val, kind, target, dg, p, ml, luFn, bless
           p.deathCause = killerMon?.name
             ? `${killerMon.name}の呪われた超回復薬の飛散により`
             : "呪われた超回復薬の飛散により";
-          p.hp -= _shd;
+          withParalysisHit(p, ml, () => { p.hp -= _shd; });
           ml.push(`変な薬を浴びた！${_shd}ダメージ！【呪】`);
+          interruptPlayerSleep(p, ml);
         }
       } else if (kind === "monster") {
         if (target.kind === "undead") {
@@ -6080,8 +6084,9 @@ export function applyPotionEffect(eff, val, kind, target, dg, p, ml, luFn, bless
           p.deathCause = killerMon?.name
             ? `${killerMon.name}の炎の薬の飛散により`
             : "炎の薬の飛散により";
-          p.hp -= fd;
+          withParalysisHit(p, ml, () => { p.hp -= fd; });
           ml.push(`炎に包まれた！${fd}ダメージ！${fireResistDamageLabel(p)}${blessed ? "(強炎)" : ""}${_oilyMult > 1 ? "(油まみれ×2)" : ""}`);
+          interruptPlayerSleep(p, ml);
           applyLightningToInventory(p, dg, ml, luFn, null, true, { killerMon, sourceIsPlayer: !killerMon });
         }
       }
@@ -12636,18 +12641,17 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
             if (consumeBarrier(p, ml)) break;
             let _rd = multiplyCursedMagicDamage(Math.round(rng(20, 30) * _rfLvF), p, dg);
             _rd = reduceFireDamage(_rd, p, { includeRingFire: true });
-            p.hp -= _rd;
+            withParalysisHit(p, ml, () => { p.hp -= _rd; });
             p.deathCause = `${mon.name}に炎の魔法を反射されて`;
             ml.push(`炎の魔法が${mon.name}に反射されて自分に命中！${_rd}ダメージ！${fireResistDamageLabel(p, { includeRingFire: true })}`);
             interruptPlayerSleep(p, ml);
-            resolveParalysisHit(p, ml);
             break;
           }
           case "ice_bolt": {
             if (consumeBarrier(p, ml)) break;
             let _rd = multiplyCursedMagicDamage(Math.round(rng(15, 22) * _rfLvF), p, dg);
             _rd = reduceIceDamage(_rd, p);
-            p.hp -= _rd;
+            withParalysisHit(p, ml, () => { p.hp -= _rd; });
             p.deathCause = `${mon.name}に氷の魔法を反射されて`;
             const _iceTurns = statusTurns("immobile", { kind: "player" });
             if (rollIceStatusProtection(p)) {
@@ -12662,22 +12666,21 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
               ml.push(`氷の魔法が${mon.name}に反射されて自分に命中！${_rd}ダメージ！移動封じ${_iceTurns}ターン！`);
             }
             interruptPlayerSleep(p, ml);
-            resolveParalysisHit(p, ml);
             break;
           }
           case "lightning_magic": {
             if (consumeBarrier(p, ml)) break;
             const _baseDamage = multiplyCursedMagicDamage(Math.round(rng(22, 32) * _rfLvF), p, dg);
             const _rd = reduceLightningDamage(_baseDamage, p);
-            p.hp -= _rd;
+            withParalysisHit(p, ml, () => { p.hp -= _rd; });
             p.deathCause = `${mon.name}に雷の魔法を反射されて`;
             ml.push(`雷の魔法が${mon.name}に反射されて自分に命中！${_rd}ダメージ！${lightningResistDamageLabel(p)}`);
             interruptPlayerSleep(p, ml);
-            resolveParalysisHit(p, ml);
             pushLightningAnim(p.x, p.y);
             break;
           }
           case "sleep_bolt": {
+            if (consumeBarrier(p, ml)) break;
             const _rt = statusTurns("sleep", { kind: "player" });
             if ((p.statusImmune || 0) > 0) { ml.push("眠りの魔法が跳ね返ってきた！しかし状態防止中のため効かなかった！"); }
             else if (hasAbility(p.armor, "sleep_proof")) { ml.push("眠りの魔法が跳ね返ってきた！しかし防具が防いだ！(耐眠)"); }
@@ -12685,6 +12688,7 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
             break;
           }
           case "poison_bolt": {
+            if (consumeBarrier(p, ml)) break;
             if (hasRingEffect(p, "antidote_ring")) { ml.push("毒の魔法が跳ね返ってきたが指輪が毒を消した！"); }
             else {
               const _poison = applyPlayerPoison(p, { sourceName: mon.name });
@@ -12693,6 +12697,7 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
             break;
           }
           case "paralyze_magic": {
+            if (consumeBarrier(p, ml)) break;
             if ((p.statusImmune || 0) > 0) { ml.push("金縛りの魔法が跳ね返ってきた！しかし状態防止中のため効かなかった！"); }
             else if (hasAbility(p.armor, "paralyze_proof")) { ml.push("金縛りの魔法が跳ね返ってきた！しかし防具が防いだ！(耐金縛り)"); }
             else {
@@ -12704,6 +12709,7 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
             break;
           }
           case "teleport_other": {
+            if (consumeBarrier(p, ml)) break;
             const _rtf = [];
             for (let _rty = 0; _rty < MH; _rty++) for (let _rtx = 0; _rtx < MW; _rtx++)
               if (dg.map[_rty][_rtx] === T.FLOOR && !(p.x === _rtx && p.y === _rty) && !dg.monsters.some(m => monsterOccupiesCell(m, _rtx, _rty))) _rtf.push({ x: _rtx, y: _rty });
@@ -12719,14 +12725,26 @@ export function castSpellBolt(p, dg, spell, dx, dy, ml, luFn, lv = 1) {
           case "drain_hp": {
             if (consumeBarrier(p, ml)) break;
             const _rd = multiplyCursedMagicDamage(Math.round(rng(15, 25) * _rfLvF), p, dg);
-            p.hp -= _rd;
+            withParalysisHit(p, ml, () => { p.hp -= _rd; });
             p.deathCause = `${mon.name}にHP吸収の魔法を反射されて`;
             ml.push(`HP吸収の魔法が${mon.name}に反射されて自分に命中！${_rd}ダメージ！`);
             interruptPlayerSleep(p, ml);
-            resolveParalysisHit(p, ml);
             break;
           }
-          case "transform_magic": { const _th = rng(-10, 10); p.hp += _th; if (_th < 0) p.deathCause = `${mon.name}に変化の魔法を反射されて`; ml.push(`変化の魔法が${mon.name}に反射された！${_th >= 0 ? `体に変化が...HP+${_th}` : `体に異変が...HP${_th}`}`); break; }
+          case "transform_magic": {
+            if (consumeBarrier(p, ml)) break;
+            const _th = rng(-10, 10);
+            if (_th < 0) {
+              p.deathCause = `${mon.name}に変化の魔法を反射されて`;
+              withParalysisHit(p, ml, () => { p.hp += _th; });
+              ml.push(`変化の魔法が${mon.name}に反射された！体に異変が...HP${_th}`);
+              interruptPlayerSleep(p, ml);
+            } else {
+              p.hp += _th;
+              ml.push(`変化の魔法が${mon.name}に反射された！体に変化が...HP+${_th}`);
+            }
+            break;
+          }
           default: ml.push("魔法が跳ね返ってきた！しかし効果はなかった。"); break;
         }
       } else {
