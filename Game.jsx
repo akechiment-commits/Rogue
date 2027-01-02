@@ -7873,6 +7873,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                       return;
                     }
                     if (bigboxMode === "put") { setBigboxMode("menu"); setBigboxMenuSel(0); return; }
+                    if (bigboxMode === "desc") { setBigboxMode("menu"); setBigboxMenuSel(0); return; }
                     if (bigboxMode === "menu") { setBigboxMode(null); bigboxRef.current = null; return; }
                     if (gachaMode) { setGachaMode(null); gachaRef.current = null; return; }
                     if (altarMode) { setAltarMode(null); altarRef.current = null; return; }
@@ -7958,6 +7959,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                       else if (bigboxMenuSel === 3 && _bbk) { setBigboxMode(null); setNicknameMode({ identKey: _bbk }); setNicknameInput(gs?.nicknames?.[_bbk] || ""); }
                       return;
                     }
+                    if (bigboxMode === "desc") { setBigboxMode("menu"); setBigboxMenuSel(0); return; }
                     if (gachaMode) {
                       if (gachaMenuSel === 0) doGachaDraw();
                       else { setGachaMode(null); gachaRef.current = null; setMsgs(prev => [...prev.slice(-80), "やめた。"]); }
@@ -8055,7 +8057,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                         const _flTraps3 = _fl3.traps;
                         const _flAll3 = _fl3.all;
                         const _invOnlyPg3 = Math.ceil((_p3?.inventory?.length || 0) / 10) || 1;
-                        const _isFlPg3 = _flAll3.length > 0 && invPage === _invOnlyPg3;
+                        const _isFlPg3 = !registerModeRef.current && _flAll3.length > 0 && invPage === _invOnlyPg3;
                         if (_isFlPg3 && selIdx < _flAll3.length) {
                           const _fle3 = _flAll3[selIdx];
                           const _fRole3 = floorEntryRole(_fle3, _flItems3, _flTraps3);
@@ -8113,6 +8115,10 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                         const _absIdx = invPage * 10 + selIdx;
                         const _invList = sr.current?.player?.inventory || [];
                         const _it = _invList[_absIdx];
+                        if (registerModeRef.current && _it) {
+                          invActRef.current?.register?.(_absIdx);
+                          return;
+                        }
                         if (invMenuSel !== null && _it) {
                           /* サブメニュー選択中: 選択中のアクションを実行 */
                           const _CUT = ["potion","food","scroll","weapon","armor","arrow","ring","pot","pen","gold"];

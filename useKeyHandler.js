@@ -1664,6 +1664,7 @@ export function useKeyHandler({
           bbFakeNames: sr.current?.bbFakeNames,
           ident: sr.current?.ident,
           identifiedBigboxes: sr.current?.identifiedBigboxes,
+          allowEmbeddedItems: (_p2.wallWalkTurns || 0) > 0 && [T.WALL, T.BWALL].includes(_dg2.map?.[_p2.y]?.[_p2.x]),
         }) : { items: [], traps: [], all: [] };
         const _flItems2 = _fl2.items;
         const _flTraps2 = _fl2.traps;

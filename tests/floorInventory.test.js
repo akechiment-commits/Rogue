@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
   listFloorInventoryEntries,
@@ -103,5 +104,14 @@ describe("labels and action counts", () => {
     expect(floorUseLabel({ _floorRole: "stair", stairDir: "up" }, { depth: 3 })).toBe("上る");
     expect(floorUseLabel({ _floorRole: "bigbox" })).toBe("調べる");
     expect(floorUseLabel({ _floorRole: "spring" })).toBe("使う");
+  });
+
+  it("useKeyHandlerの足元一覧は壁抜け中の埋め込みアイテムを許可し、モバイルパッドは大箱descと登録モードに対応する", () => {
+    const khSrc = readFileSync(new URL("../useKeyHandler.js", import.meta.url), "utf8");
+    const gSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(khSrc).toContain("allowEmbeddedItems: (_p2.wallWalkTurns || 0) > 0 && [T.WALL, T.BWALL].includes(_dg2.map?.[_p2.y]?.[_p2.x]),");
+    expect(gSrc.split('if (bigboxMode === "desc") { setBigboxMode("menu"); setBigboxMenuSel(0); return; }').length - 1).toBeGreaterThanOrEqual(2);
+    expect(gSrc).toContain("const _isFlPg3 = !registerModeRef.current && _flAll3.length > 0 && invPage === _invOnlyPg3;");
+    expect(gSrc).toContain("if (registerModeRef.current && _it) {");
   });
 });
