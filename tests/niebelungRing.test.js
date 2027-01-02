@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { NIEBELUNG_RING_T, RINGS, soakItemIntoSpring } from "../items.js";
 import { calcPlayerDefense } from "../utils.js";
@@ -102,5 +103,12 @@ describe("ニーベルングの指輪の実装", () => {
     expect(m.aware).toBe(true);
     expect(m.lastPx).toBe(p.x);
     expect(m.lastPy).toBe(p.y);
+  });
+
+  it("ダンジョン上部HUDの攻表示にニーベルングの指輪の+値が含まれる", () => {
+    const gSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const matches = gSrc.match(/\(r\.effect==="power_ring"\|\|r\.effect==="niebelung_ring"\)\?s\+\(r\.plus\|\|0\):s/g) || [];
+    expect(matches.length).toBe(3);
+    expect(gSrc).not.toContain('r.effect==="power_ring"?s+(r.plus||0):s');
   });
 });
