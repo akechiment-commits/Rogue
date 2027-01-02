@@ -6,7 +6,7 @@ import {
   ITEMS, POTS, TRAPS, BB_TYPES, WANDS, maybeAttachRandomEquipmentAbility, createTrapInstance,
   SPELLBOOKS, MAGIC_MARKER, ARROW_T, STONE_T, MAGIC_STONE_T, makeStone, makeMagicStone, genFood, makePot, makePiercingArrow, randPotCapacity, itemPrice, pickLootFromPool, pickTrap, RINGS,
   GEM_TYPES, RAW_FOODS, COOKED_FOODS, penInitialCharges, rollGeneratedWandCharges, markItemIdentifiedForDungeon, applyGeneratedRingPlus,
-  maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount, maybeDisguiseAsHitokuibako,
+  maybeApplyInitialNegativeEquipmentPlus, rollArrowBundleCount, maybeDisguiseAsHitokuibako, uncoverWallEmbeddedItem,
 } from './items.js';
 import { scatterFloorGimmicks, makeAltar, makeStatue, placeAltarPriest, ensureAltarPriests } from './fixtures.js';
 import { trapPoolForDungeon, bbPoolForDungeon, lootPoolForDungeon, lootAllowedInDungeon } from "./dungeonContent.js";
@@ -4332,6 +4332,213 @@ export function getLastFloorGoalPosition(dg) {
     : { x: 0, y: 0 };
 }
 
+/** キーアイテム周囲2マス（チェビシェフ距離1〜2）の床を壊せる壁で囲う。 */
+export function buildGoalBarrier(dg, goalPos, { avoidPos = null } = {}) {
+  if (!dg?.map || !goalPos || dg.dungeonType === "tutorial" || dg.floorType === "tutorialFloor") return [];
+  const gx = goalPos.x;
+  const gy = goalPos.y;
+  const shops = getShops(dg);
+  const inBarrierZone = (x, y) => Math.max(Math.abs(x - gx), Math.abs(y - gy)) <= 2;
+  const inShopRoom = (x, y) => shops.some((shop) => {
+    const r = shop?.room;
+    return r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+  });
+  const isAvoidPos = (x, y) =>
+    (dg.stairUp && x === dg.stairUp.x && y === dg.stairUp.y) ||
+    (avoidPos && x === avoidPos.x && y === avoidPos.y);
+  const hasAltarAt = (x, y) => Array.isArray(dg.altars) && dg.altars.some((a) => a.x === x && a.y === y);
+
+  const candidates = [];
+  const candidateKeys = new Set();
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const x = gx + dx;
+      const y = gy + dy;
+      if (x < 1 || x >= MW - 1 || y < 1 || y >= MH - 1) continue;
+      if (dg.map[y]?.[x] !== T.FLOOR) continue;
+      if (isAvoidPos(x, y) || inShopRoom(x, y) || hasAltarAt(x, y)) continue;
+      candidates.push({ x, y });
+      candidateKeys.add(`${x},${y}`);
+    }
+  }
+  if (candidates.length === 0) return [];
+
+  const goalRoom = dg.rooms?.find((r) => gx >= r.x && gx < r.x + r.w && gy >= r.y && gy < r.y + r.h) || null;
+  const isInGoalRoom = (x, y) => !!goalRoom && x >= goalRoom.x && x < goalRoom.x + goalRoom.w && y >= goalRoom.y && y < goalRoom.y + goalRoom.h;
+  const objectLists = [
+    dg.items, dg.traps, dg.springs, dg.bigboxes, dg.statues, dg.altars,
+    dg.gachaMachines, dg.vents, dg.dimensionalVaults, dg.pentacles, dg.oilyTiles,
+  ];
+  const isObjectAt = (x, y) => objectLists.some((list) => Array.isArray(list) && list.some((obj) => obj && obj.x === x && obj.y === y));
+  const isMonsterAt = (x, y) => Array.isArray(dg.monsters) && dg.monsters.some((m) => monsterOccupiesCell(m, x, y));
+
+  const findFreeOutsideCell = (prefX, prefY, { avoidObjects = true } = {}) => {
+    let best = null;
+    let bestScore = Infinity;
+    for (let y = 1; y < MH - 1; y++) {
+      for (let x = 1; x < MW - 1; x++) {
+        if (dg.map[y]?.[x] !== T.FLOOR) continue;
+        if (inBarrierZone(x, y) || isAvoidPos(x, y) || inShopRoom(x, y)) continue;
+        if (isMonsterAt(x, y)) continue;
+        if (avoidObjects && isObjectAt(x, y)) continue;
+        const dist = Math.max(Math.abs(x - prefX), Math.abs(y - prefY));
+        const score = (isInGoalRoom(x, y) ? 0 : 10000) + dist;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { x, y };
+        }
+      }
+    }
+    return best;
+  };
+
+  const blockedKeys = new Set();
+
+  /* 結界予定マスに重なるモンスターを範囲外の空き床へ退避 */
+  for (const m of (dg.monsters || [])) {
+    const overlapping = candidates.some((c) => monsterOccupiesCell(m, c.x, c.y));
+    if (!overlapping) continue;
+    let dest = null;
+    if (monsterBodySize(m) > 1) {
+      let bestScore = Infinity;
+      for (let y = 1; y < MH - 1; y++) {
+        for (let x = 1; x < MW - 1; x++) {
+          if (!canSpawnLargeMonsterAt(dg, m, x, y)) continue;
+          const bodyCells = monsterBodyCells(m, x, y);
+          const ok = bodyCells.every((cell) =>
+            dg.map[cell.y]?.[cell.x] === T.FLOOR &&
+            !inBarrierZone(cell.x, cell.y) &&
+            !isAvoidPos(cell.x, cell.y) &&
+            !inShopRoom(cell.x, cell.y),
+          );
+          if (!ok) continue;
+          const dist = Math.max(Math.abs(x - m.x), Math.abs(y - m.y));
+          const score = (isInGoalRoom(x, y) ? 0 : 10000) + dist;
+          if (score < bestScore) {
+            bestScore = score;
+            dest = { x, y };
+          }
+        }
+      }
+    } else {
+      dest = findFreeOutsideCell(m.x, m.y, { avoidObjects: true }) || findFreeOutsideCell(m.x, m.y, { avoidObjects: false });
+    }
+    if (dest) {
+      m.x = dest.x;
+      m.y = dest.y;
+      if (m.lastPx !== undefined) m.lastPx = dest.x;
+      if (m.lastPy !== undefined) m.lastPy = dest.y;
+      if (m.disguisedAsItem) {
+        const disguise = (dg.items || []).find((it) => it.itemMimicId === m.id);
+        if (disguise) {
+          disguise.x = dest.x;
+          disguise.y = dest.y;
+        }
+      }
+    } else {
+      for (const cell of monsterBodyCells(m)) {
+        const key = `${cell.x},${cell.y}`;
+        if (candidateKeys.has(key)) blockedKeys.add(key);
+      }
+    }
+  }
+
+  /* 結界予定マスに重なるアイテム・罠・設備を範囲外の空き床へ退避 */
+  for (const it of (dg.items || [])) {
+    if (!it || it.type === "goal" || it.wallEmbedded || it.itemMimicId) continue;
+    const key = `${it.x},${it.y}`;
+    if (!candidateKeys.has(key) || blockedKeys.has(key)) continue;
+    if (it.shopPrice) {
+      blockedKeys.add(key);
+      continue;
+    }
+    const dest = findFreeOutsideCell(it.x, it.y, { avoidObjects: true });
+    if (dest) {
+      it.x = dest.x;
+      it.y = dest.y;
+    }
+  }
+
+  for (const list of [dg.traps, dg.oilyTiles]) {
+    for (const obj of (list || [])) {
+      if (!obj) continue;
+      const key = `${obj.x},${obj.y}`;
+      if (!candidateKeys.has(key) || blockedKeys.has(key)) continue;
+      const dest = findFreeOutsideCell(obj.x, obj.y, { avoidObjects: true });
+      if (dest) {
+        obj.x = dest.x;
+        obj.y = dest.y;
+      }
+    }
+  }
+
+  const fixtureLists = [
+    dg.springs, dg.bigboxes, dg.statues, dg.gachaMachines,
+    dg.vents, dg.dimensionalVaults, dg.pentacles,
+  ];
+  for (const list of fixtureLists) {
+    for (const obj of (list || [])) {
+      if (!obj) continue;
+      const key = `${obj.x},${obj.y}`;
+      if (!candidateKeys.has(key) || blockedKeys.has(key)) continue;
+      const dest = findFreeOutsideCell(obj.x, obj.y, { avoidObjects: true });
+      if (dest) {
+        obj.x = dest.x;
+        obj.y = dest.y;
+      } else {
+        blockedKeys.add(key);
+      }
+    }
+  }
+
+  const placed = [];
+  const existingKeys = new Set((dg.goalBarrierCells || []).map((c) => `${c.x},${c.y}`));
+  const merged = Array.isArray(dg.goalBarrierCells) ? [...dg.goalBarrierCells] : [];
+  for (const { x, y } of candidates) {
+    const key = `${x},${y}`;
+    if (blockedKeys.has(key)) continue;
+    dg.map[y][x] = T.BWALL;
+    placed.push({ x, y });
+    if (!existingKeys.has(key)) {
+      existingKeys.add(key);
+      merged.push({ x, y });
+    }
+  }
+  dg.goalBarrierCells = merged;
+  return placed;
+}
+
+/** キーアイテム取得時に、残っている結界の壊せる壁を全て崩す。 */
+export function shatterGoalBarrier(stateOrDungeon, messages = null, player = null) {
+  if (!stateOrDungeon) return 0;
+  const currentDg = stateOrDungeon.dungeon || stateOrDungeon;
+  const floors = new Set([currentDg, ...Object.values(stateOrDungeon.floors || {})].filter(Boolean));
+  const pl = player || stateOrDungeon.player || null;
+  let brokenTotal = 0;
+  let brokenCurrent = 0;
+  for (const f of floors) {
+    if (!Array.isArray(f.goalBarrierCells) || f.goalBarrierCells.length === 0) continue;
+    for (const { x, y } of f.goalBarrierCells) {
+      if (f.map?.[y]?.[x] === T.BWALL) {
+        f.map[y][x] = T.FLOOR;
+        brokenTotal++;
+        if (f === currentDg) brokenCurrent++;
+        for (const it of (f.items || [])) {
+          if (it && it.x === x && it.y === y && it.wallEmbedded) {
+            uncoverWallEmbeddedItem(it, f, pl);
+          }
+        }
+      }
+    }
+    f.goalBarrierCells = [];
+  }
+  if (brokenCurrent > 0 && Array.isArray(messages)) {
+    messages.push("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+  }
+  return brokenTotal;
+}
+
 export function prepareLastFloor(dg, dungeonType) {
   const _goalPos = getLastFloorGoalPosition(dg);
   /* 下り階段を床に変更 */
@@ -4346,6 +4553,9 @@ export function prepareLastFloor(dg, dungeonType) {
   markItemIdentifiedForDungeon(goalItem, dg);
   dg.items.push(goalItem);
   dg.isLastFloor = true;
+  if (dungeonType !== "tutorial" && dg.floorType !== "tutorialFloor") {
+    buildGoalBarrier(dg, _goalPos);
+  }
 }
 
 /* ===== 隠し宝部屋（最下層の落とし穴で到達） ===== */

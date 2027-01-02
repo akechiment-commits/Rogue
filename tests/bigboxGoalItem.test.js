@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
+vi.mock("react", () => ({ useCallback: fn => fn, useEffect: () => {}, useRef: initial => ({ current: initial }) }));
 import { BB_TYPES, clearPitfallBag, setPitfallBag } from "../items.js";
-import { GOAL_ITEMS, purgeDuplicateGoalItems } from "../dungeon.js";
+import { GOAL_ITEMS, purgeDuplicateGoalItems, prepareLastFloor, buildGoalBarrier, shatterGoalBarrier, genDungeon } from "../dungeon.js";
 import { applyWandEffect } from "../wands.js";
-import { installPlayerHpMessageHook, T } from "../utils.js";
+import { useItemActions } from "../useItemActions.js";
+import { installPlayerHpMessageHook, T, MH, MW } from "../utils.js";
 import { makeEmptyDg, makePlayer } from "./helpers.js";
 
 const source = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
@@ -200,4 +202,143 @@ it("キーアイテムを新たに拾った際、他階層・床・水中・泉�
   expect(state.dungeon.fallenEntities).toEqual([{ kind: "item", entity: keepBread }]);
   expect(state._flockStalkerSnapshot.stolenGoalItem).toBeUndefined();
   expect(state._flockStalkerSnapshot._hasStolenBook).toBeUndefined();
+});
+
+it("prepareLastFloorはキーアイテム周囲2マスを壊せる壁で囲い、既存の地形・上り階段・柱を守りながら敵や物を退避する", () => {
+  const gx = 15, gy = 10;
+  const map = Array.from({ length: MH }, (_, y) =>
+    Array.from({ length: MW }, (_, x) => (x === 0 || x === MW - 1 || y === 0 || y === MH - 1 ? T.WALL : T.FLOOR))
+  );
+  map[gy - 1][gx - 1] = T.WALL;
+  map[gy][gx + 2] = T.WATER;
+  map[gy - 2][gx] = T.SU;
+  map[gy + 1][gx] = T.BWALL; // 既存の壊せる壁（柱）は結界に含めない
+  map[gy][gx] = T.SD;
+
+  const mon = { id: "m1", name: "スライム", x: gx + 1, y: gy, hp: 10, maxHp: 10, bodySize: 1 };
+  const sword = { id: "s1", name: "短剣", type: "weapon", x: gx - 1, y: gy };
+  const trap = { id: "t1", name: "地雷", effect: "land_mine", x: gx, y: gy - 1 };
+  const spring = { id: "sp1", x: gx - 2, y: gy + 2, contents: [] };
+  const box = { id: "bb1", kind: "preserve", x: gx + 2, y: gy - 2, contents: [] };
+  const altar = { id: "a1", x: gx + 1, y: gy + 1 };
+  const dg = makeEmptyDg({
+    map,
+    rooms: [{ x: 10, y: 5, w: 20, h: 15, cx: gx, cy: gy }],
+    stairUp: { x: gx, y: gy - 2 },
+    stairDown: { x: gx, y: gy },
+    monsters: [mon],
+    items: [sword],
+    traps: [trap],
+    springs: [spring],
+    bigboxes: [box],
+    altars: [altar],
+  });
+
+  prepareLastFloor(dg, "beginner");
+
+  expect(dg.map[gy][gx]).toBe(T.FLOOR);
+  expect(dg.map[gy - 1][gx - 1]).toBe(T.WALL);
+  expect(dg.map[gy][gx + 2]).toBe(T.WATER);
+  expect(dg.map[gy - 2][gx]).toBe(T.SU);
+  expect(dg.map[gy + 1][gx + 1]).toBe(T.FLOOR); // 祭壇マスは壁にしない
+
+  const barrierSet = new Set(dg.goalBarrierCells.map(c => `${c.x},${c.y}`));
+  expect(barrierSet.has(`${gx},${gy + 1}`)).toBe(false); // 既存の柱は登録しない
+  expect(dg.goalBarrierCells.length).toBe(24 - 5); // 24マス - (WALL, WATER, SU, 既存BWALL, 祭壇)
+  for (const { x, y } of dg.goalBarrierCells) {
+    expect(Math.max(Math.abs(x - gx), Math.abs(y - gy))).toBeGreaterThanOrEqual(1);
+    expect(Math.max(Math.abs(x - gx), Math.abs(y - gy))).toBeLessThanOrEqual(2);
+    expect(dg.map[y][x]).toBe(T.BWALL);
+  }
+  for (const ent of [mon, sword, trap, spring, box]) {
+    expect(Math.max(Math.abs(ent.x - gx), Math.abs(ent.y - gy))).toBeGreaterThan(2);
+  }
+});
+
+it("チュートリアルのprepareLastFloorはキーアイテム周囲に壊せる壁を作らない", () => {
+  const dg = makeEmptyDg({
+    stairUp: { x: 2, y: 2 },
+    stairDown: { x: 10, y: 10 },
+  });
+  prepareLastFloor(dg, "tutorial");
+  expect(dg.goalBarrierCells || []).toEqual([]);
+  expect(dg.map[10][11]).toBe(T.FLOOR);
+});
+
+it("shatterGoalBarrierは残った結界の壊せる壁だけを崩して壁埋まり道具を露出し、無関係な柱は残す", () => {
+  const gx = 10, gy = 10;
+  const dg = makeEmptyDg({ stairUp: { x: 2, y: 2 }, stairDown: { x: gx, y: gy } });
+  dg.map[gy][gx + 3] = T.BWALL; // 無関係な壊せる壁
+  prepareLastFloor(dg, "beginner");
+  // 一部を先に壊しておく
+  dg.map[gy][gx + 1] = T.FLOOR;
+  const embedded = { id: "emb", name: "薬草", type: "potion", x: gx - 1, y: gy, wallEmbedded: true };
+  dg.items.push(embedded);
+
+  const msgs = [];
+  const broken = shatterGoalBarrier({ dungeon: dg, player: makePlayer() }, msgs);
+  expect(broken).toBe(23);
+  expect(dg.goalBarrierCells).toEqual([]);
+  expect(msgs).toEqual(["キーアイテムの周りの壊せる壁が全て崩れ去った！"]);
+  expect(dg.map[gy][gx + 3]).toBe(T.BWALL);
+  expect(embedded.wallEmbedded).toBeUndefined();
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      expect(dg.map[gy + dy][gx + dx]).toBe(T.FLOOR);
+    }
+  }
+  // 再呼び出しや既に全崩壊ならメッセージなし
+  const msgs2 = [];
+  expect(shatterGoalBarrier({ dungeon: dg, player: makePlayer() }, msgs2)).toBe(0);
+  expect(msgs2).toEqual([]);
+});
+
+it("実際のボス最深層生成でもボスや上り階段を埋めずに結界を配置・全崩壊できる", () => {
+  for (let trial = 0; trial < 12; trial++) {
+    const dg = genDungeon(9, "beginner");
+    prepareLastFloor(dg, "beginner");
+    const boss = dg.monsters.find(m => m.isBoss);
+    expect(dg.map[dg.stairUp.y][dg.stairUp.x]).toBe(T.SU);
+    expect(dg.map[dg.lastFloorGoalPos.y][dg.lastFloorGoalPos.x]).toBe(T.FLOOR);
+    if (boss) {
+      expect(dg.map[boss.y][boss.x]).not.toBe(T.BWALL);
+      expect(dg.map[boss.y][boss.x]).not.toBe(T.WALL);
+    }
+    const expectedCount = dg.goalBarrierCells.length;
+    expect(expectedCount).toBeGreaterThan(0);
+    const broken = shatterGoalBarrier({ dungeon: dg, player: makePlayer() });
+    expect(broken).toBe(expectedCount);
+    expect(dg.goalBarrierCells).toEqual([]);
+  }
+});
+
+it("doSwapItemとGame.jsxの各拾得経路で結界が崩れる（再配置時は結界を再構築）", () => {
+  const gx = 10, gy = 10;
+  const dg = makeEmptyDg({ stairUp: { x: 2, y: 2 }, stairDown: { x: gx, y: gy } });
+  prepareLastFloor(dg, "beginner");
+  const goal = dg.items.find(i => i.type === "goal");
+  const bread = { id: "b1", name: "パン", type: "food" };
+  const player = makePlayer({ x: gx, y: gy, inventory: [bread], maxInventory: 5 });
+  const sr = { current: { player, dungeon: dg, ident: new Set() } };
+  const msgs = [];
+  useItemActions({
+    sr,
+    endTurn: vi.fn(),
+    dnameRef: it => it.name,
+    lu: () => {},
+    setGs: vi.fn(),
+    setMsgs: updater => msgs.push(...(typeof updater === "function" ? updater([]) : updater)),
+    setShowInv: vi.fn(),
+    setSelIdx: vi.fn(),
+    setShowDesc: vi.fn(),
+    withPitfallBag: fn => fn(),
+  }).doSwapItem(0);
+
+  expect(player.inventory).toContain(goal);
+  expect(dg.goalBarrierCells).toEqual([]);
+  expect(msgs).toContain("キーアイテムの周りの壊せる壁が全て崩れ去った！");
+
+  expect(source).toContain("shatterGoalBarrier(sr.current, ml);");
+  expect(source).toContain("shatterGoalBarrier(s, ml);");
+  expect(source).toContain("buildGoalBarrier(d, _goalPos, { avoidPos: d.stairUp });");
 });

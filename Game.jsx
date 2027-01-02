@@ -54,7 +54,7 @@ import { fireTrapPlayer } from "./traps.js";
 import { finishTrapActivationTurn } from "./trapActivationTurn.js";
 import { statueAt, hitStatueWithAction, ensureAltarPriests } from "./fixtures.js";
 import { altarPriestServicePrice, altarPriestServiceTargets } from "./priestServiceRules.js";
-import { genDungeon, genDebugDungeon, genDebugDungeonFloor2, genDebugFloorByDepth, triggerMonsterHouse, prepareLastFloor, getLastFloorGoalPosition, genTreasureRoom, genTutorialFloor, GOAL_ITEMS, purgeFlockBosses, purgeDuplicateGoalItems } from "./dungeon.js";
+import { genDungeon, genDebugDungeon, genDebugDungeonFloor2, genDebugFloorByDepth, triggerMonsterHouse, prepareLastFloor, getLastFloorGoalPosition, buildGoalBarrier, shatterGoalBarrier, genTreasureRoom, genTutorialFloor, GOAL_ITEMS, purgeFlockBosses, purgeDuplicateGoalItems } from "./dungeon.js";
 import { lootPoolForDungeon, trapPoolForDungeon } from "./dungeonContent.js";
 import { trackItem, trackTrap, trackBigbox, stageBigbox, commitPendingBigboxes, resetDiscoveries, restoreDiscoveries, getDiscoveries } from "./DiscoveryTracker.js";
 import { saveGameState, clearGameSave } from "./GameSave.js";
@@ -1488,6 +1488,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         showFirstEncounterTip("goal_item");
         purgeFlockBosses(sr.current);
         purgeDuplicateGoalItems(sr.current, it);
+        shatterGoalBarrier(sr.current, ml);
         ml.push(`★${it.name}を手に入れた！地上に持ち帰ろう！★`);
         removeFloorItem(dg, it);
         go = true;
@@ -2386,9 +2387,11 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         const _dt = sr.current.dungeonType || "beginner";
         const _gtmpl = GOAL_ITEMS[_dt] || GOAL_ITEMS.beginner;
         const _goalPos = getLastFloorGoalPosition(d);
+        if (d.map[_goalPos.y]?.[_goalPos.x] === T.BWALL) d.map[_goalPos.y][_goalPos.x] = T.FLOOR;
         const _goalItem = { ..._gtmpl, id: uid(), x: _goalPos.x, y: _goalPos.y };
         markItemIdentifiedForDungeon(_goalItem, d);
         d.items.push(_goalItem);
+        buildGoalBarrier(d, _goalPos, { avoidPos: d.stairUp });
       }
     }
     if (!sr.current.allBcKnown) {
@@ -4023,6 +4026,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 showFirstEncounterTip("goal_item");
                 purgeFlockBosses(sr.current);
                 purgeDuplicateGoalItems(sr.current, _grIt);
+                shatterGoalBarrier(sr.current, ml);
               }
               else if (!_grIt.shopPrice) maybeTipForItem(_grIt);
               if (_grIt.shopPrice) {
@@ -6799,6 +6803,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
       showFirstEncounterTip("goal_item");
       purgeFlockBosses(s);
       purgeDuplicateGoalItems(s, item);
+      shatterGoalBarrier(s, ml);
     }
     else if (!item.shopPrice) maybeTipForItem(item);
     if (item.shopPrice) {
