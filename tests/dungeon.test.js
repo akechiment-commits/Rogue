@@ -746,7 +746,7 @@ describe("populateHiddenRoom", () => {
     let gemCount = 0;
     let expandCount = 0;
 
-    for (let trial = 0; trial < 300; trial++) {
+    for (let trial = 0; trial < 1500; trial++) {
       const hr = { x: 10, y: 10, w: 5, h: 4 };
       const map = makeHiddenRoomMap(hr);
       const items = [], bigboxes = [], springs = [], traps = [];
@@ -768,7 +768,7 @@ describe("populateHiddenRoom", () => {
     }
 
     // 以前は30%の固定枠で45回以上追加されていたが、通常Bレア枠のみになり激減すること
-    expect(expandCount).toBeLessThan(15);
+    expect(expandCount).toBeLessThan(50);
     // 宝石は店以外で生成されないこと
     expect(gemCount).toBe(0);
     // 低確率サプライズとしてガチャ・石像・祭壇が生成されること

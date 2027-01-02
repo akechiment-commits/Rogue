@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 vi.mock("react", () => ({ useCallback: fn => fn, useRef: current => ({ current }), useEffect: () => {} }));
 import { useItemActions } from "../useItemActions.js";
 import { installPlayerHpMessageHook } from "../utils.js";
-import { consumeSpringCapacity, crumbleYabaiFood, freezeWaterTile, placeItemAt, releaseConfinedMonstersFromPot, soakItemIntoSpring } from "../items.js";
+import { consumeSpringCapacity, crumbleYabaiFood, freezeWaterTile, isItemProtected, placeItemAt, releaseConfinedMonstersFromPot, soakItemIntoSpring } from "../items.js";
 import { MONS, makeMonsterFromBase, monsterAI } from "../monsters.js";
 import { makeSpringWishMode } from "../springRules.js";
 import { grantWish, rollWishChance } from "../wish.js";
@@ -41,7 +41,7 @@ function openSpringWish(action, { hasOtherSpring = true, capacity = 5 } = {}) {
     dropModeRef: { current: null },
     dnameRef: item => item.name, setWishMode: mode => { wishModeRef.current = mode; },
     setThrowMode: mode => { throwMode = mode; }, grantWish, rollWishChance, withPitfallBag: fn => fn,
-    installPlayerHpMessageHook, soakItemIntoSpring, placeItemAt, releaseConfinedMonstersFromPot, crumbleYabaiFood,
+    installPlayerHpMessageHook, isItemProtected, soakItemIntoSpring, placeItemAt, releaseConfinedMonstersFromPot, crumbleYabaiFood,
     makeSpringWishMode, consumeSpringCapacity,
     consumeActiveSpring: vi.fn(),
   };

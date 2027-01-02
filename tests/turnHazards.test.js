@@ -69,7 +69,7 @@ describe("resolveTurnHazards", () => {
       fireTrapPlayer: (trap) => calls.push(trap),
     }));
 
-    expect(result).toEqual({ spinFired: true });
+    expect(result).toEqual({ spinFired: true, spinPitfall: false });
     expect(calls).toEqual([spin]);
     expect(state._pendingSpin).toBeUndefined();
   });

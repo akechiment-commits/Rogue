@@ -143,7 +143,7 @@ describe("追加大箱", () => {
     const gameSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
     const curseIdx = gameSrc.indexOf('} else if (bb.kind === "curse") {\n        if (item.type === "goal"');
     expect(curseIdx).toBeGreaterThan(-1);
-    const curseBlock = gameSrc.slice(curseIdx, curseIdx + 500);
+    const curseBlock = gameSrc.slice(curseIdx, curseIdx + 1500);
     expect(curseBlock).not.toContain("rotFood");
     expect(curseBlock).not.toContain("crumbleYabaiFood");
     expect(curseBlock).toContain("item.cursed = true;");

@@ -191,7 +191,8 @@ describe("ひったくり", () => {
 
   it("呪われたテレポートの魔方陣下でも泥棒はturnAttacks上限を超えて2重に盗まない", () => {
     const base = MONS.find((m) => m.subtype === "thief");
-    const thief = makeMonsterFromBase(base, 1, 5, 5, { aware: true, alwaysUseSpecial: true, turnAttacks: 0 });
+    const thief = makeMonsterFromBase(base, 1, 5, 5, { aware: true, turnAttacks: 0 });
+    thief.alwaysUseSpecial = true;
     const item1 = { id: "it1", name: "パン", type: "food" };
     const item2 = { id: "it2", name: "薬", type: "potion" };
     const player = makePlayer({ x: 6, y: 5, inventory: [item1, item2] });
