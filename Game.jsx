@@ -2473,6 +2473,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         if (dg.monsters?.some(m => monsterOccupiesCell(m, x, y))) continue;
         if (statueAt(dg, x, y)) continue;
         if (dg.pentacles?.some(pc => pc.kind === "sanctuary" && pc.x === x && pc.y === y)) continue;
+        if (dg.hiddenRooms?.some(hr => x >= hr.x && x < hr.x + hr.w && y >= hr.y && y < hr.y + hr.h)) continue;
         if (Math.max(Math.abs(x - p.x), Math.abs(y - p.y)) >= 4) {
           candidates.push([x, y]);
         }
@@ -2486,6 +2487,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
           if (dg.monsters?.some(m => monsterOccupiesCell(m, x, y))) continue;
           if (statueAt(dg, x, y)) continue;
           if (dg.pentacles?.some(pc => pc.kind === "sanctuary" && pc.x === x && pc.y === y)) continue;
+          if (dg.hiddenRooms?.some(hr => x >= hr.x && x < hr.x + hr.w && y >= hr.y && y < hr.y + hr.h)) continue;
           candidates.push([x, y]);
         }
       }
@@ -2531,6 +2533,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
         if (dg.monsters?.some((monster) => monsterOccupiesCell(monster, x, y))) continue;
         if (statueAt(dg, x, y)) continue;
         if (dg.pentacles?.some((pc) => pc.kind === "sanctuary" && pc.x === x && pc.y === y)) continue;
+        if (dg.hiddenRooms?.some((hr) => x >= hr.x && x < hr.x + hr.w && y >= hr.y && y < hr.y + hr.h)) continue;
         candidates.push([x, y]);
       }
     }

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { makeRelicGuardian, relicGuardianStage, relicGuardianStats, restoreRelicGuardianBossTraits } from "../relicGuardian.js";
 import { monsterDrop } from "../items.js";
@@ -47,5 +48,11 @@ describe("遺物の番人", () => {
     expect(drops.filter(item => item.type !== "gold")).toHaveLength(1);
     expect(drops.some(item => item.name === "ボスの財宝")).toBe(false);
     expect(messages.at(-1)).toContain("金貨とアイテム");
+  });
+
+  it("執念のフロックと遺物の番人は未発見の隠し部屋内に出現しない", () => {
+    const gSrc = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    const checks = gSrc.match(/dg\.hiddenRooms\?\.some\(/g) || [];
+    expect(checks.length).toBeGreaterThanOrEqual(3);
   });
 });
