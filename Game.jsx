@@ -4053,17 +4053,33 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
             if (_trapHere?.effect === "bone") {
               /* 骨は踏んでも発動しない。無言でターンだけ消費せず、存在を言う */
               ml.push(`${_trapHere.name || "骨"}の上にいる。`);
-            } else if (_trapHere) {
-              if (isPlayerFloating(p, dg)) {
-                if (_trapHere.revealed) ml.push("浮遊しているので罠を作動させられない！");
+            } else if (_trapHere && (dg.timeStopTurns || 0) > 0) {
+              if (_trapHere.revealed) {
+                ml.push("時間停止中のため罠は作動しない。");
               } else {
-                const _tnFn = (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
-                showFirstEncounterTip("trap");
-                const _tr2 = fireTrapPlayer(_trapHere, p, dg, ml, _tnFn, lu, { ident: sr.current?.ident, bbFn: bigboxAddItem });
-                if (_tr2 === "pitfall") {
-                  const nd2 = chgFloor(p, 1, true);
-                  if (nd2) { st.dungeon = nd2; ml.push(`地下${p.depth}階に落ちた！`); spawnFlockStalker(st, p, nd2, ml, 1); }
-                }
+                const _pentHere = pentacleExamineMessage(dg, p.x, p.y, { feet: true });
+                const _terrainHere = terrainExamineMessage(dg, p.x, p.y, { feet: true });
+                if (_pentHere) ml.push(_pentHere);
+                if (_terrainHere) ml.push(_terrainHere);
+                if (!_pentHere && !_terrainHere) ml.push("ここには何もない。");
+              }
+            } else if (_trapHere && isPlayerFloating(p, dg)) {
+              if (_trapHere.revealed) {
+                ml.push("浮遊しているので罠を作動させられない！");
+              } else {
+                const _pentHere = pentacleExamineMessage(dg, p.x, p.y, { feet: true });
+                const _terrainHere = terrainExamineMessage(dg, p.x, p.y, { feet: true });
+                if (_pentHere) ml.push(_pentHere);
+                if (_terrainHere) ml.push(_terrainHere);
+                if (!_pentHere && !_terrainHere) ml.push("ここには何もない。");
+              }
+            } else if (_trapHere) {
+              const _tnFn = (it) => itemDisplayName(it, sr.current?.fakeNames, sr.current?.ident, sr.current?.nicknames);
+              showFirstEncounterTip("trap");
+              const _tr2 = fireTrapPlayer(_trapHere, p, dg, ml, _tnFn, lu, { ident: sr.current?.ident, bbFn: bigboxAddItem });
+              if (_tr2 === "pitfall") {
+                const nd2 = chgFloor(p, 1, true);
+                if (nd2) { st.dungeon = nd2; ml.push(`地下${p.depth}階に落ちた！`); spawnFlockStalker(st, p, nd2, ml, 1); }
               }
               acted = true;
             } else {
@@ -6791,6 +6807,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
   const _doFloorTrap = (trap) => {
     const s = sr.current; if (!s) return;
     const _p = s.player, _dg = s.dungeon, ml = [];
+    if ((_dg.timeStopTurns || 0) > 0) { setMsgs(prev => [...prev.slice(-80), "時間停止中のため罠は作動しない！"]); return; }
     if (isPlayerFloating(_p, _dg)) { setMsgs(prev => [...prev.slice(-80), "浮遊しているので罠を作動させられない！"]); return; }
     const _tnFn = (it) => itemDisplayName(it, s.fakeNames, s.ident, s.nicknames);
     showFirstEncounterTip("trap");

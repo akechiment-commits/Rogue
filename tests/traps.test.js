@@ -845,4 +845,12 @@ describe("removeTrap break loot", () => {
     expect(facingIdx).toBeGreaterThan(0);
     expect(trapIdx).toBeGreaterThan(facingIdx);
   });
+
+  it("Game.jsx の interact と _doFloorTrap は時間停止を尊重し、浮遊時の隠し罠で無言ターン消費しない", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../Game.jsx", import.meta.url), "utf8");
+    expect(src).toContain("} else if (_trapHere && (dg.timeStopTurns || 0) > 0) {");
+    expect(src).toContain("} else if (_trapHere && isPlayerFloating(p, dg)) {");
+    expect(src).toContain('if ((_dg.timeStopTurns || 0) > 0) { setMsgs(prev => [...prev.slice(-80), "時間停止中のため罠は作動しない！"]); return; }');
+  });
 });
