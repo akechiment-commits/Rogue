@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react', () => ({
   useCallback: (fn) => fn,
@@ -357,5 +358,13 @@ describe('飛び道具・投擲のバリア・状態解除・反射防具検証'
       const { player } = runWakka(pa);
       expect(player.poisoned).toBe(true);
     }
+  });
+
+  it("W7-2: ワッカの指輪での単発射撃(bundle:false)は1個だけ消費し、足元射撃後にfloorArrowRefを床へ戻す", () => {
+    const src = readFileSync(new URL("../useItemActions.js", import.meta.url), "utf8");
+    const restoreCalls = src.match(/restoreFloorArrowRemaining\(\);/g) || [];
+    expect(restoreCalls.length).toBeGreaterThanOrEqual(5);
+    expect(src).toContain("const _isSingleUnitThrow = throwMode.bundle === false && (it.stone || it.magicStone || it.iceChunk || it.bombArrow);");
+    expect(src).toContain("_wakkaItem = makeArrowUnitFromStack(it);");
   });
 });

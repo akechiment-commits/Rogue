@@ -4230,6 +4230,17 @@ export function useItemActions({
       const _forceMiss = _throwRelated && hasRingEffect(p, "miss_throw_ring");
       const shootWithPitfallBag = (itemIdx, outgoingBolt, options) =>
         withPitfallBag(() => shootArrow(p, dg, itemIdx, dx, dy, ml, lu, bigboxAddItem, pushAnim, outgoingBolt, options));
+      const restoreFloorArrowRemaining = () => {
+        if (floorArrowRef?.current) {
+          const _fa = floorArrowRef.current;
+          floorArrowRef.current = null;
+          const _faI = p.inventory.indexOf(_fa);
+          if (_faI !== -1) {
+            p.inventory.splice(_faI, 1);
+            withPitfallBag(() => placeItemAt(dg, p.x, p.y, _fa, ml, new Set(), 0, p));
+          }
+        }
+      };
       if (mode === "shoot_equipped") {
         if (!p.arrow || p.arrow.count <= 0) {
           ml.push("矢がない！");
@@ -4254,15 +4265,7 @@ export function useItemActions({
           });
           if (p.arrow && !p.inventory.includes(p.arrow)) p.arrow = null;
           /* 床から拾って射った矢は、残弾があれば足元へ戻す。 */
-          if (floorArrowRef?.current) {
-            const _fa = floorArrowRef.current;
-            floorArrowRef.current = null;
-            const _faI = p.inventory.indexOf(_fa);
-            if (_faI !== -1) {
-              p.inventory.splice(_faI, 1);
-              withPitfallBag(() => placeItemAt(dg, p.x, p.y, _fa, ml, new Set(), 0, p));
-            }
-          }
+          restoreFloorArrowRemaining();
           endTurn(sr.current, p, ml);
           if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
           setThrowMode(null);
@@ -4275,15 +4278,7 @@ export function useItemActions({
         shootWithPitfallBag(idx, _shOutBolt, { forceMiss: _forceMiss });
         if (p.arrow && !p.inventory.includes(p.arrow)) p.arrow = null;
         /* 床から射った矢/石は残量を床に戻す */
-        if (floorArrowRef?.current) {
-          const _fa = floorArrowRef.current;
-          floorArrowRef.current = null;
-          const _faI = p.inventory.indexOf(_fa);
-          if (_faI !== -1) {
-            p.inventory.splice(_faI, 1);
-            withPitfallBag(() => placeItemAt(dg, p.x, p.y, _fa, ml, new Set(), 0, p));
-          }
-        }
+        restoreFloorArrowRemaining();
       } else if (mode === "wand_wave") {
         const floorWand = throwMode.floorWand;
         const it = floorWand ?? p.inventory[idx];
@@ -4525,6 +4520,7 @@ export function useItemActions({
             verb: "投げた",
             label: _label,
           }));
+          restoreFloorArrowRemaining();
           endTurn(sr.current, p, ml);
           if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
           setThrowMode(null);
@@ -4559,11 +4555,24 @@ export function useItemActions({
             .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]
           : null;
         if (_wakkaRingThrow && (_isFarcast || _wakkaTarget)) {
-          const _wakkaName = dnameRef(it);
-          if (!_isFarcast && _wakkaTarget) {
-            pushItemFlyAnim(p.x, p.y, _wakkaTarget.x, _wakkaTarget.y, it.tile, null, { flightArc: true });
+          const _isSingleUnitThrow = throwMode.bundle === false && (it.stone || it.magicStone || it.iceChunk || it.bombArrow);
+          let _wakkaItem = it;
+          if (_isSingleUnitThrow) {
+            it.count = Math.max(0, (Number(it.count) || 1) - 1);
+            if (it.count <= 0) {
+              p.inventory.splice(idx, 1);
+              if (p.arrow === it) p.arrow = null;
+            }
+            peelShopArrowUnit(it);
+            _wakkaItem = makeArrowUnitFromStack(it);
+          } else {
+            p.inventory.splice(idx, 1);
+            if (p.arrow === it) p.arrow = null;
           }
-          p.inventory.splice(idx, 1);
+          const _wakkaName = dnameRef(_wakkaItem);
+          if (!_isFarcast && _wakkaTarget) {
+            pushItemFlyAnim(p.x, p.y, _wakkaTarget.x, _wakkaTarget.y, _wakkaItem.tile, null, { flightArc: true });
+          }
           ml.push(_wakkaName + "を投げた！");
           if (_isFarcast) {
             ml.push(_wakkaName + "は遠投の力で消滅した。");
@@ -4578,7 +4587,7 @@ export function useItemActions({
                   if (it.type === "potion") breakThrownPotionAt(x, y);
                   else scatterPotContents(it, dg, x, y, p, ml, lu, dnameRef);
                 } else {
-                  placeItemAt(dg, x, y, it, ml, new Set(), 0, p);
+                  placeItemAt(dg, x, y, _wakkaItem, ml, new Set(), 0, p);
                 }
               });
             } else if (monReflectsProjectiles(_wakkaTarget)) {
@@ -4685,7 +4694,7 @@ export function useItemActions({
               const _wakkaWasMole = monSubmergesProjectiles(_wakkaTarget);
               if (_wakkaWasMole) _wakkaTarget._wakkaRingHit = true;
               try {
-                throwItemAlongLine(p, dg, it, 0, 0, 10, ml, p, lu, {
+                throwItemAlongLine(p, dg, _wakkaItem, 0, 0, 10, ml, p, lu, {
                   homingTarget: _wakkaTarget,
                   bypassDodgemole: true,
                   skipProjectileAnim: true,
@@ -4698,6 +4707,7 @@ export function useItemActions({
               }
             }
           }
+          restoreFloorArrowRemaining();
           endTurn(sr.current, p, ml);
           if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
           setThrowMode(null);
@@ -5001,6 +5011,7 @@ export function useItemActions({
               withPitfallBag(() => placeItemAt(dg, _stLx2, _stLy2, _invStDrop(), ml, _stft2, 0, p));
             }
           }
+          restoreFloorArrowRemaining();
           endTurn(sr.current, p, ml);
           if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
           setThrowMode(null);
@@ -5103,6 +5114,7 @@ export function useItemActions({
               detonateBombArrow(_baLx2, _baLy2, it, dg, p, ml, lu, _baAtk2, _baNF2);
             }
           }
+          restoreFloorArrowRemaining();
           endTurn(sr.current, p, ml);
           if (ml.length) setMsgs((prev) => [...prev.slice(-80), ...ml]);
           setThrowMode(null);
