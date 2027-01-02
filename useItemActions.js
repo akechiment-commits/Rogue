@@ -4586,7 +4586,93 @@ export function useItemActions({
                   withPitfallBag(() => placeItemAt(dg, p.x, p.y, it, ml, new Set(), 0, p));
                 }
               } else if (it.type === "potion") reflectThrownPotion(_wakkaTarget, _wakkaTarget.x, _wakkaTarget.y);
-              else reflectMagicStoneToPlayer(p, _wakkaTarget, _wakkaName, it.atk || 5, ml);
+              else if (it.type === "pot") {
+                ml.push(`${_wakkaName}が${_wakkaTarget.name}に弾き返された！`);
+                pushItemReturnAnim(_wakkaTarget.x, _wakkaTarget.y, p.x, p.y, it.tile);
+                if (!consumeBarrier(p, ml)) {
+                  const _wpDmg = calcProjectileDmg(p, 5, 0);
+                  p.deathCause = `${_wakkaTarget.name}に跳ね返された${_wakkaName}に当たって`;
+                  p.hp -= _wpDmg;
+                  ml.push(`跳ね返された${_wakkaName}が${pl()}に命中！${_wpDmg}ダメージ！`);
+                  interruptPlayerSleep(p, ml);
+                  resolveParalysisHit(p, ml);
+                  if (it.potEffect === "imprison") {
+                    const _impRes = confinePlayerInImprisonPot(it, p, dg, ml, dnameRef);
+                    if (_impRes === true) p.inventory.push(it);
+                    else scatterPotContents(it, dg, p.x, p.y, p, ml, lu, dnameRef, { killerMon: _wakkaTarget, sourceIsPlayer: false });
+                  } else {
+                    scatterPotContents(it, dg, p.x, p.y, p, ml, lu, dnameRef, { killerMon: _wakkaTarget, sourceIsPlayer: false });
+                  }
+                }
+              } else {
+                ml.push(`${_wakkaName}が${_wakkaTarget.name}に弾き返された！`);
+                pushItemReturnAnim(_wakkaTarget.x, _wakkaTarget.y, p.x, p.y, it.tile);
+                if (!consumeBarrier(p, ml)) {
+                  const _wkAtk = it.type === "gold" ? 0 : (it.atk || thrownItemAttack(it));
+                  const _wkDmg = it.type === "gold" ? Math.max(1, Math.floor((it.value || 0) / 10)) : calcProjectileDmg(p, _wkAtk, 0);
+                  p.deathCause = `${_wakkaTarget.name}に跳ね返された${_wakkaName}に当たって`;
+                  p.hp -= _wkDmg;
+                  ml.push(`跳ね返された${_wakkaName}が${pl()}に命中！${_wkDmg}ダメージ！消滅した。`);
+                  interruptPlayerSleep(p, ml);
+                  resolveParalysisHit(p, ml);
+                  if (it.type === "arrow" && it.poison) {
+                    if (hasRingEffect(p, "antidote_ring")) ml.push("毒消しの指輪が毒を防いだ！");
+                    else {
+                      const _poison = applyPlayerPoison(p);
+                      ml.push(statusResultMessage(_poison, `毒矢で毒状態(${_poison.turns}ターン)になった！${_poison.atkLoss > 0 ? "攻撃力が下がった！" : ""}`));
+                    }
+                  } else if (it.type === "food" && it.yabai) {
+                    if (hasAbility(p.armor, "yabai_proof")) {
+                      ml.push("防具がヤバイ食料の効果を防いだ！(耐ヤバイ食料)");
+                    } else {
+                      const _rfyDmg = rng(15, 25);
+                      p.hp -= _rfyDmg;
+                      p.deathCause = "跳ね返されたヤバイ食料に当たって";
+                      ml.push(`ヤバイ食料がぶつかって食べさせられた！さらに${_rfyDmg}ダメージ！`);
+                      if (hasRingEffect(p, "antidote_ring")) ml.push("毒消しの指輪が毒を防いだ！");
+                      else {
+                        const _poison = applyYabaiPoison(p, "player");
+                        ml.push(statusResultMessage(_poison, `食中毒になった！毒状態(${_poison.turns}ターン)になった！${_poison.atkLoss > 0 ? `攻撃力が${_poison.atkLoss}下がった！` : ""}`));
+                      }
+                      if (!isStatusImmune(p, ml)) {
+                        const _rfAilments = [];
+                        if (hasAbility(p.armor, "confuse_proof")) ml.push("防具が混乱を防いだ！(耐混乱)");
+                        else {
+                          const _rfConfuseT = statusTurns("confuse", { kind: "player" });
+                          if (applyPlayerConfusion(p, _rfConfuseT, ml)) _rfAilments.push(`混乱(${_rfConfuseT}ターン)`);
+                        }
+                        if (hasAbility(p.armor, "bewitch_proof")) ml.push("防具が幻惑を防いだ！(耐惑わし)");
+                        else {
+                          const _rfBewitchT = statusTurns("bewitch", { kind: "player" });
+                          p.bewitchedTurns = (p.bewitchedTurns || 0) + _rfBewitchT;
+                          _rfAilments.push(`幻惑(${_rfBewitchT}ターン)`);
+                        }
+                        if (hasAbility(p.armor, "slow_proof")) ml.push("防具が鈍足を防いだ！(耐鈍足)");
+                        else {
+                          const _rfSlowT = statusTurns("slow", { kind: "player" });
+                          p.slowTurns = (p.slowTurns || 0) + _rfSlowT;
+                          _rfAilments.push(`鈍足(${_rfSlowT}ターン)`);
+                        }
+                        if (_rfAilments.length > 0) ml.push(`${_rfAilments.join("・")}状態になった！`);
+                      }
+                    }
+                  } else if (it.type === "food" && it.rotten && !it.yabai) {
+                    if (hasRingEffect(p, "antidote_ring")) ml.push("毒消しの指輪が毒を防いだ！");
+                    else {
+                      const _poison = applyPlayerPoison(p);
+                      ml.push(statusResultMessage(_poison, `腐った食料がぶつかった！毒状態(${_poison.turns}ターン)になった！${_poison.atkLoss > 0 ? "攻撃力が下がった！" : ""}`));
+                    }
+                  }
+                  if (it.type === "food") applyFoodEffectsOnHit(it, "player", p, dg, p, ml, lu);
+                  if (it.type === "wand") {
+                    const _rfSnap = { type: "wand", effect: it.effect, charges: it.charges ?? 0, blessed: !!it.blessed, cursed: !!it.cursed, name: it.name };
+                    const _wrDx = Math.sign(p.x - _wakkaTarget.x) || 1, _wrDy = Math.sign(p.y - _wakkaTarget.y) || 0;
+                    withPitfallBag(() => triggerWandBreakEffect(_rfSnap, p.x, p.y, dg, p, ml, lu, {
+                      singleTargetKind: "player", singleTarget: p, effectDx: -_wrDx, effectDy: -_wrDy,
+                    }));
+                  }
+                }
+              }
             } else {
               const _wakkaWasMole = monSubmergesProjectiles(_wakkaTarget);
               if (_wakkaWasMole) _wakkaTarget._wakkaRingHit = true;

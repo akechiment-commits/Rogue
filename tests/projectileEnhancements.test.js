@@ -304,4 +304,58 @@ describe('飛び道具・投擲のバリア・状態解除・反射防具検証'
       expect(msgs.some(m => m.includes("爆発"))).toBe(false);
     }
   });
+
+  it("ワッカの指輪投擲が反射された際も壺・杖・食料・毒矢の効果が保持され、バリアで防げる", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const runWakka = (item, playerExtra = {}) => {
+      const player = makePlayer({
+        x: 2, y: 2, depth: 1, hp: 100, maxHp: 100, hunger: 20, maxHunger: 100,
+        rings: [{ type: "ring", effect: "wakka_ring" }],
+        inventory: [item],
+        ...playerExtra,
+      });
+      const reflector = { id: "ref1", name: "ミラー", x: 5, y: 4, hp: 50, maxHp: 50, subtype: "reflector" };
+      const dungeon = makeEmptyDg({ depth: 1, monsters: [reflector], rooms: [] });
+      const sr = { current: { player, dungeon, ident: new Set() } };
+      const msgs = [];
+      const actions = useItemActions({
+        sr, endTurn: vi.fn(), dnameRef: (it) => it.name, lu: () => {},
+        setGs: () => {}, setMsgs: (fn) => msgs.push(...fn([])), setShowInv: () => {}, setSelIdx: () => {}, setShowDesc: () => {},
+        setThrowMode: vi.fn(), throwMode: { idx: 0, mode: "throw" },
+        pushAnim: () => {}, withPitfallBag: (fn) => fn(),
+      });
+      actions.execDirection(1, 0);
+      return { player, dungeon, msgs };
+    };
+
+    // 壺反射 -> 中身が足元に散らばる
+    {
+      const inner = { id: "in1", name: "パン", type: "food", value: 20 };
+      const pot = { id: "pt1", name: "保存の壺", type: "pot", potEffect: "none", capacity: 2, contents: [inner] };
+      const { dungeon, player } = runWakka(pot);
+      expect(dungeon.items).toContain(inner);
+      expect(player.hp).toBeLessThan(100);
+    }
+    // 杖反射 -> バリアで破壊効果も防ぐ
+    {
+      const wand = { id: "w1", name: "魔法の杖", type: "wand", effect: "lightning", charges: 4 };
+      const { player, msgs } = runWakka(wand, { barrier: 1 });
+      expect(player.barrier).toBe(0);
+      expect(player.hp).toBe(100);
+      expect(msgs.some(m => m.includes("雷"))).toBe(false);
+    }
+    // 食料反射 -> 満腹度回復 & ヤバイ食料は耐ヤバイ食料を尊重
+    {
+      const food = { id: "f1", name: "ヤバイパン", type: "food", value: 40, yabai: true };
+      const { player } = runWakka(food, { armor: { type: "armor", abilities: ["yabai_proof"] } });
+      expect(player.poisoned).toBeFalsy();
+      expect(player.confusedTurns || 0).toBe(0);
+    }
+    // 毒矢反射 -> 毒付与
+    {
+      const pa = { id: "pa1", name: "毒矢", type: "arrow", poison: true, count: 1, atk: 3 };
+      const { player } = runWakka(pa);
+      expect(player.poisoned).toBe(true);
+    }
+  });
 });
