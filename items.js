@@ -598,9 +598,9 @@ export const ITEMS = [
     desc:"床を1マスずつ這い、敵・壁・罠に触れると強力な爆発を起こす爆弾。爆発範囲内の地雷・時限爆弾も誘爆する。地雷を起動すると地雷の爆発後に自身も誘爆する。水に入るとその場に沈んで残り、泉では泉に入る。投げる（束）では束数に応じて爆発範囲が広がり、2個以上なら自分のHPが1になる。99個まで束にできる。", tile:23 },
   { name:"誘導弾", type:"arrow", atk:7, specialProjectile:"homing", count:3, rarity:"B", weight:2, sellPrice:220,
     desc:"近くの敵を追尾し、1ターンに1マスずつ進んで重なる弾。99個まで束にできる。", tile:23 },
-  { name:"毒矢",     type:"arrow", atk:2, poison:true, count:3,   rarity:"D", weight:8,  sellPrice:30,   desc:"毒を持つ矢。命中すると毒効果。99本まで束にできる。",           tile:23 },
+  { name:"毒矢",     type:"arrow", atk:2, poison:true, count:3,   rarity:"C", weight:4,  sellPrice:30,   desc:"毒を持つ矢。命中すると毒効果。99本まで束にできる。",           tile:23 },
   { name:"貫きの矢", type:"arrow", atk:5, pierce:true, count:3,   rarity:"C", weight:4,  sellPrice:60,   desc:"全てを貫通して飛ぶ矢。99本まで束にできる。", tile:23 },
-  { name:"強矢",     type:"arrow", atk:8, strong:true,   count:3,   rarity:"C", weight:4,  sellPrice:80,   desc:"攻撃力の高い強力な矢。99本まで束にできる。",                   tile:23 },
+  { name:"強矢",     type:"arrow", atk:8, strong:true,   count:3,   rarity:"D", weight:8,  sellPrice:80,   desc:"攻撃力の高い強力な矢。99本まで束にできる。",                   tile:23 },
 ];
 
 /** 空き瓶で敵を倒した際に出現する、レア度重み付きの通常薬を1つ生成する。 */
@@ -758,9 +758,9 @@ export function getInnateEquipmentAbilityIds(item) {
 }
 
 export const ARROW_T         = { name:"矢",       type:"arrow", atk:3,                 rarity:"E", weight:12, sellPrice:10,  desc:"99本まで束にできる矢。",                 count:1, tile:23 };
-export const POISON_ARROW_T  = { name:"毒矢",     type:"arrow", atk:2, poison:true,     rarity:"D", weight:8,  sellPrice:30,  desc:"毒を持つ矢。99本まで束にできる。",        count:1, tile:23 };
+export const POISON_ARROW_T  = { name:"毒矢",     type:"arrow", atk:2, poison:true,     rarity:"C", weight:4,  sellPrice:30,  desc:"毒を持つ矢。99本まで束にできる。",        count:1, tile:23 };
 export const PIERCING_ARROW_T= { name:"貫きの矢", type:"arrow", atk:5, pierce:true,     rarity:"C", weight:4,  sellPrice:60,  desc:"全てを貫通して飛ぶ矢。99本まで束にできる。", count:1, tile:23 };
-export const STRONG_ARROW_T  = { name:"強矢",     type:"arrow", atk:8, strong:true,       rarity:"C", weight:4,  sellPrice:80,  desc:"攻撃力の高い強力な矢。99本まで束にできる。", count:1, tile:23 };
+export const STRONG_ARROW_T  = { name:"強矢",     type:"arrow", atk:8, strong:true,       rarity:"D", weight:8,  sellPrice:80,  desc:"攻撃力の高い強力な矢。99本まで束にできる。", count:1, tile:23 };
 export const RIGHT_STONE_CHANCE = 0.05;
 export const STONE_T        = { name:"石",       type:"arrow", atk:3, stone:true,      rarity:"E", weight:12, sellPrice:5,   desc:"必ず3マス先に着弾し、途中の敵や物体を飛び越える。束投げは全個数を消費し、攻撃力が束数分上がる。99個まで束にできる。",  count:1, tile:TI.STONE_PROJECTILE };
 export const RIGHT_STONE_T    = { ...STONE_T, name:"右", rightStone:true, desc:"必ず3マス右に着弾し、途中の敵や物体を飛び越える。", };
@@ -777,10 +777,10 @@ export const ARROW_BUNDLE_RANGES = {
   "誘導弾":       { shop: [2, 6],  loot: [2, 4], floor: [2, 3] },
   "魚雷":         { shop: [2, 5],  loot: [1, 3], floor: [1, 3] },
   "爆弾矢":       { shop: [2, 6],  loot: [2, 4], floor: [2, 3] },
-  "強矢":         { shop: [3, 8],  loot: [2, 6], floor: [2, 4] },
+  "強矢":         { shop: [3, 8],  loot: [2, 6], floor: [3, 8] },
   "貫きの矢":     { shop: [3, 10], loot: [3, 8], floor: [2, 5] },
   "毒矢":         { shop: [3, 10], loot: [2, 6], floor: [2, 4] },
-  "矢":           { shop: [5, 20], loot: [3, 15], floor: [3, 15] },
+  "矢":           { shop: [5, 20], loot: [3, 15], floor: [5, 12] },
 };
 export function rollArrowBundleCount(name, context) {
   const range = ARROW_BUNDLE_RANGES[name]?.[context];

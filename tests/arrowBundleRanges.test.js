@@ -8,10 +8,10 @@ describe("arrow bundle ranges", () => {
       "誘導弾": { shop: [2, 6], loot: [2, 4], floor: [2, 3] },
       "魚雷": { shop: [2, 5], loot: [1, 3], floor: [1, 3] },
       "爆弾矢": { shop: [2, 6], loot: [2, 4], floor: [2, 3] },
-      "強矢": { shop: [3, 8], loot: [2, 6], floor: [2, 4] },
+      "強矢": { shop: [3, 8], loot: [2, 6], floor: [3, 8] },
       "貫きの矢": { shop: [3, 10], loot: [3, 8], floor: [2, 5] },
       "毒矢": { shop: [3, 10], loot: [2, 6], floor: [2, 4] },
-      "矢": { shop: [5, 20], loot: [3, 15], floor: [3, 15] },
+      "矢": { shop: [5, 20], loot: [3, 15], floor: [5, 12] },
     });
   });
 

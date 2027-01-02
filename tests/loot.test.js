@@ -98,4 +98,11 @@ describe("pickLootFromPool", () => {
     expect(monsterRandomDropChance({})).toBe(MONSTER_RANDOM_DROP_RATE.plainOrSplitter);
     expect(monsterRandomDropChance({ subtype: "archer" })).toBe(0.05);
   });
+
+  it("強矢と毒矢のレア度・重みが入れ替わっている", () => {
+    const strong = ITEMS.find((i) => i.name === "強矢");
+    const poison = ITEMS.find((i) => i.name === "毒矢");
+    expect(strong).toMatchObject({ rarity: "D", weight: 8 });
+    expect(poison).toMatchObject({ rarity: "C", weight: 4 });
+  });
 });
