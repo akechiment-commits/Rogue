@@ -5506,7 +5506,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 const _itd = clampDmgFixed(m, _potDmg(m.def), true);
                 m.hp -= _itd;
                 ml.push(`${_idn}が${m.name}に命中！${_itd}ダメージ！`);
-                if (_healPotAmt > 0) {
+                if (_healPotAmt > 0 && m.hp > 0) {
                   if (m.kind === "undead") {
                     m.hp -= _healPotAmt;
                     ml.push(`回復の光が${m.name}に${_healPotAmt}ダメージを与えた！`);
@@ -5524,7 +5524,7 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 const _scPotPlayerDmg = _potDmg(0);
                 p.hp -= _scPotPlayerDmg;
                 ml.push(`${_idn}が${pl()}に命中！${_scPotPlayerDmg}ダメージ！`);
-                if (_healPotAmt > 0) {
+                if (_healPotAmt > 0 && p.hp > 0) {
                   const _prevHp = p.hp;
                   p.hp = Math.min(p.maxHp, p.hp + _healPotAmt);
                   if (p.hp > _prevHp) ml.push(`${pl()}のHPが${p.hp - _prevHp}回復した！`);
@@ -5629,22 +5629,45 @@ export default function RoguelikeGame({ dungeonConfig, onReturnToHub, onGameOver
                 }
                 ml.push(_pmsg);
                 if (item.type === "food" && item.yabai) {
-                  const _syScDmg = rng(15, 25);
-                  p.hp -= _syScDmg;
-                  p.deathCause = "ヤバイ食料が当たって";
-                  ml.push(`ヤバイ食料がぶつかって食べさせられた！さらに${_syScDmg}ダメージ！`);
-                  if (hasRingEffect(p, "antidote_ring")) {
-                    ml.push("毒消しの指輪が毒を防いだ！");
+                  if (hasAbility(p.armor, "yabai_proof")) {
+                    ml.push("しかし防具がヤバイ食料の効果を防いだ！(耐ヤバイ食料)");
                   } else {
-                    const _poison = applyYabaiPoison(p, "player");
-                    ml.push(statusResultMessage(_poison, `食中毒になった！毒状態(${_poison.turns}ターン)になった！${_poison.atkLoss > 0 ? `攻撃力が${_poison.atkLoss}下がった！` : ""}`));
-                  }
-                  const _yConfuseT = statusTurns("confuse", { kind: "player" });
-                  const _ySlowT = statusTurns("slow", { kind: "player" });
-                  if (!isStatusImmune(p, ml)) {
-                    const confused = applyPlayerConfusion(p, _yConfuseT, ml);
-                    p.slowTurns = (p.slowTurns || 0) + _ySlowT;
-                    ml.push(confused ? `混乱(${_yConfuseT}ターン)・鈍足(${_ySlowT}ターン)状態になった！` : `鈍足(${_ySlowT}ターン)状態になった！`);
+                    const _syScDmg = rng(15, 25);
+                    p.hp -= _syScDmg;
+                    p.deathCause = "ヤバイ食料が当たって";
+                    ml.push(`ヤバイ食料がぶつかって食べさせられた！さらに${_syScDmg}ダメージ！`);
+                    if (hasRingEffect(p, "antidote_ring")) {
+                      ml.push("毒消しの指輪が毒を防いだ！");
+                    } else {
+                      const _poison = applyYabaiPoison(p, "player");
+                      ml.push(statusResultMessage(_poison, `食中毒になった！毒状態(${_poison.turns}ターン)になった！${_poison.atkLoss > 0 ? `攻撃力が${_poison.atkLoss}下がった！` : ""}`));
+                    }
+                    if (!isStatusImmune(p, ml)) {
+                      const _yAilments = [];
+                      if ((p.yogurtImmuneTurns || 0) > 0) {
+                        ml.push("乳酸菌が混乱を防いだ！");
+                      } else if (hasAbility(p.armor, "confuse_proof")) {
+                        ml.push("防具が混乱を防いだ！");
+                      } else {
+                        const _yConfuseT = statusTurns("confuse", { kind: "player" });
+                        if (applyPlayerConfusion(p, _yConfuseT, ml)) _yAilments.push(`混乱(${_yConfuseT}ターン)`);
+                      }
+                      if (hasAbility(p.armor, "bewitch_proof")) {
+                        ml.push("防具が幻惑を防いだ！");
+                      } else {
+                        const _yBewitchT = statusTurns("bewitch", { kind: "player" });
+                        p.bewitchedTurns = (p.bewitchedTurns || 0) + _yBewitchT;
+                        _yAilments.push(`幻惑(${_yBewitchT}ターン)`);
+                      }
+                      if (hasAbility(p.armor, "slow_proof")) {
+                        ml.push("防具が鈍足を防いだ！");
+                      } else {
+                        const _ySlowT = statusTurns("slow", { kind: "player" });
+                        p.slowTurns = (p.slowTurns || 0) + _ySlowT;
+                        _yAilments.push(`鈍足(${_ySlowT}ターン)`);
+                      }
+                      if (_yAilments.length) ml.push(`${_yAilments.join("・")}状態になった！`);
+                    }
                   }
                 } else if (item.type === "food" && item.rotten && !item.yabai) {
                   if (hasRingEffect(p, "antidote_ring")) {

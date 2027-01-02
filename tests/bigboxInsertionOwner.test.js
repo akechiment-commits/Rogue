@@ -128,3 +128,53 @@ describe("大箱へ飛ばして投入した側の撃破", () => {
     expect(dungeon.items.filter(item => item.name === "ボスの財宝")).toHaveLength(1);
   });
 });
+
+describe("拡散の大箱の回復の壺・ヤバイ食料の修正", () => {
+  it("拡散された回復の壺の物理命中でHPが0以下になった敵・プレイヤーは回復で蘇生しない", () => {
+    const box = { kind: "scatter", name: "拡散の大箱", x: 9, y: 5, capacity: 3, contents: [] };
+    const player = makePlayer({ x: 8, y: 5, hp: 1, maxHp: 100 });
+    const victim = makeMonsterFromBase(MONS.find(mon => mon.baseKind === "kobold"), 1, 9, 6);
+    victim.hp = 1;
+    const dungeon = makeEmptyDg({ monsters: [victim], bigboxes: [box], rooms: [{ x: 8, y: 4, w: 4, h: 4 }] });
+    const { bigboxAddItem } = createGameBigboxHandlers({ player, dungeon, ident: new Set() });
+
+    bigboxAddItem(box, { name: "回復の壺", type: "pot", potEffect: "heal_pot", capacity: 3, contents: [] }, dungeon, []);
+
+    expect(player.hp).toBeLessThanOrEqual(0);
+    expect(dungeon.monsters).not.toContain(victim);
+  });
+
+  it("拡散されたヤバイ食料は耐ヤバイ食料・耐混乱・耐幻惑・耐鈍足を尊重し、無耐性なら幻惑を付与する", () => {
+    const box = { kind: "scatter", name: "拡散の大箱", x: 9, y: 5, capacity: 3, contents: [] };
+    const yabai = { name: "ヤバイパン", type: "food", value: 20, yabai: true };
+
+    // 無耐性 -> 幻惑・混乱・鈍足
+    {
+      const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100 });
+      const dg = makeEmptyDg({ monsters: [], bigboxes: [box], rooms: [{ x: 8, y: 4, w: 4, h: 4 }] });
+      createGameBigboxHandlers({ player: p, dungeon: dg, ident: new Set() }).bigboxAddItem(box, { ...yabai }, dg, []);
+      expect(p.bewitchedTurns || 0).toBeGreaterThan(0);
+      expect(p.confusedTurns || 0).toBeGreaterThan(0);
+      expect(p.slowTurns || 0).toBeGreaterThan(0);
+    }
+    // 個別耐性
+    {
+      const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100, armor: { type: "armor", abilities: ["confuse_proof", "bewitch_proof", "slow_proof"] } });
+      const dg = makeEmptyDg({ monsters: [], bigboxes: [box], rooms: [{ x: 8, y: 4, w: 4, h: 4 }] });
+      createGameBigboxHandlers({ player: p, dungeon: dg, ident: new Set() }).bigboxAddItem(box, { ...yabai }, dg, []);
+      expect(p.bewitchedTurns || 0).toBe(0);
+      expect(p.confusedTurns || 0).toBe(0);
+      expect(p.slowTurns || 0).toBe(0);
+    }
+    // yabai_proof
+    {
+      const p = makePlayer({ x: 8, y: 5, hp: 100, maxHp: 100, armor: { type: "armor", abilities: ["yabai_proof"] } });
+      const dg = makeEmptyDg({ monsters: [], bigboxes: [box], rooms: [{ x: 8, y: 4, w: 4, h: 4 }] });
+      createGameBigboxHandlers({ player: p, dungeon: dg, ident: new Set() }).bigboxAddItem(box, { ...yabai }, dg, []);
+      expect(p.poisoned).toBeFalsy();
+      expect(p.bewitchedTurns || 0).toBe(0);
+      expect(p.confusedTurns || 0).toBe(0);
+      expect(p.slowTurns || 0).toBe(0);
+    }
+  });
+});
