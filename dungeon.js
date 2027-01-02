@@ -496,7 +496,8 @@ function genHiddenRooms(map, depth) {
   const hiddenRooms = [];
   const count = rng(0, 2);
   for (let attempt = 0; attempt < count * 60 && hiddenRooms.length < count; attempt++) {
-    const rw = rng(3, 5), rh = rng(3, 4);
+    const isVault = Math.random() < 0.20;
+    const rw = isVault ? 4 : rng(3, 4), rh = isVault ? 4 : 3;
     const rx = rng(2, MW - rw - 2);
     const ry = rng(2, MH - rh - 2);
     /* 既存の床タイルから2マス離れていること（通常部屋・廊下と確実に分離） */
@@ -510,7 +511,7 @@ function genHiddenRooms(map, depth) {
     if (!ok) continue;
     for (let dy = 0; dy < rh; dy++)
       for (let dx = 0; dx < rw; dx++) map[ry + dy][rx + dx] = T.FLOOR;
-    hiddenRooms.push({ x: rx, y: ry, w: rw, h: rh, cx: Math.floor(rx + rw / 2), cy: Math.floor(ry + rh / 2), hidden: true });
+    hiddenRooms.push({ x: rx, y: ry, w: rw, h: rh, cx: Math.floor(rx + rw / 2), cy: Math.floor(ry + rh / 2), hidden: true, preRolledVault: isVault });
   }
   return hiddenRooms;
 }
@@ -670,7 +671,8 @@ export function populateHiddenRoom(hr, map, depth, items, bigboxes, springs, tra
   if (floorTiles.length === 0) return;
 
   /* 20% の確率で宝物庫（金貨びっしり）になる。豪華版は金貨と大箱が少し増える。 */
-  if (Math.random() < 0.20) {
+  const isVault = typeof hr.preRolledVault === "boolean" ? hr.preRolledVault : Math.random() < 0.20;
+  if (isVault) {
     hr.isTreasureVault = true;
     const shuffled = shuffle([...floorTiles]);
     const goldCount = Math.min(shuffled.length, rng(luxury ? 8 : 5, luxury ? 12 : 10));
@@ -716,7 +718,7 @@ export function populateHiddenRoom(hr, map, depth, items, bigboxes, springs, tra
     let fixturesPlaced = 0;
     const maxFixtures = luxury ? 3 : 2;
 
-    /* 大箱（通常70%、豪華版は確定+35%でもう1個） */
+    /* 大箱（通常70%、豪華版は確定1個） */
     const wantBox = luxury || Math.random() < 0.70;
     if (wantBox && fixturesPlaced < maxFixtures) {
       for (let a = 0; a < 40; a++) {
@@ -4358,14 +4360,16 @@ export function genTreasureRoom(depth, dungeonType = null) {
         map[chamber.y + dy][chamber.x + dx] = T.FLOOR;
   };
 
-  /* 一つの広間だけにし、大きさを少し揺らして毎回の見た目を変える。 */
-  const roomW = rng(9, 11), roomH = rng(7, 8);
+  /* 報酬密度が出るよう、宝物庫とレア部屋でサイズを分けてコンパクトにする。 */
+  const isVault = Math.random() < 0.20;
+  const roomW = isVault ? 5 : rng(4, 5), roomH = 4;
   const room = makeChamber(
     Math.floor(MW / 2) - Math.floor(roomW / 2),
     Math.floor(MH / 2) - Math.floor(roomH / 2),
     roomW,
     roomH,
   );
+  room.preRolledVault = isVault;
   const rooms = [room];
   carveChamber(room);
 

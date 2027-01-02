@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { genDungeon, genDebugDungeon, genTutorialFloor, genCorridorFloor, genGridRoom, genMiniRoom, genFloodedFloor, genTwinWingFloor, generateDebugSpecialFloor, DEBUG_SPECIAL_FLOORS, prepareLastFloor, GOAL_ITEMS, populateHiddenRoom, chooseNormalLayout, applyGeneratedBlessCurse, getMonsterHouseGenerationOptions, MONSTER_HOUSE_FLOOR_CHANCE, placeDimensionalVault, placeWanderingMerchant } from "../dungeon.js";
+import { genDungeon, genDebugDungeon, genTutorialFloor, genCorridorFloor, genGridRoom, genMiniRoom, genFloodedFloor, genTwinWingFloor, genTreasureRoom, generateDebugSpecialFloor, DEBUG_SPECIAL_FLOORS, prepareLastFloor, GOAL_ITEMS, populateHiddenRoom, chooseNormalLayout, applyGeneratedBlessCurse, getMonsterHouseGenerationOptions, MONSTER_HOUSE_FLOOR_CHANCE, placeDimensionalVault, placeWanderingMerchant } from "../dungeon.js";
 import { MONS, pickFloodedWaterMonsterDef, pickMonsterDef } from "../monsters.js";
 import { T, MW, MH, isNarrowPassage } from "../utils.js";
 import { FLOOR_TITLES } from "../GameHelpers.js";
@@ -775,6 +775,39 @@ describe("populateHiddenRoom", () => {
     expect(hasGacha).toBe(true);
     expect(hasStatue).toBe(true);
     expect(hasAltar).toBe(true);
+  });
+
+  it("genTreasureRoomは宝物庫(5×4)とレア部屋(4〜5×4)でコンパクトなサイズになり、隠し部屋も通常(3〜4×3)と宝物庫(4×4)で分かれる", () => {
+    for (let i = 0; i < 40; i++) {
+      const tr = genTreasureRoom(10, "intermediate");
+      const r = tr.rooms[0];
+      if (r.isTreasureVault) {
+        expect(r.w).toBe(5);
+        expect(r.h).toBe(4);
+      } else {
+        expect(r.w).toBeGreaterThanOrEqual(4);
+        expect(r.w).toBeLessThanOrEqual(5);
+        expect(r.h).toBe(4);
+      }
+      expect(tr.stairUp.x).toBeGreaterThanOrEqual(r.x);
+      expect(tr.stairUp.x).toBeLessThan(r.x + r.w);
+      expect(tr.stairUp.y).toBeGreaterThanOrEqual(r.y);
+      expect(tr.stairUp.y).toBeLessThan(r.y + r.h);
+      expect(tr.traps.filter(t => t.effect === "spin").length).toBe(1);
+    }
+    for (let i = 0; i < 30; i++) {
+      const dg = genDungeon(5, "intermediate");
+      for (const hr of dg.hiddenRooms || []) {
+        if (hr.isTreasureVault) {
+          expect(hr.w).toBe(4);
+          expect(hr.h).toBe(4);
+        } else {
+          expect(hr.w).toBeGreaterThanOrEqual(3);
+          expect(hr.w).toBeLessThanOrEqual(4);
+          expect(hr.h).toBe(3);
+        }
+      }
+    }
   });
 });
 
