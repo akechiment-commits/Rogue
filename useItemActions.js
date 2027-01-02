@@ -27,7 +27,7 @@ import {
   applyPlayerSeal, curePlayerSealWithCursedPotion, cureBlessedHealAilments,
   applyShopUnpaidCharge, shopPriceNote, hasLightningResist, reduceLightningDamage, lightningResistDamageLabel,
   revealAllFloorTraps,
-  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem,
+  identifyHitokuibakoItem, revealHitokuibakoItem, revealHitokuibakoOnItemChange, maybeDisguiseGeneratedItem, uncoverWallEmbeddedItem, verifyHitokuibakoSafe, isUnverifiedHitokuItem, isItemProtected,
   hitokuibakoThrownAttack, applyHitokuibakoPhysicalHitToMonster, applyHitokuibakoPhysicalHitToPlayer,
 } from "./items.js";
 import { applyWandEffect, breakWandAoE, fireWandBolt, triggerWandBreakEffect, takeRandomSageInventoryItems } from "./wands.js";
@@ -3916,13 +3916,30 @@ export function useItemActions({
           setGs({ ...sr.current });
           return;
         } else if (it.type === "scroll" || it.type === "spellbook") {
-          ml.push(`${dnameRef(it)}は加熱の壺の熱で燃えてなくなった！`);
-          pot.capacity = Math.max(0, pot.capacity - 1);
-          /* 壺には残さない */
+          if (isItemProtected(it)) {
+            ml.push(`${dnameRef(it)}は加護の力で熱から守られた！`);
+            pot.contents.push(it);
+          } else {
+            ml.push(`${dnameRef(it)}は加熱の壺の熱で燃えてなくなった！`);
+            pot.capacity = Math.max(0, pot.capacity - 1);
+            /* 壺には残さない */
+          }
+        } else if (it.iceCream) {
+          if (isItemProtected(it)) {
+            ml.push(`${dnameRef(it)}は加護の力で熱から守られた！`);
+            pot.contents.push(it);
+          } else {
+            ml.push(`${dnameRef(it)}は加熱の壺の熱で溶けて消滅した！`);
+            pot.capacity = Math.max(0, pot.capacity - 1);
+          }
         } else if (crumbleYabaiFood(it, "加熱の壺の熱", ml, dnameRef)) {
           pot.capacity = Math.max(0, pot.capacity - 1);
         } else if (it.type === "food" && it.yabai) {
           ml.push(`${dnameRef(it)}は加護の力で熱から守られた！`);
+          pot.contents.push(it);
+        } else if (it.type === "food" && it.rotten) {
+          if (isItemProtected(it)) ml.push(`${dnameRef(it)}は加護の力で熱から守られた！`);
+          else burnFoodItem(it, ml);
           pot.contents.push(it);
         } else if (it.type === "food" && !it.cooked) {
           it.value = it.value * 2;
@@ -3931,7 +3948,8 @@ export function useItemActions({
           ml.push(`加熱の壺で${it.name}になった！`);
           pot.contents.push(it);
         } else if (it.type === "food" && it.cooked) {
-          burnFoodItem(it, ml);
+          if (isItemProtected(it)) ml.push(`${dnameRef(it)}は加護の力で熱から守られた！`);
+          else burnFoodItem(it, ml);
           pot.contents.push(it);
         } else {
           ml.push(`${dnameRef(it)}を加熱の壺に入れた。`);

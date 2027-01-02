@@ -99,4 +99,39 @@ describe("加熱の壺から床アイテムへ広がる薬効", () => {
     expect(food).toMatchObject({ name: "パン", value: 20 });
     expect(food.cooked).toBeFalsy();
   });
+
+  it("加熱の壺はアイスを溶かし、加護付きのアイス・巻物・魔法書・焼き食料を守り、腐った生食料の腐敗を取る", () => {
+    // 1. アイス（無加護）-> 溶けて消滅・容量-1
+    {
+      const s = setup();
+      const ice = { id: "i1", name: "バニラアイス", type: "food", iceCream: true, value: 20 };
+      s.player.inventory[1] = ice;
+      s.put();
+      expect(s.pot.contents).toEqual([]);
+      expect(s.pot.capacity).toBe(2);
+    }
+    // 2. 加護付きアイス・巻物・魔法書・焼き食料 -> 守られて中に入る
+    for (const protectedItem of [
+      { id: "i2", name: "チョコアイス", type: "food", iceCream: true, protected: true },
+      { id: "s1", name: "炎の巻物", type: "scroll", effect: "flame", protected: true },
+      { id: "b1", name: "炎の魔法書", type: "spellbook", spell: "fire_bolt", protected: true },
+      { id: "f1", name: "焼いたパン", type: "food", cooked: true, value: 40, protected: true },
+    ]) {
+      const s = setup();
+      s.player.inventory[1] = protectedItem;
+      s.put();
+      expect(s.pot.contents).toContain(protectedItem);
+      expect(s.pot.capacity).toBe(3);
+    }
+    // 3. 腐った生食料 -> burnFoodItem で腐敗除去（焼いた腐ったパンにしない）
+    {
+      const s = setup();
+      const rotten = { id: "r1", name: "腐ったパン", type: "food", rotten: true, value: 20 };
+      s.player.inventory[1] = rotten;
+      s.put();
+      expect(s.pot.contents).toContain(rotten);
+      expect(rotten.rotten).toBeFalsy();
+      expect(rotten.name).not.toContain("焼いた");
+    }
+  });
 });
